@@ -4,7 +4,7 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing books: each book is a git repository of Markdown chapters, edited in the admin and typeset to PDF. Today it is the scaffold only — the `PhoenixKit.Module` implementation, one admin tab and an empty landing page. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing books: each book is a git repository of Markdown chapters, edited in the admin and typeset to PDF. Today it is the scaffold — the `PhoenixKit.Module` implementation, one admin tab and an empty landing page — plus the pure block-ID and prose-diff code that storage will be built on. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
@@ -13,7 +13,7 @@ A PhoenixKit plugin module for writing books: each book is a git repository of M
 
 ## What this module does NOT do
 
-- **No books yet.** No context module, no schemas, no migrations, no git storage, no editor, no PDF. `BooksLive` renders an empty state from a hardcoded empty list. The design document lists what is planned and in which order.
+- **No books yet.** No context module, no schemas, no migrations, no git storage, no editor, no PDF. `Blocks` and `Diff` are pure functions over Markdown strings that nothing calls yet. `BooksLive` renders an empty state from a hardcoded empty list. The design document lists what is planned and in which order.
 - **No `Errors` dispatcher**, because nothing returns `{:error, atom}` yet. Add one with the context module; `phoenix_kit_locations`' `errors.ex` is the reference.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **The `books.manage` sub-permission is declared but checked nowhere**, because there is nothing to manage yet. The first mutating action checks it with `Scope.can?/2`.
@@ -65,6 +65,7 @@ Repo-local aliases:
 - **Activity logging**, once there is something to log: `PhoenixKit.Activity.log("books", "resource.verb", PhoenixKitWeb.Actor.opts(socket) ++ [...])`. It never raises; branch on its result. No PII in `metadata`.
 - **Keep the core pin in the compound form** (`>= 3.5.0 and < 4.0.0`). A three-segment `~> 3.5.0` locks out every later core minor for hosts. `test/core_pin_conformance_test.exs` fails the build on a narrowed pin and on a committed `path:` dep.
 - **Dev documents** live in `dev_docs/`, dated `YYYY-MM-DD-<name>.md`; undated guides in `dev_docs/guides/`. `docs/` belongs to the doc generation workflow — write nothing there by hand.
+- **Block matching is tuned against a corpus.** `test/phoenix_kit_books/blocks_corpus_test.exs` holds realistic edits with the IDs each must keep. A change to `Blocks.attach/3`, `similarity/2` or the threshold adds its case there first; a test fails when the default threshold leaves the range the corpus accepts.
 - **No soft-delete sentinel** — the module owns no records yet.
 
 ### Landmines
@@ -80,6 +81,10 @@ A `PhoenixKit.Module` implementation, discovered from its `.beam` marker at host
 ```
 lib/phoenix_kit_books.ex              # PhoenixKit.Module implementation
 lib/phoenix_kit_books/
+├── blocks.ex                         # Split a chapter into blocks; keep block IDs across edits
+├── blocks/block.ex                   # %Block{id, text, type}
+├── diff.ex                           # Chapter diff: by block, then by word
+├── diff/change.ex                    # %Change{op, id, old, new, moved, words}
 ├── gettext.ex                        # The module's own Gettext backend
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
@@ -90,6 +95,8 @@ dev_docs/                             # Design document and guides
 ```
 
 - **`PhoenixKitBooks`** — required callbacks plus `version/0`, `permission_metadata/0`, `admin_tabs/0`, `css_sources/0`; `translatable_labels/0` and `manage_permission/0` are its own helpers.
+- **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `similarity/2`. Block text is sliced from the source by line, never re-rendered.
+- **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
 - **`PhoenixKitBooks.Paths`** — `index/0`.
 - **`Web.BooksLive`** — sets `page_title`, renders `<.empty_state>`.
 
@@ -117,6 +124,8 @@ The suite owns its own database, `phoenix_kit_books_test`. Unit tests always run
 | `Test.Hooks` | `on_mount :assign_scope` — mirrors the session scope onto the assigns core's admin `live_session` sets |
 | `Test.Endpoint` / `Test.Router` / `Test.Layouts` | Minimal Phoenix plumbing; the router mounts the pages at `/admin/books` and `/en/admin/books`. A new page needs a `live` line there |
 | `ActivityLogAssertions` | `assert_activity_logged/2`, `refute_activity_logged/2` |
+
+Pure-function tests: `test/phoenix_kit_books/blocks_test.exs`, `blocks_corpus_test.exs` and `diff_test.exs` need no database.
 
 Conformance tests: `test/phoenix_kit_books_test.exs` (behaviour callbacks, tab shape, labels and catalogue, `version/0` against `mix.exs`), `test/core_pin_conformance_test.exs`, `test/schema_prefix_conformance_test.exs`, `test/csp_inline_tags_test.exs`.
 
@@ -154,5 +163,6 @@ publish has succeeded.
 
 ## TODOs
 
-- **Confirm the four decisions and six open questions in the design document** before writing storage code; they fix the chapter format, block IDs, and the git and Typst adapters.
+- **Answer the open questions left in the design document** (images in the repository or by reference, what `books.manage` grants over private books, image placeholders and Leaf markers, page sizes) before the code each one touches.
+- **Verify Leaf's Markdown round trip** when the chapter editor is built: loading and saving an untouched chapter must produce no commit.
 - **Check tab priority 660 against the installed module set** before the first release; a collision only reorders the sidebar.

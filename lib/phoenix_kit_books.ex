@@ -145,6 +145,45 @@ defmodule PhoenixKitBooks do
         match: :prefix,
         group: :admin_modules,
         live_view: {PhoenixKitBooks.Web.BooksLive, :index}
+      },
+      %Tab{
+        id: :admin_books_book,
+        label: "Book",
+        gettext_backend: PhoenixKitBooks.Gettext,
+        gettext_domain: "default",
+        icon: "hero-book-open",
+        path: "books/:uuid",
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_books,
+        visible: false,
+        live_view: {PhoenixKitBooks.Web.BookLive, :show}
+      },
+      %Tab{
+        id: :admin_books_properties,
+        label: "Book properties",
+        gettext_backend: PhoenixKitBooks.Gettext,
+        gettext_domain: "default",
+        icon: "hero-adjustments-horizontal",
+        path: "books/:uuid/properties",
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_books,
+        visible: false,
+        live_view: {PhoenixKitBooks.Web.BookPropertiesLive, :edit}
+      },
+      %Tab{
+        id: :admin_books_chapter,
+        label: "Chapter",
+        gettext_backend: PhoenixKitBooks.Gettext,
+        gettext_domain: "default",
+        icon: "hero-document-text",
+        path: "books/:uuid/chapters/:chapter",
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_books,
+        visible: false,
+        live_view: {PhoenixKitBooks.Web.ChapterLive, :edit}
       }
     ]
   end
@@ -162,6 +201,9 @@ defmodule PhoenixKitBooks do
   def translatable_labels do
     [
       dgettext_noop("default", "Books"),
+      dgettext_noop("default", "Book"),
+      dgettext_noop("default", "Book properties"),
+      dgettext_noop("default", "Chapter"),
       dgettext_noop("default", "Manage books")
     ]
   end

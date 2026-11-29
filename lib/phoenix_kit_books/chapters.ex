@@ -113,6 +113,7 @@ defmodule PhoenixKitBooks.Chapters do
 
       %Chapter{
         book_uuid: book.uuid,
+        content: "",
         position: (last || 0) + 1,
         updated_by_uuid: Books.user_uuid(scope)
       }
@@ -366,7 +367,12 @@ defmodule PhoenixKitBooks.Chapters do
   defp word_count(content) do
     content
     |> Blocks.parse()
-    |> Enum.reduce(0, fn block, sum -> sum + length(String.split(block.text)) end)
+    |> Enum.reduce(0, fn block, sum -> sum + count_words(block.text) end)
+  end
+
+  # Markdown syntax standing alone (`#`, `-`, `>`, `***`) is not a word.
+  defp count_words(text) do
+    text |> String.split() |> Enum.count(&String.match?(&1, ~r/[\p{L}\p{N}]/u))
   end
 
   defp set_trashed(scope, %Book{} = book, %Chapter{} = chapter, value) do

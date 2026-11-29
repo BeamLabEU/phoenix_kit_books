@@ -115,6 +115,9 @@ Application.put_env(:phoenix_kit_books, :test_repo_available, repo_available)
 
 # Start minimal PhoenixKit services so the module's runtime dependencies
 # (PubSub topics, ModuleRegistry) resolve during tests.
+# The PubSub itself first: `PhoenixKitBooks.Events` subscribes and broadcasts
+# on it, and the Manager only tracks topics.
+{:ok, _pid} = Phoenix.PubSub.Supervisor.start_link(name: PhoenixKit.PubSub)
 {:ok, _pid} = PhoenixKit.PubSub.Manager.start_link([])
 {:ok, _pid} = PhoenixKit.ModuleRegistry.start_link([])
 

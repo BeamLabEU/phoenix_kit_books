@@ -14,4 +14,32 @@ defmodule PhoenixKitBooks.Paths do
   @doc "The books list — the module's landing page."
   @spec index() :: String.t()
   def index, do: Routes.path(@base)
+
+  @doc "One book: its chapters."
+  @spec book(String.t()) :: String.t()
+  def book(uuid), do: Routes.path("#{@base}/#{uuid}")
+
+  @doc """
+  A book's properties: title page, copyright and catalogue data.
+
+  `from: :list` says the person came from the books list, which is where
+  Save and Cancel then take them back to; otherwise they go to the book.
+  """
+  @spec properties(String.t(), keyword()) :: String.t()
+  def properties(uuid, opts \\ []) do
+    path = Routes.path("#{@base}/#{uuid}/properties")
+    if opts[:from] == :list, do: path <> "?from=list", else: path
+  end
+
+  @doc """
+  The properties page for a book that does not exist yet. `new` stands where
+  the UUID goes, so the page needs no route of its own.
+  """
+  @spec new_book() :: String.t()
+  def new_book, do: properties("new")
+
+  @doc "The editor of one chapter."
+  @spec chapter(String.t(), String.t()) :: String.t()
+  def chapter(book_uuid, chapter_uuid),
+    do: Routes.path("#{@base}/#{book_uuid}/chapters/#{chapter_uuid}")
 end

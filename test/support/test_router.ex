@@ -37,6 +37,9 @@ defmodule PhoenixKitBooks.Test.Router do
         layout: {PhoenixKitBooks.Test.Layouts, :app},
         on_mount: {PhoenixKitBooks.Test.Hooks, :assign_scope} do
         live("/", BooksLive, :index)
+        live("/:uuid", BookLive, :show)
+        live("/:uuid/properties", BookPropertiesLive, :edit)
+        live("/:uuid/chapters/:chapter", ChapterLive, :edit)
       end
     end
   end

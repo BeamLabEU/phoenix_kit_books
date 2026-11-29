@@ -89,6 +89,12 @@ defmodule PhoenixKitBooks.MixProject do
       # rustler_precompiled. Optional: pulled only to compile the NIF.
       {:rustler, ">= 0.0.0", optional: true},
 
+      # The chapter editor. Core depends on Leaf too and loads its browser
+      # half; it is declared here because this module calls `Leaf` itself.
+      # Floor 0.13.5: `protect_navigation`, `save_status`, an awaitable
+      # `:flush` and the CSP nonce on Leaf's stylesheet.
+      pk_dep(:leaf, ">= 0.13.5 and < 1.0.0"),
+
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},
 

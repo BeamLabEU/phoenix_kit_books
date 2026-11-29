@@ -26,7 +26,7 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   schema "phoenix_kit_books_chapters" do
     field(:title, :string)
     field(:position, :integer, default: 0)
-    field(:content, :string, default: "")
+    field(:content, :string)
     field(:revision, :integer, default: 0)
     field(:word_count, :integer, default: 0)
     field(:updated_by_uuid, UUIDv7)

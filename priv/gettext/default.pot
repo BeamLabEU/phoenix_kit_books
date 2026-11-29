@@ -11,23 +11,26 @@
 msgid ""
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:164
-#: lib/phoenix_kit_books/web/books_live.ex:18
+#: lib/phoenix_kit_books.ex:203
+#: lib/phoenix_kit_books/web/book_live.ex:25
+#: lib/phoenix_kit_books/web/book_properties_live.ex:49
+#: lib/phoenix_kit_books/web/books_live.ex:27
+#: lib/phoenix_kit_books/web/chapter_live.ex:36
 #, elixir-autogen, elixir-format
 msgid "Books"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/books_live.ex:29
+#: lib/phoenix_kit_books/web/books_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "Books you create will be listed here."
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:165
+#: lib/phoenix_kit_books.ex:207
 #, elixir-autogen, elixir-format
 msgid "Manage books"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/books_live.ex:28
+#: lib/phoenix_kit_books/web/books_live.ex:130
 #, elixir-autogen, elixir-format
 msgid "No books yet"
 msgstr ""
@@ -65,4 +68,523 @@ msgstr ""
 #: lib/phoenix_kit_books/errors.ex:20
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to do that."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:268
+#, elixir-autogen, elixir-format
+msgid "%{count} chapter"
+msgid_plural "%{count} chapters"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:322
+#, elixir-autogen, elixir-format
+msgid "%{count} revision"
+msgid_plural "%{count} revisions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:269
+#: lib/phoenix_kit_books/web/book_live.ex:320
+#: lib/phoenix_kit_books/web/chapter_live.ex:289
+#, elixir-autogen, elixir-format
+msgid "%{count} word"
+msgid_plural "%{count} words"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:398
+#, elixir-autogen, elixir-format
+msgid "Add chapter"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:285
+#, elixir-autogen, elixir-format
+msgid "Add the first chapter below."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:110
+#, elixir-autogen, elixir-format
+msgid "All books"
+msgstr ""
+
+#: lib/phoenix_kit_books.ex:204
+#: lib/phoenix_kit_books/web/book_live.ex:24
+#, elixir-autogen, elixir-format
+msgid "Book"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:308
+#: lib/phoenix_kit_books/web/book_properties_live.ex:496
+#, elixir-autogen, elixir-format
+msgid "Cancel"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:143
+#, elixir-autogen, elixir-format
+msgid "Chapters"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:493
+#, elixir-autogen, elixir-format
+msgid "Create book"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:289
+#: lib/phoenix_kit_books/web/books_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "Editor"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:145
+#, elixir-autogen, elixir-format
+msgid "Last changed"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:347
+#: lib/phoenix_kit_books/web/book_live.ex:348
+#: lib/phoenix_kit_books/web/book_properties_live.ex:616
+#: lib/phoenix_kit_books/web/book_properties_live.ex:617
+#, elixir-autogen, elixir-format
+msgid "Move down"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:372
+#: lib/phoenix_kit_books/web/book_live.ex:373
+#: lib/phoenix_kit_books/web/books_live.ex:185
+#: lib/phoenix_kit_books/web/books_live.ex:186
+#, elixir-autogen, elixir-format
+msgid "Move to trash"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:335
+#: lib/phoenix_kit_books/web/book_live.ex:336
+#: lib/phoenix_kit_books/web/book_properties_live.ex:604
+#: lib/phoenix_kit_books/web/book_properties_live.ex:605
+#, elixir-autogen, elixir-format
+msgid "Move up"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:367
+#: lib/phoenix_kit_books/web/books_live.ex:180
+#, elixir-autogen, elixir-format
+msgid "Move “%{title}” to the trash? You can restore it later."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:102
+#, elixir-autogen, elixir-format
+msgid "My books"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:69
+#: lib/phoenix_kit_books/web/books_live.ex:123
+#, elixir-autogen, elixir-format
+msgid "New book"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:284
+#, elixir-autogen, elixir-format
+msgid "No chapters yet"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "Owner"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:357
+#: lib/phoenix_kit_books/web/book_live.ex:358
+#, elixir-autogen, elixir-format
+msgid "Rename"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:418
+#: lib/phoenix_kit_books/web/books_live.ex:197
+#, elixir-autogen, elixir-format
+msgid "Restore"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:306
+#: lib/phoenix_kit_books/web/book_properties_live.ex:493
+#: lib/phoenix_kit_books/web/chapter_live.ex:319
+#, elixir-autogen, elixir-format
+msgid "Save"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:235
+#: lib/phoenix_kit_books/web/book_properties_live.ex:88
+#, elixir-autogen, elixir-format
+msgid "That book does not exist, or you may not open it."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:136
+#, elixir-autogen, elixir-format
+msgid "The trash is empty"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:304
+#: lib/phoenix_kit_books/web/book_properties_live.ex:355
+#: lib/phoenix_kit_books/web/books_live.ex:142
+#, elixir-autogen, elixir-format
+msgid "Title"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:393
+#: lib/phoenix_kit_books/web/book_live.ex:394
+#, elixir-autogen, elixir-format
+msgid "Title of the new chapter"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:119
+#, elixir-autogen, elixir-format
+msgid "Trash"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:403
+#, elixir-autogen, elixir-format
+msgid "Trashed chapters"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:211
+#, elixir-autogen, elixir-format
+msgid "Viewer"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "Your role"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:153
+#: lib/phoenix_kit_books/web/books_live.ex:59
+#, elixir-autogen, elixir-format
+msgid "“%{title}” was moved to the trash."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/books_live.ex:74
+#, elixir-autogen, elixir-format
+msgid "“%{title}” was restored."
+msgstr ""
+
+#: lib/phoenix_kit_books.ex:206
+#: lib/phoenix_kit_books/web/chapter_live.ex:35
+#, elixir-autogen, elixir-format
+msgid "Chapter"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:281
+#, elixir-autogen, elixir-format
+msgid "Load their version"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:287
+#, elixir-autogen, elixir-format
+msgid "Not saved yet"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:314
+#: lib/phoenix_kit_books/web/chapter_live.ex:315
+#, elixir-autogen, elixir-format
+msgid "Note for this version (optional)"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:188
+#, elixir-autogen, elixir-format
+msgid "Nothing has changed since the last save."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:289
+#, elixir-autogen, elixir-format
+msgid "Revision %{number}"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:201
+#, elixir-autogen, elixir-format
+msgid "Saved as revision %{number}."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:276
+#, elixir-autogen, elixir-format
+msgid "Someone else saved this chapter after you opened it. Loading their version replaces the text in your editor, including anything you have not saved."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "Start writing."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:258
+#, elixir-autogen, elixir-format
+msgid "That chapter does not exist, or you may not open it."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:296
+#, elixir-autogen, elixir-format
+msgid "Unsaved changes"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:393
+#, elixir-autogen, elixir-format
+msgid "Primary language"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:400
+#, elixir-autogen, elixir-format
+msgid "Primary language (code)"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:404
+#, elixir-autogen, elixir-format
+msgid "The language the book is written in. Translations are made from it."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:648
+#, elixir-autogen, elixir-format
+msgid "Add a person"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:652
+#, elixir-autogen, elixir-format
+msgid "Add people on the main language's tab first."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:294
+#, elixir-autogen, elixir-format
+msgid "Afterword by"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:438
+#, elixir-autogen, elixir-format
+msgid "All rights reserved."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:288
+#, elixir-autogen, elixir-format
+msgid "Author"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:568
+#, elixir-autogen, elixir-format
+msgid "Authors and contributors"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:480
+#, elixir-autogen, elixir-format
+msgid "BISAC or Thema codes, separated by commas. The same in every language."
+msgstr ""
+
+#: lib/phoenix_kit_books.ex:205
+#: lib/phoenix_kit_books/web/book_properties_live.ex:48
+#, elixir-autogen, elixir-format
+msgid "Book properties"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:295
+#, elixir-autogen, elixir-format
+msgid "Contributor"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:424
+#, elixir-autogen, elixir-format
+msgid "Copyright holder"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:509
+#, elixir-autogen, elixir-format
+msgid "Copyright page"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:431
+#, elixir-autogen, elixir-format
+msgid "Copyright year"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:446
+#, elixir-autogen, elixir-format
+msgid "Cover design, typesetting, printing and other credits, one per line."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:445
+#, elixir-autogen, elixir-format
+msgid "Credits"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:464
+#, elixir-autogen, elixir-format
+msgid "Description"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:510
+#, elixir-autogen, elixir-format
+msgid "Discovery"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:373
+#, elixir-autogen, elixir-format
+msgid "Edition"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:293
+#, elixir-autogen, elixir-format
+msgid "Foreword by"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:485
+#, elixir-autogen, elixir-format
+msgid "General readers"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:450
+#, elixir-autogen, elixir-format
+msgid "ISBNs are not here: each format of the book has its own, and they are entered with the formats."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:291
+#, elixir-autogen, elixir-format
+msgid "Illustrator"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:484
+#, elixir-autogen, elixir-format
+msgid "Intended audience"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:470
+#, elixir-autogen, elixir-format
+msgid "Keywords"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:364
+#, elixir-autogen, elixir-format
+msgid "Leave empty when the book is not part of a series."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:592
+#: lib/phoenix_kit_books/web/book_properties_live.ex:593
+#, elixir-autogen, elixir-format
+msgid "Name as printed"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:639
+#, elixir-autogen, elixir-format
+msgid "Name in this language"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:367
+#, elixir-autogen, elixir-format
+msgid "Number in series"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:229
+#, elixir-autogen, elixir-format
+msgid "Only the book's owner can change its properties."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:376
+#, elixir-autogen, elixir-format
+msgid "Optional. Leave empty for a first edition: nothing is printed until there is a second one."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:439
+#, elixir-autogen, elixir-format
+msgid "Or the licence the book is published under."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:292
+#, elixir-autogen, elixir-format
+msgid "Photographer"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:417
+#, elixir-autogen, elixir-format
+msgid "Place of publication"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_live.ex:276
+#: lib/phoenix_kit_books/web/book_properties_live.ex:240
+#: lib/phoenix_kit_books/web/books_live.ex:169
+#: lib/phoenix_kit_books/web/books_live.ex:170
+#, elixir-autogen, elixir-format
+msgid "Properties"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:414
+#, elixir-autogen, elixir-format
+msgid "Publisher"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:626
+#: lib/phoenix_kit_books/web/book_properties_live.ex:627
+#, elixir-autogen, elixir-format
+msgid "Remove"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:437
+#, elixir-autogen, elixir-format
+msgid "Rights statement"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:582
+#, elixir-autogen, elixir-format
+msgid "Role"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:374
+#, elixir-autogen, elixir-format
+msgid "Second edition, revised"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:471
+#, elixir-autogen, elixir-format
+msgid "Separated by commas."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:363
+#, elixir-autogen, elixir-format
+msgid "Series"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:477
+#, elixir-autogen, elixir-format
+msgid "Subject codes"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:356
+#, elixir-autogen, elixir-format
+msgid "Subtitle"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:183
+#, elixir-autogen, elixir-format
+msgid "The book's properties were saved."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:465
+#, elixir-autogen, elixir-format
+msgid "The text a reader sees before opening the book: the back cover, a catalogue, a shop."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:508
+#, elixir-autogen, elixir-format
+msgid "Title page"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:290
+#, elixir-autogen, elixir-format
+msgid "Translator"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:425
+#, elixir-autogen, elixir-format
+msgid "Usually the author. Printed as © year holder."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:570
+#, elixir-autogen, elixir-format
+msgid "Write each name as it is written in this language. An empty name uses the main one."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_properties_live.ex:385
+#, elixir-autogen, elixir-format
+msgid "Year published"
 msgstr ""

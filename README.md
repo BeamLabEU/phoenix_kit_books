@@ -5,9 +5,10 @@ Each book is a set of Markdown chapters stored in Postgres with full revision
 history, edited in the admin and typeset to PDF with Typst.
 
 **Status: early.** The module installs, appears on the admin Modules page and
-adds a **Books** tab with an empty landing page. The storage layer exists
-(books, private membership, chapters, revisions and prose diffs) but no page
-uses it yet, so nothing can be created from the admin. The design for what comes next is in
+adds a **Books** tab. You can create private books with their title-page,
+copyright and catalogue data (in every language of the site), manage their
+chapters and write each chapter in the Leaf editor; every save is a revision.
+History and diff pages, formats, media and PDF output are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).
 
 ## Installation

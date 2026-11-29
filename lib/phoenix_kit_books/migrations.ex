@@ -34,7 +34,7 @@ defmodule PhoenixKitBooks.Migrations do
   alias PhoenixKit.Migrations.Postgres.Helpers
 
   @initial_version 1
-  @current_version 1
+  @current_version 3
   @default_prefix "public"
   @version_table "phoenix_kit_books"
 
@@ -240,6 +240,45 @@ defmodule PhoenixKitBooks.Migrations do
     )
   end
 
+  # V2: translations of a book's short texts (its title), in the shape core's
+  # multilang form reads and writes. A column of its own, because that form
+  # restructures the whole map it is pointed at; `settings` holds other things.
+  defp up_v2(prefix) do
+    alter table(:phoenix_kit_books, prefix: prefix) do
+      add_if_not_exists(:data, :map, null: false, default: %{})
+    end
+  end
+
+  defp down_v2(prefix) do
+    alter table(:phoenix_kit_books, prefix: prefix) do
+      remove_if_exists(:data, :map)
+    end
+  end
+
+  # V3: what a title page, a copyright page and a catalogue entry are made
+  # from. Every text here may also have translations in `data`. `contributors`
+  # is a list of `%{"role", "name", "names" => %{language => name}}`.
+  @v3_texts ~w(subtitle series series_number edition publisher publisher_place
+               copyright_holder rights credits description keywords subjects audience)a
+
+  defp up_v3(prefix) do
+    alter table(:phoenix_kit_books, prefix: prefix) do
+      for column <- @v3_texts, do: add_if_not_exists(column, :text)
+      add_if_not_exists(:published_year, :integer)
+      add_if_not_exists(:copyright_year, :integer)
+      add_if_not_exists(:contributors, {:array, :map}, null: false, default: [])
+    end
+  end
+
+  defp down_v3(prefix) do
+    alter table(:phoenix_kit_books, prefix: prefix) do
+      for column <- @v3_texts, do: remove_if_exists(column, :text)
+      remove_if_exists(:published_year, :integer)
+      remove_if_exists(:copyright_year, :integer)
+      remove_if_exists(:contributors, {:array, :map})
+    end
+  end
+
   defp down_v1(prefix) do
     drop_if_exists(table(:phoenix_kit_books_chapter_revisions, prefix: prefix))
     drop_if_exists(table(:phoenix_kit_books_chapters, prefix: prefix))
@@ -277,6 +316,10 @@ defmodule PhoenixKitBooks.Migrations do
 
   defp apply_step(1, :up, prefix), do: up_v1(prefix)
   defp apply_step(1, :down, prefix), do: down_v1(prefix)
+  defp apply_step(2, :up, prefix), do: up_v2(prefix)
+  defp apply_step(2, :down, prefix), do: down_v2(prefix)
+  defp apply_step(3, :up, prefix), do: up_v3(prefix)
+  defp apply_step(3, :down, prefix), do: down_v3(prefix)
 
   defp record_version(_opts, 0), do: :ok
 

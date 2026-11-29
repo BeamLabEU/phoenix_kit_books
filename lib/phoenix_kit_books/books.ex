@@ -144,7 +144,7 @@ defmodule PhoenixKitBooks.Books do
     end
   end
 
-  @doc "Updates a book's title and language. Owner only."
+  @doc "Updates a book's properties: its texts, their translations and its contributors. Owner only."
   @spec update_book(scope(), Book.t(), map()) ::
           {:ok, Book.t()} | {:error, :unauthorized | Ecto.Changeset.t()}
   def update_book(scope, %Book{} = book, attrs) do

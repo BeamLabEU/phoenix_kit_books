@@ -4,17 +4,19 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, chapters, revisions, block IDs, prose diffs) and one admin tab with an empty landing page; no page uses the storage layer yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, chapters, revisions, block IDs, prose diffs) and four pages: the books list, a book's chapter list, the book's properties (also the form a new book is made with) and the chapter editor (Leaf). History, diff and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
-- **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
+- **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.5 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
-- **Admin surface:** one tab, `/admin/books`, in the `:admin_modules` sidebar group at priority 660.
+- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and three hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/properties` and `/admin/books/:uuid/chapters/:chapter`.
 - **Module key** `"books"`; settings prefix `books_` (one key today: `books_enabled`).
 
 ## What this module does NOT do
 
-- **No pages for books yet.** `BooksLive` renders an empty state from a hardcoded empty list; `Books` and `Chapters` are called by tests only. No editor, no PDF, no git (git is a later export, not the store).
-- **No PubSub and no activity logging yet.** Both arrive with the LiveViews that save: the contexts stay free of sockets.
+- **No history or diff pages yet.** `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
+- **No editing lock and no live co-editing.** Two people may open one chapter; the second save is refused as `:stale` and the editor offers the other's version. `Leaf.Collab` is not wired.
+- **Properties are stored, not used.** Nothing prints a title page or a copyright page from them yet. No ISBN, no cover image, no formats or page sizes, no chapter kinds or parts, no editions.
+- **No media.** Nothing uploads or places an image; Leaf's image and video buttons insert by URL only.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **No invitations.** The only membership row ever written is the creator's `owner` row.
 - **The `books.manage` sub-permission is checked in one place**, `Books.manager?/1`. It makes its holder owner of every book.
@@ -61,7 +63,7 @@ Repo-local aliases:
 - **JS hooks ship as a prebuilt bundle declared by `js_sources/0`**, never from an inline `<script>`. Prefer a core hook first.
 - **Content-Security-Policy.** The module works under a nonce-only policy: an inline `<style>` / `<script>` carries `PhoenixKitBooks.Web.CSP.nonce/1`, and there are no inline event handlers (`onclick=` …). `Web.CSP` feature-detects core's `PhoenixKitWeb.CSP`, which is newer than the floor; never call core's module directly. `test/csp_inline_tags_test.exs` enforces it.
 - **`enabled?/0` must never raise.** It reads a DB-backed setting, so it rescues any exception and catches `:exit`, answering `false`.
-- **Activity logging**, once there is something to log: `PhoenixKit.Activity.log("books", "resource.verb", PhoenixKitWeb.Actor.opts(socket) ++ [...])`. It never raises; branch on its result. No PII in `metadata`.
+- **Activity logging** goes through `PhoenixKitBooks.Web.Activity.log/5`, called by the LiveView after the context call succeeded; the contexts stay free of sockets. Actions are `resource.verb` (`book.created`, `chapter.trashed`). `metadata` carries identifiers and counts only: never a title, never text.
 - **Keep the core pin in the compound form** (`>= 3.5.0 and < 4.0.0`). A three-segment `~> 3.5.0` locks out every later core minor for hosts. `test/core_pin_conformance_test.exs` fails the build on a narrowed pin and on a committed `path:` dep.
 - **Dev documents** live in `dev_docs/`, dated `YYYY-MM-DD-<name>.md`; undated guides in `dev_docs/guides/`. `docs/` belongs to the doc generation workflow — write nothing there by hand.
 - **Block matching is tuned against a corpus.** `test/phoenix_kit_books/blocks_corpus_test.exs` holds realistic edits with the IDs each must keep. A change to `Blocks.attach/3`, `similarity/2` or the threshold adds its case there first; a test fails when the default threshold leaves the range the corpus accepts.
@@ -70,12 +72,20 @@ Repo-local aliases:
 - **List functions leave out text.** `list_chapters/2` and `list_revisions/2` return structs whose `content` is `nil`; fetch one row to read it.
 - **Errors reach the user through `Errors.message/1`.** A new `{:error, atom}` gets a clause there, with its `et` and `ru` translations.
 - **No `Ecto.Multi`.** Dialyzer on this toolchain rejects its opaque type; use `repo().transaction(fn -> … end)` with `rollback/1`.
+- **A book's text is shown through `Book.text_in/3`** (`title_in/2` for the title), never the bare field, wherever a person reads it: it picks the translation for the language the page is viewed in (`BookForm.viewing_language/0`) and falls back to the main text. Contributors are read with `Book.contributors_in/2`. Chapter titles and text have no translations.
+- **A new translatable text** is a column in a new migration step, a field in the schema's `@short_texts` or `@long_texts`, and a `<.text>` in the properties page; `Book.translatable_fields/0` then carries it to the form's merge.
+- **Translations live in `data`, not `settings`.** Core's multilang form restructures the whole map it writes to. The properties page calls `mount_multilang`, keeps the changeset in assigns beside the form, and passes params through `BookForm.params/3` before the context.
+- **`"new"` stands where a book's UUID goes** in `books/new/properties` (`Paths.new_book/0`), so creating needs no route that could shadow `books/:uuid`.
 - **Soft delete is `trashed_at`** on books and chapters; live queries filter `is_nil(trashed_at)`.
 
 ### Landmines
 
 - **A plugin route hand-written in the host router** loses the admin layout and crashes navigation with "navigate event failed because you are redirecting across live_sessions". Fix: `live_view:` on a tab, or a route module.
 - **Flash assertions after a click event return nothing** unless the test layout renders flashes. `PhoenixKitBooks.Test.Layouts.app/1` renders them deliberately — do not simplify it away.
+- **A LiveView that hosts Leaf must match every message Leaf sends.** Leaf sends `{:leaf_mode_changed, …}` and others to the page; an unmatched `handle_info` takes the page down with the author's unsaved text. `ChapterLive` ends with a catch-all for `{atom, %{editor_id: _}}`.
+- **A two-language test turns the Languages module on in its `setup`** (`Languages.enable_system()` then `add_language("et")`); the sandbox rolls it back. The tab switch is debounced, so a test sends `{:__multilang_apply_lang__, lang}` to the view after the click (`book_properties_live_test.exs`).
+- **A field that is not rendered is not submitted, and the changeset is rebuilt from the book on every event.** A section of the properties form that is hidden with `:if` would lose what was typed in it; sections are hidden with a class instead.
+- **Two forms of the same schema on one page produce duplicate input ids**, which LiveView rejects. Give the second its own prefix: `to_form(changeset, id: "rename-chapter")`.
 - **Integration tests hang and fail as pool timeouts** when the Postgres role does not exist. `config/test.exs` defaults `PGUSER` to `postgres`; export `PGUSER=<role>` where the superuser has another name.
 
 ## Architecture
@@ -92,12 +102,18 @@ lib/phoenix_kit_books/
 ├── books.ex                          # Context: books, membership, access checks
 ├── chapters.ex                       # Context: chapters, saving, revisions, history
 ├── errors.ex                         # Error reason → translated sentence
+├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
-├── migrations.ex                     # Versioned migration coordinator (V1)
+├── migrations.ex                     # Versioned migration coordinator (V3)
 ├── schemas/                          # Book, Member, Chapter, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
-    ├── books_live.ex                 # Landing page: the books list (empty state only)
+    ├── activity.ex                   # Activity entry for what a person did on a page
+    ├── book_form.ex                  # Where a form's texts and names go, per language
+    ├── book_properties_live.ex       # A book's properties; also the New book form
+    ├── books_live.ex                 # Landing page: the books list and its trash
+    ├── book_live.ex                  # One book: its chapters (add, rename, reorder, trash)
+    ├── chapter_live.ex               # The chapter editor: Leaf and Save
     └── csp.ex                        # Feature-detecting door to core's CSP nonces
 priv/gettext/                         # default.pot + en, et, ru catalogues
 dev_docs/                             # Design document and guides
@@ -109,19 +125,25 @@ dev_docs/                             # Design document and guides
 - **`PhoenixKitBooks.Errors`** — `message/1`, `for_log/1`.
 - **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `similarity/2`. Block text is sliced from the source by line, never re-rendered.
 - **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
-- **`PhoenixKitBooks.Paths`** — `index/0`.
-- **`Web.BooksLive`** — sets `page_title`, renders `<.empty_state>`.
+- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `properties/1`, `new_book/0`, `chapter/2`.
+- **`PhoenixKitBooks.Events`** — `subscribe/1`, `chapter_saved/3`, `book_changed/1`, `own?/1`.
+- **`Web.BooksLive`** — the caller's books (every book for a manager who asks) and the trash view.
+- **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field. The contributors being edited are an assign of their own, merged with what the form sends. Owner only.
+- **`Web.BookLive`** — a book's chapters; every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
+- **`Web.ChapterLive`** — one Leaf editor given `Chapters.markdown/1` (never the markers). It keeps what `{:leaf_changed, …}` reports and writes only on Save: `:flush` with a ref, then `save_chapter/5` when `{:leaf_flushed, …}` arrives, or after three seconds with the last reported text. `editor_id/1` keys the editor to the chapter so a late message from another editor is ignored.
+- **`Web.BookForm`** — `viewing_language/0`, `params/3`, `primary_tab?/1`, `merge_contributors/4`.
+- **`Web.Activity`** — `log/5`.
 
 **Data model:**
 
 | Table | Schema | Holds |
 |---|---|---|
-| `phoenix_kit_books` | `Schemas.Book` | Title, language, `settings` (JSONB), `created_by_uuid`, `trashed_at` |
+| `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, unused so far), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
 | `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `trashed_at` |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
-**PubSub topics:** none. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).
+**PubSub topics:** `phoenix_kit_books:book:<uuid>`, carrying `{:books_chapter_saved, %{chapter_uuid, revision, origin}}` and `{:books_book_changed, %{origin}}`. A message never carries text; a subscriber skips its own with `Events.own?/1`. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).
 
 **Permissions:** base key `"books"` ("may enter the module"), carried by every tab and enforced by core. Inside the module access is per book: a membership row gives a role, and a book the caller is not a member of answers `:not_found`. Sub-permission `"books.manage"` (`PhoenixKitBooks.manage_permission/0`) overrides membership: `Books.manager?/1` is true for it and for the superadmin key.
 
@@ -135,7 +157,7 @@ The module owns its DDL: `PhoenixKitBooks.Migrations` is a versioned coordinator
 - **Tables** are prefixed `phoenix_kit_books`, use a UUIDv7 primary key named `uuid` defaulting to core's `uuid_generate_v7()`, and their schemas `use PhoenixKit.SchemaPrefix` — `test/schema_prefix_conformance_test.exs` fails without it.
 - **Timestamps are `:utc_datetime_usec`** in both the migration and the schema.
 - **`created_by_uuid`, `updated_by_uuid` and `author_uuid` carry no foreign key**, so deleting a user never deletes a book or its history. `members.user_uuid` does, with `ON DELETE CASCADE`.
-- **V1** creates the four tables above. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
+- **V1** creates the four tables above. **V2** adds `data` to books. **V3** adds the properties: thirteen text columns, two years and `contributors`. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
 
 ## Testing
 
@@ -152,7 +174,7 @@ The suite owns its own database, `phoenix_kit_books_test`. Unit tests always run
 | `LiveCase` | `Phoenix.LiveViewTest` with router and endpoint wiring on a shared sandbox; `fake_scope/1`, `put_test_scope/2`, `user_fixture/1` |
 | `Test.MigrateBooks` | Runs `PhoenixKitBooks.Migrations` in the test database, as a host's generated migration does |
 | `Test.Hooks` | `on_mount :assign_scope` — mirrors the session scope onto the assigns core's admin `live_session` sets |
-| `Test.Endpoint` / `Test.Router` / `Test.Layouts` | Minimal Phoenix plumbing; the router mounts the pages at `/admin/books` and `/en/admin/books`. A new page needs a `live` line there |
+| `Test.Endpoint` / `Test.Router` / `Test.Layouts` | Minimal Phoenix plumbing; the router mounts the pages under `/admin/books` and `/en/admin/books`. A new page needs a `live` line there |
 | `ActivityLogAssertions` | `assert_activity_logged/2`, `refute_activity_logged/2` |
 
 Pure-function tests: `test/phoenix_kit_books/blocks_test.exs`, `blocks_corpus_test.exs`, `diff_test.exs`, `schemas_test.exs` and `errors_test.exs` need no database. `books_test.exs` and `chapters_test.exs` are `:integration`; they need real user rows (`LiveCase.user_fixture/1`) because membership references core's users table.
@@ -194,6 +216,5 @@ publish has succeeded.
 ## TODOs
 
 - **Answer the open questions left in the design document** (the media placeholder and what Books needs from Leaf, the first book type, the web reading edition) before the code each one touches.
-- **Run the `:integration` tests against a real Postgres.** `books_test.exs` and `chapters_test.exs` were written on a machine without one and have not been executed.
-- **Verify Leaf's Markdown round trip** when the chapter editor is built: loading and saving an untouched chapter must produce no commit.
+- **Verify Leaf's Markdown round trip in a browser.** The tests stand in for Leaf's browser half, so nothing here has shown what its visual mode does to untouched Markdown: type one word in a long chapter, save, and the diff must show one edited block. Anything else goes to Leaf's author.
 - **Check tab priority 660 against the installed module set** before the first release; a collision only reorders the sidebar.

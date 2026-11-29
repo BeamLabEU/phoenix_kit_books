@@ -107,7 +107,7 @@ defmodule PhoenixKitBooks.Chapters do
   @spec create_chapter(Books.scope(), Book.t(), map()) ::
           {:ok, Chapter.t()} | {:error, :unauthorized | Ecto.Changeset.t()}
   def create_chapter(scope, %Book{} = book, attrs) do
-    with :ok <- Books.authorize(scope, book, :write) do
+    with_order_lock(scope, book, fn ->
       last =
         repo().one(from(c in Chapter, where: c.book_uuid == ^book.uuid, select: max(c.position)))
 
@@ -119,8 +119,7 @@ defmodule PhoenixKitBooks.Chapters do
       }
       |> Chapter.changeset(attrs)
       |> repo().insert()
-      |> touching(book)
-    end
+    end)
   end
 
   @doc "Changes a chapter's title."
@@ -142,11 +141,31 @@ defmodule PhoenixKitBooks.Chapters do
   @spec reorder_chapters(Books.scope(), Book.t(), term()) ::
           :ok | {:error, :unauthorized | :invalid_order}
   def reorder_chapters(scope, %Book{} = book, uuids) do
-    with :ok <- Books.authorize(scope, book, :write),
-         {:ok, uuids} <- cast_order(book, uuids) do
-      {:ok, _} = repo().transaction(fn -> write_order(book, uuids) end)
+    result =
+      with_order_lock(scope, book, fn ->
+        with {:ok, order} <- cast_order(book, uuids), do: write_order(book, order)
+      end)
 
-      :ok
+    with {:ok, :ok} <- result, do: :ok
+  end
+
+  @doc "Moves a live chapter one place from its current position."
+  def move_chapter(scope, %Book{} = book, uuid, direction) when direction in ["up", "down"] do
+    result = with_order_lock(scope, book, fn -> move_in_order(book, uuid, direction) end)
+    with {:ok, :ok} <- result, do: :ok
+  end
+
+  defp move_in_order(book, uuid, direction) do
+    order = live_order(book)
+
+    case Enum.find_index(order, &(&1 == uuid)) do
+      nil ->
+        {:error, :invalid_order}
+
+      index ->
+        offset = if direction == "up", do: -1, else: 1
+        target = min(max(index + offset, 0), length(order) - 1)
+        write_order(book, order |> List.delete_at(index) |> List.insert_at(target, uuid))
     end
   end
 
@@ -287,7 +306,7 @@ defmodule PhoenixKitBooks.Chapters do
   defp belongs(%Book{uuid: uuid}, %Chapter{book_uuid: uuid}), do: :ok
   defp belongs(_book, _chapter), do: {:error, :not_found}
 
-  defp validate_text(markdown) when is_binary(markdown) do
+  def validate_text(markdown) when is_binary(markdown) do
     cond do
       byte_size(markdown) > @max_bytes -> {:error, :too_large}
       not String.valid?(markdown) or String.contains?(markdown, <<0>>) -> {:error, :not_text}
@@ -295,7 +314,7 @@ defmodule PhoenixKitBooks.Chapters do
     end
   end
 
-  defp validate_text(_), do: {:error, :not_text}
+  def validate_text(_), do: {:error, :not_text}
 
   # The chapter as the database has it now, once the caller may write to it
   # and it is still at the revision they started from.
@@ -376,10 +395,40 @@ defmodule PhoenixKitBooks.Chapters do
   end
 
   defp set_trashed(scope, %Book{} = book, %Chapter{} = chapter, value) do
-    with :ok <- belongs(book, chapter),
-         :ok <- Books.authorize(scope, book, :write) do
-      chapter |> Ecto.Changeset.change(trashed_at: value) |> repo().update() |> touching(book)
-    end
+    with_order_lock(scope, book, fn ->
+      with :ok <- belongs(book, chapter),
+           {:ok, current} <- fetch_chapter(book, chapter.uuid, include_trashed: true) do
+        current |> Ecto.Changeset.change(trashed_at: value) |> repo().update()
+      end
+    end)
+  end
+
+  # A separate lock for list operations lets text saves keep their existing
+  # chapter-then-book row lock order. PostgreSQL releases it at transaction end.
+  defp with_order_lock(scope, book, operation) do
+    repo().transaction(fn ->
+      repo().query!("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))", [
+        "phoenix_kit_books:order:" <> book.uuid
+      ])
+
+      with :ok <- Books.authorize(scope, book, :write),
+           {:ok, result} <- operation.() do
+        touch(book)
+        result
+      else
+        {:error, reason} -> repo().rollback(reason)
+      end
+    end)
+  end
+
+  defp live_order(book) do
+    repo().all(
+      from(c in Chapter,
+        where: c.book_uuid == ^book.uuid and is_nil(c.trashed_at),
+        order_by: [asc: c.position, asc: c.inserted_at, asc: c.uuid],
+        select: c.uuid
+      )
+    )
   end
 
   defp write_order(book, uuids) do
@@ -392,17 +441,11 @@ defmodule PhoenixKitBooks.Chapters do
       )
     end)
 
-    touch(book)
+    {:ok, :ok}
   end
 
   defp cast_order(book, uuids) when is_list(uuids) do
-    current =
-      repo().all(
-        from(c in Chapter,
-          where: c.book_uuid == ^book.uuid and is_nil(c.trashed_at),
-          select: c.uuid
-        )
-      )
+    current = live_order(book)
 
     cast = Enum.map(uuids, &Books.cast_uuid/1)
 

@@ -1,0 +1,37 @@
+# Project review, 2026-11-29
+
+The review covered the current Books implementation, its tests, and the handoff. Items are listed in the order to address them.
+
+## 1. BUG - HIGH — Save can clear the dirty state for unwritten edits
+
+Books waits for a Leaf flush, then commits the returned Markdown. If the flush times out, Books commits the last text Leaf reported. Both paths send `mark_saved`. In Leaf 0.13.5 that command takes the browser's current Markdown as its saved baseline. If the author types after the flush snapshot, or the timeout buffer was already behind, the browser can treat unwritten text as saved and skip the navigation warning.
+
+- Books now reports the timeout and leaves the draft and note in place for a retry. A late response to the timed-out request is ignored.
+- Leaf owns the browser's saved baseline. Extend `mark_saved` to accept the acknowledged Markdown or a reference to the matching flush snapshot. Books should send that acknowledgment after the database write succeeds. Leaf should compare the current buffer to the acknowledged snapshot, so edits typed during Save stay dirty. [Leaf issue #10](https://github.com/alexdont/leaf/issues/10)
+- Cover a delayed flush and typing between flush and acknowledgment. Check the persisted revision and the browser's navigation warning.
+
+Sources: [Books save flow](../lib/phoenix_kit_books/web/chapter_live.ex#L121), [Leaf command handling in this checkout](../deps/leaf/priv/static/assets/leaf.js#L19085).
+
+## 2. BUG - HIGH — Link reference definitions can break the Markdown round trip
+
+A chapter containing only `[source]: https://example.com` becomes empty. Starting with that definition, followed by a blank line and `[source]`, can expose an internal block marker in the editor. Saving the resulting text unchanged adds another marker. Both cases were reproduced directly with `Blocks`. Fixed in Books. A regression test checks that both inputs retain their definitions, block IDs, and stored Markdown across save, reload, and resave. [Block segmentation](../lib/phoenix_kit_books/blocks.ex#L171)
+
+## 3. BUG - MEDIUM — A note on an unchanged draft can disappear
+
+The context skips a revision when the prose is unchanged, and the LiveView clears the note on success. Decide whether a note should name the existing revision or create a new checkpoint with the same text. [Context](../lib/phoenix_kit_books/chapters.ex#L191) · [Save acknowledgment](../lib/phoenix_kit_books/web/chapter_live.ex#L167)
+
+Resolved through the private draft workflow. The editable summary now belongs to revision review. An unchanged comparison offers no revision form.
+
+## 4. BUG - MEDIUM — Concurrent chapter moves can race
+
+Reordering validates the live chapter list before opening the transaction and updates rows in the requested order. Two moves can acquire row locks in opposite orders. Create, trash, and restore can also change the chapter set between validation and the write. Serialize order changes per book and validate inside the transaction. [Reorder entry point](../lib/phoenix_kit_books/chapters.ex#L144) · [Row updates](../lib/phoenix_kit_books/chapters.ex#L385)
+
+Resolved. Chapter creation, trash, restore and reorder now acquire the same transaction-scoped PostgreSQL advisory lock for a book. The move buttons apply their direction to the order read under that lock. A full replacement order validates the live chapter set after acquiring the lock. Two-connection integration tests exercise overlapping moves and insertion during a reorder.
+
+## Release checks
+
+- Exercise Leaf in a browser. Save a chapter untouched, then change one word and confirm that the next revision changes only that block. The current LiveView tests stand in for Leaf's browser hook. [Handoff](2026-11-29-progress-and-handoff.md#not-verified)
+- Add CI for the Postgres-backed suite and verify the declared PhoenixKit 3.5.0 floor. The review ran `MIX_ENV=test mix test` against PhoenixKit 3.10.0 with 189 tests and zero failures. This shell exports `MIX_ENV=dev`, so the explicit test environment is required here.
+- Ensure the production host can resolve Books before deploying its generated Books migrations. [Host state at handoff](2026-11-29-progress-and-handoff.md#state-of-the-host-app)
+
+The initial release scope also needs a decision. If the first author needs PDF output, establish whether the first book is mostly prose or illustrated before choosing the default template.

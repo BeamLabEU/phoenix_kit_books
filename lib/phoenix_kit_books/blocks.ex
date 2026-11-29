@@ -173,6 +173,7 @@ defmodule PhoenixKitBooks.Blocks do
 
     starts =
       case top_level_nodes(source) do
+        [] -> [{1, :other}]
         [{first, _} | _] = nodes when first > 1 -> [{1, :other} | nodes]
         nodes -> nodes
       end
@@ -190,8 +191,27 @@ defmodule PhoenixKitBooks.Blocks do
 
       {type, trim_leading_blank_lines(text)}
     end)
+    |> Enum.flat_map(&split_marker_prefix/1)
     |> Enum.reject(fn {_type, text} -> text == "" end)
   end
+
+  # MDEx omits link definitions from its nodes. After a stored marker they
+  # therefore share its source slice, but belong to the block the marker names.
+  defp split_marker_prefix({:html, text} = segment) do
+    case String.split(text, "\n", parts: 2) do
+      [first, rest] ->
+        if marker_id(:html, first) do
+          [{:html, first}, {:other, trim_leading_blank_lines(rest)}]
+        else
+          [segment]
+        end
+
+      _ ->
+        [segment]
+    end
+  end
+
+  defp split_marker_prefix(segment), do: [segment]
 
   defp trim_leading_blank_lines(text), do: String.replace(text, ~r/\A(?:[ \t]*\n)+/, "")
 

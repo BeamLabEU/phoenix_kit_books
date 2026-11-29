@@ -15,7 +15,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_live.ex:25
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #: lib/phoenix_kit_books/web/books_live.ex:27
-#: lib/phoenix_kit_books/web/chapter_live.ex:36
+#: lib/phoenix_kit_books/web/chapter_live.ex:21
 #, elixir-autogen, elixir-format
 msgid "Books"
 msgstr ""
@@ -35,7 +35,7 @@ msgstr ""
 msgid "No books yet"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:47
+#: lib/phoenix_kit_books/errors.ex:50
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr ""
@@ -45,12 +45,12 @@ msgstr ""
 msgid "That no longer exists."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:37
+#: lib/phoenix_kit_books/errors.ex:40
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:34
+#: lib/phoenix_kit_books/errors.ex:37
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr ""
@@ -60,7 +60,7 @@ msgstr ""
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:30
+#: lib/phoenix_kit_books/errors.ex:33
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr ""
@@ -86,7 +86,6 @@ msgstr[1] ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:269
 #: lib/phoenix_kit_books/web/book_live.ex:320
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
 msgid_plural "%{count} words"
@@ -116,6 +115,7 @@ msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:308
 #: lib/phoenix_kit_books/web/book_properties_live.ex:496
+#: lib/phoenix_kit_books/web/chapter_live.ex:339
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
@@ -206,7 +206,6 @@ msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:306
 #: lib/phoenix_kit_books/web/book_properties_live.ex:493
-#: lib/phoenix_kit_books/web/chapter_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -267,58 +266,39 @@ msgid "“%{title}” was restored."
 msgstr ""
 
 #: lib/phoenix_kit_books.ex:206
-#: lib/phoenix_kit_books/web/chapter_live.ex:35
+#: lib/phoenix_kit_books/web/chapter_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Chapter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:281
-#, elixir-autogen, elixir-format
-msgid "Load their version"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:287
-#, elixir-autogen, elixir-format
-msgid "Not saved yet"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:314
-#: lib/phoenix_kit_books/web/chapter_live.ex:315
-#, elixir-autogen, elixir-format
-msgid "Note for this version (optional)"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:188
+#: lib/phoenix_kit_books/web/chapter_live.ex:185
+#: lib/phoenix_kit_books/web/chapter_live.ex:199
+#: lib/phoenix_kit_books/web/chapter_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Nothing has changed since the last save."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
+#: lib/phoenix_kit_books/web/chapter_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Revision %{number}"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:201
+#: lib/phoenix_kit_books/web/chapter_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "Saved as revision %{number}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:276
-#, elixir-autogen, elixir-format
-msgid "Someone else saved this chapter after you opened it. Loading their version replaces the text in your editor, including anything you have not saved."
-msgstr ""
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#: lib/phoenix_kit_books/web/chapter_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Start writing."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:258
+#: lib/phoenix_kit_books/web/chapter_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "That chapter does not exist, or you may not open it."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:296
+#: lib/phoenix_kit_books/web/chapter_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Unsaved changes"
 msgstr ""
@@ -587,4 +567,71 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_properties_live.ex:385
 #, elixir-autogen, elixir-format
 msgid "Year published"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "The editor did not respond in time. Please try saving again."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:316
+#, elixir-autogen, elixir-format
+msgid "A newer revision exists. Review changes against it before creating your revision."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:323
+#, elixir-autogen, elixir-format
+msgid "All changes saved"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Change summary"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:202
+#, elixir-autogen, elixir-format
+msgid "Changed one block in %{chapter}"
+msgid_plural "Changed %{count} blocks in %{chapter}"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "Changes against revision %{number}"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "Create revision"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "Moved"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:321
+#, elixir-autogen, elixir-format
+msgid "Private draft · Based on revision %{number}"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:326
+#, elixir-autogen, elixir-format
+msgid "Review changes"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Save draft"
+msgstr ""
+
+#: lib/phoenix_kit_books/errors.ex:30
+#, elixir-autogen, elixir-format
+msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:320
+#, elixir-autogen, elixir-format
+msgid "Saving draft…"
 msgstr ""

@@ -122,11 +122,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
   def handle_event("move_chapter", %{"uuid" => uuid, "to" => direction}, socket)
       when direction in ["up", "down"] do
     with_book(socket, fn book ->
-      # The order is computed from the database, not from the list this page
-      # rendered: another member may have added or moved a chapter since.
-      uuids = book |> Chapters.list_chapters() |> Enum.map(& &1.uuid) |> move(uuid, direction)
-
-      case Chapters.reorder_chapters(scope(socket), book, uuids) do
+      case Chapters.move_chapter(scope(socket), book, uuid, direction) do
         :ok ->
           Activity.log(socket, "chapter.reordered", "book", book.uuid)
           Events.book_changed(book.uuid)
@@ -234,20 +230,6 @@ defmodule PhoenixKitBooks.Web.BookLive do
     socket
     |> put_flash(:error, gettext("That book does not exist, or you may not open it."))
     |> push_navigate(to: Paths.index())
-  end
-
-  defp move(uuids, uuid, direction) do
-    case Enum.find_index(uuids, &(&1 == uuid)) do
-      nil ->
-        uuids
-
-      index ->
-        target = if direction == "up", do: index - 1, else: index + 1
-
-        if target in 0..(length(uuids) - 1)//1,
-          do: uuids |> List.delete_at(index) |> List.insert_at(target, uuid),
-          else: uuids
-    end
   end
 
   @impl true

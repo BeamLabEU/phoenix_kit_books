@@ -34,7 +34,7 @@ defmodule PhoenixKitBooks.Migrations do
   alias PhoenixKit.Migrations.Postgres.Helpers
 
   @initial_version 1
-  @current_version 3
+  @current_version 4
   @default_prefix "public"
   @version_table "phoenix_kit_books"
 
@@ -279,6 +279,43 @@ defmodule PhoenixKitBooks.Migrations do
     end
   end
 
+  defp up_v4(prefix) do
+    create_if_not_exists table(:phoenix_kit_books_drafts, primary_key: false, prefix: prefix) do
+      uuid_primary_key(prefix)
+
+      add(
+        :chapter_uuid,
+        references(:phoenix_kit_books_chapters,
+          column: :uuid,
+          type: :uuid,
+          prefix: prefix,
+          on_delete: :delete_all
+        ),
+        null: false
+      )
+
+      add(
+        :user_uuid,
+        references(:phoenix_kit_users,
+          column: :uuid,
+          type: :uuid,
+          prefix: prefix,
+          on_delete: :delete_all
+        ),
+        null: false
+      )
+
+      add(:content, :text, null: false)
+      add(:base_revision, :integer, null: false)
+      add(:version, :integer, null: false)
+      timestamps(type: :utc_datetime_usec)
+    end
+
+    create_if_not_exists(
+      unique_index(:phoenix_kit_books_drafts, [:chapter_uuid, :user_uuid], prefix: prefix)
+    )
+  end
+
   defp down_v1(prefix) do
     drop_if_exists(table(:phoenix_kit_books_chapter_revisions, prefix: prefix))
     drop_if_exists(table(:phoenix_kit_books_chapters, prefix: prefix))
@@ -320,6 +357,11 @@ defmodule PhoenixKitBooks.Migrations do
   defp apply_step(2, :down, prefix), do: down_v2(prefix)
   defp apply_step(3, :up, prefix), do: up_v3(prefix)
   defp apply_step(3, :down, prefix), do: down_v3(prefix)
+
+  defp apply_step(4, :up, prefix), do: up_v4(prefix)
+
+  defp apply_step(4, :down, prefix),
+    do: drop_if_exists(table(:phoenix_kit_books_drafts, prefix: prefix))
 
   defp record_version(_opts, 0), do: :ok
 

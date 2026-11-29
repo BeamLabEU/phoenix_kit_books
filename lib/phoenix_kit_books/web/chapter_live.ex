@@ -1,31 +1,16 @@
 defmodule PhoenixKitBooks.Web.ChapterLive do
   @moduledoc """
-  The chapter editor (`/admin/books/:uuid/chapters/:chapter`): one Leaf
-  editor and a Save control.
-
-  Nothing is written while the author types. Leaf reports its text through
-  `{:leaf_changed, …}` and this page only keeps it. Pressing Save asks Leaf
-  for every pending keystroke (`:flush` with a ref) and writes when the
-  answer arrives; if none arrives the last text Leaf reported is saved. The
-  write itself, the role check and the revision check are
-  `PhoenixKitBooks.Chapters.save_chapter/5`.
-
-  The editor never sees block-ID markers: it is given
-  `Chapters.markdown/1`, and the markers are re-attached on save.
-
-  There is no editing lock. Two people may have one chapter open; the second
-  to save is refused (`:stale`) and offered the other's version, and a save
-  by somebody else is announced while the page is open.
+  Chapter editor with autosaved private drafts and an explicit revision review.
   """
 
   use PhoenixKitWeb, :live_view
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Paths}
+  alias PhoenixKitBooks.{Blocks, Books, Chapters, Diff, Drafts, Errors, Events, Paths}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm, CSP}
 
-  # How long Save waits for Leaf's answer before saving what it last reported.
+  # How long Save waits for Leaf's answer before allowing a retry.
   @flush_timeout 3_000
 
   @impl true
@@ -40,6 +25,8 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
        chapter: nil,
        loaded: "",
        content: "",
+       draft: nil,
+       review: nil,
        dirty: false,
        pending: nil,
        conflict: nil,
@@ -52,7 +39,12 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   def handle_params(%{"uuid" => book_uuid, "chapter" => chapter_uuid}, _uri, socket) do
     with {:ok, book} <- Books.fetch_book(scope(socket), book_uuid),
          {:ok, chapter} <- Chapters.fetch_chapter(book, chapter_uuid) do
-      {:noreply, socket |> subscribe(book) |> put_book(book) |> load(chapter)}
+      socket = socket |> subscribe(book) |> put_book(book)
+
+      case open_draft(socket, book, chapter) do
+        {:ok, draft} -> {:noreply, load(socket, chapter, draft)}
+        {:error, _} -> {:noreply, gone(socket)}
+      end
     else
       {:error, :not_found} -> {:noreply, gone(socket)}
     end
@@ -61,13 +53,41 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   # ── Events ─────────────────────────────────────────────────────────
 
   @impl true
-  def handle_event("note_changed", %{"save" => %{"note" => note}}, socket) do
+  def handle_event("note_changed", %{"save" => %{"note" => note}}, socket) when is_binary(note) do
     {:noreply, assign(socket, :save_form, save_form(note))}
   end
 
-  def handle_event("save", params, socket) do
-    note = get_in(params, ["save", "note"]) || ""
+  def handle_event(
+        "confirm_revision",
+        %{"save" => %{"note" => note}},
+        %{assigns: %{review: %{revision: revision}}} = socket
+      )
+      when is_binary(note) do
+    %{book: book, chapter: chapter, draft: draft} = socket.assigns
 
+    case Drafts.commit(scope(socket), book, chapter, draft, revision, note) do
+      {:ok, saved} ->
+        fresh = %PhoenixKitBooks.Schemas.Draft{
+          chapter_uuid: saved.uuid,
+          user_uuid: draft.user_uuid,
+          content: draft.content,
+          base_revision: saved.revision
+        }
+
+        {:noreply,
+         socket
+         |> assign(draft: fresh, chapter: saved, review: nil, conflict: nil)
+         |> saved_notice(chapter, saved)}
+
+      {:error, reason} ->
+        {:noreply, draft_error(socket, reason)}
+    end
+  end
+
+  def handle_event("confirm_revision", _, socket), do: {:noreply, socket}
+  def handle_event("cancel_review", _, socket), do: {:noreply, assign(socket, :review, nil)}
+
+  def handle_event(action, _params, socket) when action in ["save", "review"] do
     cond do
       not can_write?(socket) ->
         {:noreply, put_flash(socket, :error, Errors.message(:unauthorized))}
@@ -79,27 +99,11 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         ref = Integer.to_string(System.unique_integer([:positive]))
         send_update(Leaf, id: editor_id(socket.assigns.chapter), action: :flush, ref: ref)
         Process.send_after(self(), {:flush_timeout, ref}, @flush_timeout)
-        {:noreply, assign(socket, pending: %{ref: ref, note: note}, save_form: save_form(note))}
-    end
-  end
 
-  def handle_event("load_latest", _params, socket) do
-    %{book: book, chapter: chapter} = socket.assigns
-
-    with {:ok, book} <- Books.fetch_book(scope(socket), book.uuid),
-         {:ok, chapter} <- Chapters.fetch_chapter(book, chapter.uuid) do
-      socket = socket |> put_book(book) |> load(chapter)
-
-      # Replacing the content also resets Leaf's "unsaved changes" baseline.
-      send_update(Leaf,
-        id: editor_id(chapter),
-        action: :set_content,
-        content: socket.assigns.loaded
-      )
-
-      {:noreply, socket}
-    else
-      {:error, :not_found} -> {:noreply, gone(socket)}
+        {:noreply,
+         socket
+         |> clear_flash(:error)
+         |> assign(pending: %{ref: ref, action: action}, review: nil)}
     end
   end
 
@@ -110,9 +114,10 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
       when is_binary(markdown) do
     # Leaf debounces, so a message can arrive from an editor this page no
     # longer shows; and it reports a buffer that still matches what it loaded.
-    if current_editor?(payload, socket) and Map.get(payload, :dirty, true) and
+    if current_editor?(payload, socket) and can_write?(socket) and
+         (Map.get(payload, :dirty, true) or socket.assigns.content != socket.assigns.loaded) and
          markdown != socket.assigns.content do
-      {:noreply, assign(socket, content: markdown, dirty: true)}
+      {:noreply, persist(socket, markdown)}
     else
       {:noreply, socket}
     end
@@ -120,16 +125,23 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   def handle_info(
         {:leaf_flushed, %{ref: ref, markdown: markdown}},
-        %{assigns: %{pending: %{ref: ref, note: note}}} = socket
+        %{assigns: %{pending: %{ref: ref, action: action}}} = socket
       )
       when is_binary(markdown) do
-    {:noreply, save(socket, markdown, note)}
+    socket = socket |> assign(:pending, nil) |> persist(markdown)
+
+    if action == "review" and not socket.assigns.dirty do
+      {:noreply, review(socket)}
+    else
+      {:noreply, socket}
+    end
   end
 
-  # Leaf did not answer (its script failed, or the connection dropped the
-  # reply): save the last text it reported rather than leave Save hanging.
-  def handle_info({:flush_timeout, ref}, %{assigns: %{pending: %{ref: ref, note: note}}} = socket) do
-    {:noreply, save(socket, socket.assigns.content, note)}
+  def handle_info({:flush_timeout, ref}, %{assigns: %{pending: %{ref: ref}}} = socket) do
+    {:noreply,
+     socket
+     |> assign(:pending, nil)
+     |> put_flash(:error, gettext("The editor did not respond in time. Please try saving again."))}
   end
 
   def handle_info({:flush_timeout, _ref}, socket), do: {:noreply, socket}
@@ -154,33 +166,54 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   # ── Saving ─────────────────────────────────────────────────────────
 
-  defp save(socket, markdown, note) do
-    %{book: book, chapter: chapter} = socket.assigns
-    socket = assign(socket, :pending, nil)
+  defp persist(socket, markdown) do
+    %{book: book, chapter: chapter, draft: draft} = socket.assigns
+    socket = assign(socket, content: markdown, dirty: true, review: nil)
+
+    case Drafts.save(scope(socket), book, chapter, draft, markdown) do
+      {:ok, updated} -> assign(socket, draft: updated, dirty: false)
+      {:error, reason} -> draft_error(socket, reason)
+    end
+  end
+
+  defp draft_error(socket, :not_found), do: gone(socket)
+
+  defp draft_error(socket, reason),
+    do: socket |> assign(:review, nil) |> put_flash(:error, Errors.message(reason))
+
+  defp review(%{assigns: %{draft: %{uuid: nil}}} = socket),
+    do: put_flash(socket, :info, gettext("Nothing has changed since the last save."))
+
+  defp review(socket) do
+    %{book: book, chapter: chapter, draft: draft} = socket.assigns
 
     with {:ok, book} <- Books.fetch_book(scope(socket), book.uuid),
-         {:ok, saved} <-
-           Chapters.save_chapter(scope(socket), book, chapter, markdown,
-             base_revision: chapter.revision,
-             note: note
-           ) do
-      send_update(Leaf, id: editor_id(chapter), action: :mark_saved)
+         :ok <- Books.authorize(scope(socket), book, :write),
+         {:ok, current} <- Chapters.fetch_chapter(book, chapter.uuid) do
+      proposed =
+        current.content |> Blocks.parse() |> Blocks.attach(draft.content) |> Blocks.dump()
 
-      socket
-      |> put_book(book)
-      |> assign(chapter: saved, content: markdown, dirty: false, save_form: save_form(""))
-      |> saved_notice(chapter, saved)
+      changes = Diff.chapters(current.content, proposed) |> Enum.reject(&(&1.op == :unchanged))
+
+      if changes == [] do
+        put_flash(socket, :info, gettext("Nothing has changed since the last save."))
+      else
+        summary =
+          ngettext(
+            "Changed one block in %{chapter}",
+            "Changed %{count} blocks in %{chapter}",
+            length(changes),
+            chapter: current.title
+          )
+
+        assign(socket,
+          review: %{revision: current.revision, changes: changes},
+          conflict: current.revision > draft.base_revision,
+          save_form: save_form(summary)
+        )
+      end
     else
-      {:error, :not_found} ->
-        gone(socket)
-
-      {:error, :stale} ->
-        socket
-        |> assign(:conflict, :stale)
-        |> put_flash(:error, Errors.message(:stale))
-
-      {:error, reason} ->
-        put_flash(socket, :error, Errors.message(reason))
+      {:error, reason} -> draft_error(socket, reason)
     end
   end
 
@@ -239,17 +272,25 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
     )
   end
 
-  defp load(socket, chapter) do
-    markdown = Chapters.markdown(chapter)
+  defp open_draft(socket, book, chapter) do
+    if Books.can?(book.role, :write),
+      do: Drafts.open(scope(socket), book, chapter),
+      else: {:ok, nil}
+  end
+
+  defp load(socket, chapter, draft) do
+    markdown = if draft, do: draft.content, else: Chapters.markdown(chapter)
 
     assign(socket,
       chapter: chapter,
+      draft: draft,
+      review: nil,
       page_title: chapter.title,
       loaded: markdown,
       content: markdown,
       dirty: false,
       pending: nil,
-      conflict: nil
+      conflict: draft && draft.base_revision < chapter.revision
     )
   end
 
@@ -272,54 +313,32 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
     <div :if={@chapter} class="flex flex-col px-4 py-6 gap-4">
       <div :if={@conflict} id="chapter-conflict" role="alert" class="alert alert-warning">
         <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
-        <span>
-          {gettext(
-            "Someone else saved this chapter after you opened it. Loading their version replaces the text in your editor, including anything you have not saved."
-          )}
-        </span>
-        <button type="button" phx-click="load_latest" class="btn btn-sm">
-          {gettext("Load their version")}
-        </button>
+        <span>{gettext("A newer revision exists. Review changes against it before creating your revision.")}</span>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="text-sm text-base-content/70">
-          <span :if={@chapter.revision == 0}>{gettext("Not saved yet")}</span>
-          <span :if={@chapter.revision > 0}>
-            {gettext("Revision %{number}", number: @chapter.revision)} · {ngettext(
-              "%{count} word",
-              "%{count} words",
-              @chapter.word_count
-            )}
-          </span>
-          <span :if={@dirty} id="unsaved-changes" class="text-warning">
-            · {gettext("Unsaved changes")}
-          </span>
+      <div class="flex flex-wrap items-center gap-3">
+        <span :if={@pending}>{gettext("Saving draft…")}</span>
+        <span :if={@draft}>{gettext("Private draft · Based on revision %{number}", number: @draft.base_revision)}</span>
+        <span :if={!@draft}>{gettext("Revision %{number}", number: @chapter.revision)}</span>
+        <span :if={@draft && !@dirty && !@pending}>{gettext("All changes saved")}</span>
+        <span :if={@dirty} id="unsaved-changes">{gettext("Unsaved changes")}</span>
+        <button :if={@can_write} id="save-draft" phx-click="save" disabled={@pending != nil} class="btn btn-sm">{gettext("Save draft")}</button>
+        <button :if={@can_write} id="review-revision" phx-click="review" disabled={@pending != nil} class="btn btn-primary btn-sm">{gettext("Review changes")}</button>
+      </div>
+
+      <.form :if={@review} for={@save_form} id="create-revision-form" phx-submit="confirm_revision" phx-change="note_changed" class="flex flex-col gap-2">
+        <strong>{gettext("Changes against revision %{number}", number: @review.revision)}</strong>
+        <div :for={change <- @review.changes} class="whitespace-pre-wrap">
+          <span :if={change.moved or change.op == :moved}>{gettext("Moved")}</span>
+          <del :if={change.old && change.op in [:edited, :removed]} class="block">{change.old}</del>
+          <ins :if={change.new} class="block">{change.new}</ins>
         </div>
-
-        <.form
-          :if={@can_write}
-          for={@save_form}
-          id="save-chapter-form"
-          phx-change="note_changed"
-          phx-submit="save"
-          class="flex flex-wrap items-center gap-2"
-        >
-          <input
-            type="text"
-            name={@save_form[:note].name}
-            id={@save_form[:note].id}
-            value={@save_form[:note].value}
-            maxlength="200"
-            placeholder={gettext("Note for this version (optional)")}
-            aria-label={gettext("Note for this version (optional)")}
-            class="input input-sm w-64"
-          />
-          <button type="submit" class="btn btn-primary btn-sm" disabled={@pending != nil}>
-            {gettext("Save")}
-          </button>
-        </.form>
-      </div>
+        <.input field={@save_form[:note]} label={gettext("Change summary")} maxlength="300" />
+        <div>
+          <button class="btn btn-primary" type="submit">{gettext("Create revision")}</button>
+          <button class="btn" type="button" phx-click="cancel_review">{gettext("Cancel")}</button>
+        </div>
+      </.form>
 
       <.live_component
         module={Leaf}

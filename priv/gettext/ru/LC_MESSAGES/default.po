@@ -15,7 +15,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_live.ex:25
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #: lib/phoenix_kit_books/web/books_live.ex:27
-#: lib/phoenix_kit_books/web/chapter_live.ex:36
+#: lib/phoenix_kit_books/web/chapter_live.ex:21
 #, elixir-autogen, elixir-format
 msgid "Books"
 msgstr "Книги"
@@ -35,7 +35,7 @@ msgstr "Управление книгами"
 msgid "No books yet"
 msgstr "Книг пока нет"
 
-#: lib/phoenix_kit_books/errors.ex:47
+#: lib/phoenix_kit_books/errors.ex:50
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr "Что-то пошло не так. Попробуйте ещё раз."
@@ -45,12 +45,12 @@ msgstr "Что-то пошло не так. Попробуйте ещё раз."
 msgid "That no longer exists."
 msgstr "Этого больше не существует."
 
-#: lib/phoenix_kit_books/errors.ex:37
+#: lib/phoenix_kit_books/errors.ex:40
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr "Список глав изменился, пока вы меняли порядок. Обновите страницу и попробуйте ещё раз."
 
-#: lib/phoenix_kit_books/errors.ex:34
+#: lib/phoenix_kit_books/errors.ex:37
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr "Эта глава слишком длинная для сохранения. Разделите её на две главы."
@@ -60,7 +60,7 @@ msgstr "Эта глава слишком длинная для сохранен�
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr "Кто-то другой сохранил эту главу после того, как вы её открыли. Обновите её, чтобы увидеть его версию."
 
-#: lib/phoenix_kit_books/errors.ex:30
+#: lib/phoenix_kit_books/errors.ex:33
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr "В тексте есть символ, который глава не может содержать. Удалите его и сохраните снова."
@@ -88,7 +88,6 @@ msgstr[2] "%{count} редакций"
 
 #: lib/phoenix_kit_books/web/book_live.ex:269
 #: lib/phoenix_kit_books/web/book_live.ex:320
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
 msgid_plural "%{count} words"
@@ -119,6 +118,7 @@ msgstr "Книга"
 
 #: lib/phoenix_kit_books/web/book_live.ex:308
 #: lib/phoenix_kit_books/web/book_properties_live.ex:496
+#: lib/phoenix_kit_books/web/chapter_live.ex:339
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Отмена"
@@ -209,7 +209,6 @@ msgstr "Восстановить"
 
 #: lib/phoenix_kit_books/web/book_live.ex:306
 #: lib/phoenix_kit_books/web/book_properties_live.ex:493
-#: lib/phoenix_kit_books/web/chapter_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Сохранить"
@@ -270,58 +269,39 @@ msgid "“%{title}” was restored."
 msgstr "«%{title}» восстановлена."
 
 #: lib/phoenix_kit_books.ex:206
-#: lib/phoenix_kit_books/web/chapter_live.ex:35
+#: lib/phoenix_kit_books/web/chapter_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Chapter"
 msgstr "Глава"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:281
-#, elixir-autogen, elixir-format
-msgid "Load their version"
-msgstr "Загрузить их версию"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:287
-#, elixir-autogen, elixir-format
-msgid "Not saved yet"
-msgstr "Ещё не сохранено"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:314
-#: lib/phoenix_kit_books/web/chapter_live.ex:315
-#, elixir-autogen, elixir-format
-msgid "Note for this version (optional)"
-msgstr "Заметка к этой версии (необязательно)"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:188
+#: lib/phoenix_kit_books/web/chapter_live.ex:185
+#: lib/phoenix_kit_books/web/chapter_live.ex:199
+#: lib/phoenix_kit_books/web/chapter_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Nothing has changed since the last save."
 msgstr "С последнего сохранения ничего не изменилось."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
+#: lib/phoenix_kit_books/web/chapter_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Revision %{number}"
 msgstr "Редакция %{number}"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:201
+#: lib/phoenix_kit_books/web/chapter_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "Saved as revision %{number}."
 msgstr "Сохранено как редакция %{number}."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:276
-#, elixir-autogen, elixir-format
-msgid "Someone else saved this chapter after you opened it. Loading their version replaces the text in your editor, including anything you have not saved."
-msgstr "Кто-то другой сохранил эту главу после того, как вы её открыли. Загрузка их версии заменит текст в вашем редакторе, включая всё, что вы не сохранили."
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#: lib/phoenix_kit_books/web/chapter_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Start writing."
 msgstr "Начните писать."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:258
+#: lib/phoenix_kit_books/web/chapter_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "That chapter does not exist, or you may not open it."
 msgstr "Такой главы нет, или у вас нет права её открыть."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:296
+#: lib/phoenix_kit_books/web/chapter_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
@@ -591,3 +571,71 @@ msgstr "Напишите каждое имя так, как оно пишетс�
 #, elixir-autogen, elixir-format
 msgid "Year published"
 msgstr "Год издания"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "The editor did not respond in time. Please try saving again."
+msgstr "Редактор не ответил вовремя. Попробуйте сохранить ещё раз."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:316
+#, elixir-autogen, elixir-format
+msgid "A newer revision exists. Review changes against it before creating your revision."
+msgstr "Появилась новая версия. Перед созданием своей версии сравните с ней изменения."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:323
+#, elixir-autogen, elixir-format
+msgid "All changes saved"
+msgstr "Все изменения сохранены"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Change summary"
+msgstr "Описание изменений"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:202
+#, elixir-autogen, elixir-format
+msgid "Changed one block in %{chapter}"
+msgid_plural "Changed %{count} blocks in %{chapter}"
+msgstr[0] "Изменён %{count} блок главы «%{chapter}»"
+msgstr[1] "Изменены %{count} блока главы «%{chapter}»"
+msgstr[2] "Изменено %{count} блоков главы «%{chapter}»"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "Changes against revision %{number}"
+msgstr "Изменения относительно версии %{number}"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "Create revision"
+msgstr "Создать версию"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "Moved"
+msgstr "Перемещено"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:321
+#, elixir-autogen, elixir-format
+msgid "Private draft · Based on revision %{number}"
+msgstr "Личный черновик · На основе версии %{number}"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:326
+#, elixir-autogen, elixir-format
+msgid "Review changes"
+msgstr "Посмотреть изменения"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Save draft"
+msgstr "Сохранить черновик"
+
+#: lib/phoenix_kit_books/errors.ex:30
+#, elixir-autogen, elixir-format
+msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
+msgstr "Ваш черновик изменился в другой вкладке. Скопируйте несохранённые изменения перед перезагрузкой."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:320
+#, elixir-autogen, elixir-format
+msgid "Saving draft…"
+msgstr "Сохранение черновика…"

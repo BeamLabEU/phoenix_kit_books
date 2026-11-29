@@ -14,7 +14,7 @@ A PhoenixKit plugin module for writing and publishing books: each book is a set 
 ## What this module does NOT do
 
 - **No history or diff pages yet.** `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
-- **No editing lock and no live co-editing.** Two people may open one chapter; the second save is refused as `:stale` and the editor offers the other's version. `Leaf.Collab` is not wired.
+- **No editing lock and no live co-editing.** Two people may open one chapter; each author autosaves a private draft, and a stale revision review must be repeated. `Leaf.Collab` is not wired.
 - **Properties are stored, not used.** Nothing prints a title page or a copyright page from them yet. No ISBN, no cover image, no formats or page sizes, no chapter kinds or parts, no editions.
 - **No media.** Nothing uploads or places an image; Leaf's image and video buttons insert by URL only.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
@@ -104,7 +104,7 @@ lib/phoenix_kit_books/
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
-├── migrations.ex                     # Versioned migration coordinator (V3)
+├── migrations.ex                     # Versioned migration coordinator (V4)
 ├── schemas/                          # Book, Member, Chapter, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
@@ -130,7 +130,8 @@ dev_docs/                             # Design document and guides
 - **`Web.BooksLive`** — the caller's books (every book for a manager who asks) and the trash view.
 - **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field. The contributors being edited are an assign of their own, merged with what the form sends. Owner only.
 - **`Web.BookLive`** — a book's chapters; every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
-- **`Web.ChapterLive`** — one Leaf editor given `Chapters.markdown/1` (never the markers). It keeps what `{:leaf_changed, …}` reports and writes only on Save: `:flush` with a ref, then `save_chapter/5` when `{:leaf_flushed, …}` arrives, or after three seconds with the last reported text. `editor_id/1` keys the editor to the chapter so a late message from another editor is ignored.
+- **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text.
+
 - **`Web.BookForm`** — `viewing_language/0`, `params/3`, `primary_tab?/1`, `merge_contributors/4`.
 - **`Web.Activity`** — `log/5`.
 
@@ -141,6 +142,7 @@ dev_docs/                             # Design document and guides
 | `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, unused so far), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
 | `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `trashed_at` |
+| `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
 **PubSub topics:** `phoenix_kit_books:book:<uuid>`, carrying `{:books_chapter_saved, %{chapter_uuid, revision, origin}}` and `{:books_book_changed, %{origin}}`. A message never carries text; a subscriber skips its own with `Events.own?/1`. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).

@@ -155,6 +155,18 @@ defmodule PhoenixKitBooks.BlocksTest do
   end
 
   describe "dump/1 and the round trip" do
+    test "standalone and leading link definitions survive save, reload and resave" do
+      for suffix <- ["", "\nSee [source].\n"] do
+        markdown = "[source]: https://example.com\n" <> suffix
+        blocks = Blocks.attach([], markdown)
+        stored = Blocks.dump(blocks)
+        loaded = Blocks.parse(stored)
+        assert Blocks.to_markdown(loaded) == markdown
+        assert loaded == blocks
+        assert Blocks.dump(Blocks.attach(loaded, markdown)) == stored
+      end
+    end
+
     test "dump then parse returns the same blocks" do
       blocks = Blocks.attach([], @every_block)
       assert Enum.all?(blocks, &is_binary(&1.id))

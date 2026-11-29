@@ -26,6 +26,9 @@ defmodule PhoenixKitBooks.Errors do
     )
   end
 
+  def message(:draft_changed),
+    do: gettext("Your draft changed in another tab. Copy any unsaved edits before reloading.")
+
   def message(:not_text) do
     gettext("This text contains a character a chapter cannot hold. Remove it and save again.")
   end

@@ -15,7 +15,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_live.ex:25
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #: lib/phoenix_kit_books/web/books_live.ex:27
-#: lib/phoenix_kit_books/web/chapter_live.ex:36
+#: lib/phoenix_kit_books/web/chapter_live.ex:21
 #, elixir-autogen, elixir-format
 msgid "Books"
 msgstr "Raamatud"
@@ -35,7 +35,7 @@ msgstr "Raamatute haldamine"
 msgid "No books yet"
 msgstr "Raamatuid veel pole"
 
-#: lib/phoenix_kit_books/errors.ex:47
+#: lib/phoenix_kit_books/errors.ex:50
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr "Midagi läks valesti. Proovi uuesti."
@@ -45,12 +45,12 @@ msgstr "Midagi läks valesti. Proovi uuesti."
 msgid "That no longer exists."
 msgstr "Seda pole enam olemas."
 
-#: lib/phoenix_kit_books/errors.ex:37
+#: lib/phoenix_kit_books/errors.ex:40
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr "Peatükkide loend muutus ümberjärjestamise ajal. Laadi leht uuesti ja proovi veel kord."
 
-#: lib/phoenix_kit_books/errors.ex:34
+#: lib/phoenix_kit_books/errors.ex:37
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr "See peatükk on salvestamiseks liiga pikk. Jaga see kaheks peatükiks."
@@ -60,7 +60,7 @@ msgstr "See peatükk on salvestamiseks liiga pikk. Jaga see kaheks peatükiks."
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr "Keegi teine salvestas selle peatüki pärast seda, kui sa selle avasid. Laadi see uuesti, et näha tema versiooni."
 
-#: lib/phoenix_kit_books/errors.ex:30
+#: lib/phoenix_kit_books/errors.ex:33
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr "Tekstis on märk, mida peatükk ei saa sisaldada. Eemalda see ja salvesta uuesti."
@@ -86,7 +86,6 @@ msgstr[1] "%{count} redaktsiooni"
 
 #: lib/phoenix_kit_books/web/book_live.ex:269
 #: lib/phoenix_kit_books/web/book_live.ex:320
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
 msgid_plural "%{count} words"
@@ -116,6 +115,7 @@ msgstr "Raamat"
 
 #: lib/phoenix_kit_books/web/book_live.ex:308
 #: lib/phoenix_kit_books/web/book_properties_live.ex:496
+#: lib/phoenix_kit_books/web/chapter_live.ex:339
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Tühista"
@@ -206,7 +206,6 @@ msgstr "Taasta"
 
 #: lib/phoenix_kit_books/web/book_live.ex:306
 #: lib/phoenix_kit_books/web/book_properties_live.ex:493
-#: lib/phoenix_kit_books/web/chapter_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Salvesta"
@@ -267,58 +266,39 @@ msgid "“%{title}” was restored."
 msgstr "„%{title}“ taastati."
 
 #: lib/phoenix_kit_books.ex:206
-#: lib/phoenix_kit_books/web/chapter_live.ex:35
+#: lib/phoenix_kit_books/web/chapter_live.ex:20
 #, elixir-autogen, elixir-format
 msgid "Chapter"
 msgstr "Peatükk"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:281
-#, elixir-autogen, elixir-format
-msgid "Load their version"
-msgstr "Laadi nende versioon"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:287
-#, elixir-autogen, elixir-format
-msgid "Not saved yet"
-msgstr "Pole veel salvestatud"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:314
-#: lib/phoenix_kit_books/web/chapter_live.ex:315
-#, elixir-autogen, elixir-format
-msgid "Note for this version (optional)"
-msgstr "Märkus selle versiooni kohta (valikuline)"
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:188
+#: lib/phoenix_kit_books/web/chapter_live.ex:185
+#: lib/phoenix_kit_books/web/chapter_live.ex:199
+#: lib/phoenix_kit_books/web/chapter_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Nothing has changed since the last save."
 msgstr "Pärast viimast salvestamist pole midagi muutunud."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:289
+#: lib/phoenix_kit_books/web/chapter_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Revision %{number}"
 msgstr "Redaktsioon %{number}"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:201
+#: lib/phoenix_kit_books/web/chapter_live.ex:234
 #, elixir-autogen, elixir-format
 msgid "Saved as revision %{number}."
 msgstr "Salvestatud redaktsioonina %{number}."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:276
-#, elixir-autogen, elixir-format
-msgid "Someone else saved this chapter after you opened it. Loading their version replaces the text in your editor, including anything you have not saved."
-msgstr "Keegi teine salvestas selle peatüki pärast seda, kui sa selle avasid. Nende versiooni laadimine asendab sinu redaktoris oleva teksti, sealhulgas kõik, mida sa pole salvestanud."
-
-#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#: lib/phoenix_kit_books/web/chapter_live.ex:349
 #, elixir-autogen, elixir-format
 msgid "Start writing."
 msgstr "Alusta kirjutamist."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:258
+#: lib/phoenix_kit_books/web/chapter_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "That chapter does not exist, or you may not open it."
 msgstr "Seda peatükki pole olemas või sul pole õigust seda avada."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:296
+#: lib/phoenix_kit_books/web/chapter_live.ex:324
 #, elixir-autogen, elixir-format
 msgid "Unsaved changes"
 msgstr "Salvestamata muudatused"
@@ -588,3 +568,70 @@ msgstr "Kirjuta iga nimi nii, nagu seda selles keeles kirjutatakse. Tühja nime 
 #, elixir-autogen, elixir-format
 msgid "Year published"
 msgstr "Ilmumisaasta"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:144
+#, elixir-autogen, elixir-format
+msgid "The editor did not respond in time. Please try saving again."
+msgstr "Redaktor ei vastanud õigel ajal. Proovige uuesti salvestada."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:316
+#, elixir-autogen, elixir-format
+msgid "A newer revision exists. Review changes against it before creating your revision."
+msgstr "Peatükil on uuem versioon. Enne oma versiooni loomist võrrelge muudatusi sellega."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:323
+#, elixir-autogen, elixir-format
+msgid "All changes saved"
+msgstr "Kõik muudatused on salvestatud"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:336
+#, elixir-autogen, elixir-format
+msgid "Change summary"
+msgstr "Muudatuste kokkuvõte"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:202
+#, elixir-autogen, elixir-format
+msgid "Changed one block in %{chapter}"
+msgid_plural "Changed %{count} blocks in %{chapter}"
+msgstr[0] "Peatükis „%{chapter}” muudeti üht plokki"
+msgstr[1] "Peatükis „%{chapter}” muudeti %{count} plokki"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:330
+#, elixir-autogen, elixir-format
+msgid "Changes against revision %{number}"
+msgstr "Muudatused võrreldes versiooniga %{number}"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:338
+#, elixir-autogen, elixir-format
+msgid "Create revision"
+msgstr "Loo versioon"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "Moved"
+msgstr "Ümber tõstetud"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:321
+#, elixir-autogen, elixir-format
+msgid "Private draft · Based on revision %{number}"
+msgstr "Isiklik mustand · Aluseks versioon %{number}"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:326
+#, elixir-autogen, elixir-format
+msgid "Review changes"
+msgstr "Vaata muudatusi"
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Save draft"
+msgstr "Salvesta mustand"
+
+#: lib/phoenix_kit_books/errors.ex:30
+#, elixir-autogen, elixir-format
+msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
+msgstr "Teie mustand muutus teisel vahekaardil. Enne uuesti laadimist kopeerige salvestamata muudatused."
+
+#: lib/phoenix_kit_books/web/chapter_live.ex:320
+#, elixir-autogen, elixir-format
+msgid "Saving draft…"
+msgstr "Mustandi salvestamine…"

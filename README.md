@@ -7,7 +7,11 @@ history, edited in the admin and typeset to PDF with Typst.
 **Status: early.** The module installs, appears on the admin Modules page and
 adds a **Books** tab. You can create private books with their title-page,
 copyright and catalogue data (in every language of the site), manage their
-chapters and write each chapter in the Leaf editor; every save is a revision.
+chapters and write in the Leaf editor. Each author has a private draft that
+autosaves as they type and reopens where they left off. **Save draft** saves
+immediately. Choose **Review changes** to compare with the latest revision,
+edit the suggested change summary, then choose **Create revision** to add it
+to the chapter history. Readers see the latest committed chapter.
 History and diff pages, formats, media and PDF output are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).
 
@@ -22,6 +26,8 @@ Add the dependency to the host app's `mix.exs`:
 Run `mix deps.get`. PhoenixKit discovers the module on its own: there is no
 config line and no route to add. Enable **Books** on the admin Modules page
 and the tab appears in the sidebar at `/admin/books`.
+
+Run `mix phoenix_kit.update` in the host and apply its generated migration before opening the editor. Books schema V4 adds private drafts.
 
 Requires `phoenix_kit` `>= 3.5.0 and < 4.0.0`.
 

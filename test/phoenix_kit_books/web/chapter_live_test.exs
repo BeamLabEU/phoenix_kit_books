@@ -41,8 +41,8 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
     render(view)
   end
 
-  defp press_save(view, chapter, markdown, note \\ "") do
-    view |> form("#save-chapter-form", save: %{note: note}) |> render_submit()
+  defp flush(view, chapter, markdown, action) do
+    view |> element("button[phx-click=#{action}]") |> render_click()
     %{ref: ref} = :sys.get_state(view.pid).socket.assigns.pending
 
     send(
@@ -64,12 +64,12 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
       assert html =~ "Gutenberg"
       refute html =~ "&lt;!--b:"
       refute html =~ "<!--b:"
-      assert html =~ "Revision 1"
+      assert html =~ "Based on revision 1"
     end
 
     test "a new chapter is not saved yet", %{conn: conn, book: book, chapter: chapter} do
       {:ok, _view, html} = live(conn, path(book, chapter))
-      assert html =~ "Not saved yet"
+      assert html =~ "Based on revision 0"
     end
 
     test "a stranger is sent back to the list", %{conn: conn, book: book, chapter: chapter} do
@@ -96,7 +96,7 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
       {:ok, view, _html} = live(viewer(conn, book), path(book, chapter))
 
       assert has_element?(view, "#" <> ChapterLive.editor_id(chapter))
-      refute has_element?(view, "#save-chapter-form")
+      refute has_element?(view, "#save-draft")
     end
 
     test "the book page links to the editor", %{conn: conn, book: book, chapter: chapter} do
@@ -106,11 +106,15 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
   end
 
   describe "typing" do
-    test "writes nothing, and marks the page as unsaved", ctx do
+    test "autosaves privately and restores the draft on reopening", ctx do
       %{conn: conn, book: book, chapter: chapter} = ctx
       {:ok, view, _html} = live(conn, path(book, chapter))
 
-      assert type(view, chapter, @text) =~ "Unsaved changes"
+      assert type(view, chapter, @text) =~ "All changes saved"
+      {:ok, _, reopened} = live(conn, path(book, chapter))
+      assert reopened =~ "Gutenberg"
+      {:ok, _, readonly} = live(viewer(conn, book), path(book, chapter))
+      refute readonly =~ "Gutenberg"
       assert stored(book, chapter).revision == 0
     end
 
@@ -128,91 +132,86 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
 
       send(view.pid, {:leaf_mode_changed, %{editor_id: "x", mode: :markdown}})
       send(view.pid, {:leaf_flushed, %{editor_id: "x", ref: "old", markdown: "x"}})
-      assert render(view) =~ "Not saved yet"
+      assert render(view) =~ "Based on revision 0"
     end
   end
 
   describe "Save" do
-    test "writes a revision with the note and says so", ctx do
-      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
-      {:ok, view, _html} = live(conn, path(book, chapter))
-      type(view, chapter, @text)
-
-      html = press_save(view, chapter, @text, "First draft")
-
-      assert html =~ "Saved as revision 1."
-      refute html =~ "Unsaved changes"
-
+    test "draft saves accumulate until the author reviews and confirms", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _} = live(conn, path(book, chapter))
+      flush(view, chapter, "First line.", "save")
+      latest = @text <> "\nSecond paragraph.\n"
+      html = flush(view, chapter, latest, "review")
+      assert html =~ "Second paragraph."
+      assert html =~ "Changes against revision 0"
+      assert stored(book, chapter).revision == 0
+      form(view, "#create-revision-form", save: %{note: "Ready for review"}) |> render_submit()
       saved = stored(book, chapter)
-      assert saved.revision == 1
-      assert Chapters.markdown(saved) == @text
-      assert [%{number: 1, note: "First draft"}] = Chapters.list_revisions(saved)
-
-      assert_activity_logged("chapter.saved",
-        resource_uuid: chapter.uuid,
-        actor_uuid: scope.user.uuid,
-        metadata_has: %{"revision" => 1, "book_uuid" => book.uuid}
-      )
+      assert Chapters.markdown(saved) == latest
+      assert [%{number: 1, note: "Ready for review"}] = Chapters.list_revisions(saved)
+      assert_activity_logged("chapter.saved", resource_uuid: chapter.uuid)
+      assert flush(view, chapter, latest, "review") =~ "Nothing has changed"
     end
 
-    test "saves what the editor answers with, not only what it last reported", ctx do
-      %{conn: conn, book: book, chapter: chapter} = ctx
-      {:ok, view, _html} = live(conn, path(book, chapter))
-      type(view, chapter, "Half a sent")
-
-      press_save(view, chapter, "Half a sentence, finished.\n")
-
-      assert Chapters.markdown(stored(book, chapter)) == "Half a sentence, finished.\n"
+    test "a stale review keeps the private draft and requires a new comparison", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, view, _} = live(conn, path(book, chapter))
+      flush(view, chapter, "Mine.", "review")
+      {:ok, _} = Chapters.save_chapter(scope, book, chapter, "Theirs.")
+      form(view, "#create-revision-form", save: %{note: "Draft"}) |> render_submit()
+      refute has_element?(view, "#create-revision-form")
+      assert Chapters.markdown(stored(book, chapter)) == "Theirs.\n"
+      html = flush(view, chapter, "Mine.", "review")
+      assert html =~ "Changes against revision 1"
+      assert html =~ "Theirs."
+      assert html =~ "Mine."
     end
 
-    test "saves the last reported text when the editor never answers", ctx do
+    test "a timed-out review ignores the late flush", ctx do
       %{conn: conn, book: book, chapter: chapter} = ctx
-      {:ok, view, _html} = live(conn, path(book, chapter))
+      {:ok, view, _} = live(conn, path(book, chapter))
       type(view, chapter, @text)
-
-      view |> form("#save-chapter-form", save: %{note: ""}) |> render_submit()
+      view |> element("#review-revision") |> render_click()
       %{ref: ref} = :sys.get_state(view.pid).socket.assigns.pending
       send(view.pid, {:flush_timeout, ref})
+      assert render(view) =~ "The editor did not respond in time."
 
-      assert render(view) =~ "Saved as revision 1."
+      send(
+        view.pid,
+        {:leaf_flushed, %{editor_id: ChapterLive.editor_id(chapter), ref: ref, markdown: "late"}}
+      )
+
+      render(view)
+      refute has_element?(view, "#create-revision-form")
+      assert stored(book, chapter).revision == 0
+    end
+
+    test "editors keep independent working copies across another author's commit", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      other = user_fixture()
+      Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: other.uuid, role: "editor"})
+      other_conn = put_test_scope(conn, fake_scope(user_uuid: other.uuid, email: other.email))
+      {:ok, author, _} = live(conn, path(book, chapter))
+      {:ok, editor, _} = live(other_conn, path(book, chapter))
+      type(editor, chapter, "Private alternative.")
+      flush(author, chapter, @text, "review")
+      form(author, "#create-revision-form", save: %{note: "Opening"}) |> render_submit()
+      {:ok, _, reopened} = live(other_conn, path(book, chapter))
+      assert reopened =~ "Private alternative."
+      assert reopened =~ "Based on revision 0"
+      assert reopened =~ "chapter-conflict"
       assert Chapters.markdown(stored(book, chapter)) == @text
     end
 
-    test "an unchanged chapter writes no revision", ctx do
-      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
-      {:ok, _} = Chapters.save_chapter(scope, book, chapter, @text)
-      {:ok, view, _html} = live(conn, path(book, chapter))
-
-      assert press_save(view, chapter, @text) =~ "Nothing has changed"
-      assert stored(book, chapter).revision == 1
-    end
-
-    test "two saves in a row build on each other", ctx do
+    test "a second tab cannot overwrite a newer private draft", ctx do
       %{conn: conn, book: book, chapter: chapter} = ctx
-      {:ok, view, _html} = live(conn, path(book, chapter))
-
-      press_save(view, chapter, @text)
-      html = press_save(view, chapter, @text <> "\nPaper came from mills up the Rhine.\n")
-
-      assert html =~ "Saved as revision 2."
-      assert stored(book, chapter).revision == 2
-    end
-
-    test "is refused when someone else saved first, and their version can be loaded", ctx do
-      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
-      {:ok, view, _html} = live(conn, path(book, chapter))
-      {:ok, _} = Chapters.save_chapter(scope, book, chapter, "Theirs.\n")
-
-      html = press_save(view, chapter, "Mine.\n")
-
-      assert html =~ "chapter-conflict"
-      assert Chapters.markdown(stored(book, chapter)) == "Theirs.\n"
-
-      html = view |> element("button[phx-click=load_latest]") |> render_click()
-      refute html =~ "chapter-conflict"
-      assert html =~ "Revision 1"
-
-      assert press_save(view, chapter, "Theirs, and mine.\n") =~ "Saved as revision 2."
+      {:ok, first, _} = live(conn, path(book, chapter))
+      {:ok, second, _} = live(conn, path(book, chapter))
+      type(first, chapter, "New draft")
+      assert type(second, chapter, "Stale edit") =~ "Your draft changed in another tab"
+      {:ok, _, reopened} = live(conn, path(book, chapter))
+      assert reopened =~ "New draft"
     end
 
     test "a save by someone else is announced while the page is open", ctx do

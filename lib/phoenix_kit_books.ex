@@ -2,8 +2,8 @@ defmodule PhoenixKitBooks do
   @moduledoc """
   Books module for PhoenixKit.
 
-  A book is a git repository of Markdown chapters, edited in the admin and
-  typeset to PDF. The design is in `dev_docs/2026-11-28-design.md`; this
+  A book is a set of Markdown chapters stored in Postgres, edited in the admin
+  and typeset to PDF. The design is in `dev_docs/2026-11-28-design.md`; this
   module is the `PhoenixKit.Module` implementation a host app discovers.
 
   ## Installation
@@ -24,7 +24,8 @@ defmodule PhoenixKitBooks do
 
   The required five (`module_key/0`, `module_name/0`, `enabled?/0`,
   `enable_system/0`, `disable_system/0`) plus `version/0`,
-  `permission_metadata/0`, `admin_tabs/0` and `css_sources/0`. Every other
+  `permission_metadata/0`, `admin_tabs/0`, `migration_module/0` and
+  `css_sources/0`. Every other
   `PhoenixKit.Module` callback keeps the default `use PhoenixKit.Module`
   provides.
   """
@@ -164,6 +165,13 @@ defmodule PhoenixKitBooks do
       dgettext_noop("default", "Manage books")
     ]
   end
+
+  @impl PhoenixKit.Module
+  @doc """
+  The versioned migration coordinator that creates and upgrades this module's
+  tables. `mix phoenix_kit.update` runs it alongside core's own migrations.
+  """
+  def migration_module, do: PhoenixKitBooks.Migrations
 
   @impl PhoenixKit.Module
   @doc "OTP apps whose templates Tailwind scans for CSS classes."

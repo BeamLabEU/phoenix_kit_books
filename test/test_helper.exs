@@ -61,7 +61,32 @@ repo_available =
       # `phoenix_kit_settings`, `phoenix_kit_activities`, the
       # `uuid_generate_v7()` function and everything else core owns come
       # from core's own chain, so the test schema cannot drift from it.
+      #
+      # The module's own row is cleared BEFORE core's chain runs: a leftover
+      # row with a later version makes Ecto warn about every core migration
+      # that sorts before it. The number is distinct from the sibling
+      # modules' (boards ...001, knowledge base ...002), which may share a
+      # database with this suite.
+      books_version = 9_000_000_000_000_003
+
+      if PhoenixKitBooks.Test.Repo.query!("SELECT to_regclass('schema_migrations')").rows !=
+           [[nil]] do
+        PhoenixKitBooks.Test.Repo.query!("DELETE FROM schema_migrations WHERE version = $1", [
+          books_version
+        ])
+      end
+
       PhoenixKit.Migration.ensure_current(PhoenixKitBooks.Test.Repo, log: false)
+
+      # The module's own tables, re-run on every boot (the row was cleared
+      # above): `up/1` is idempotent through its version stamp, and a tracked
+      # `:already_up` would never pick up a newer version of the chain.
+      Ecto.Migrator.up(
+        PhoenixKitBooks.Test.Repo,
+        books_version,
+        PhoenixKitBooks.Test.MigrateBooks,
+        log: false
+      )
 
       Ecto.Adapters.SQL.Sandbox.mode(PhoenixKitBooks.Test.Repo, :manual)
       true

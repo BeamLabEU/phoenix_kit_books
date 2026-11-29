@@ -1,0 +1,69 @@
+defmodule PhoenixKitBooks.Errors do
+  @moduledoc """
+  The one place an error reason becomes a sentence a person reads.
+
+  Contexts return atoms (`{:error, :stale}`) and changesets; LiveViews call
+  `message/1` where they put up a flash.
+
+  A reason nothing here knows is logged, not shown: an inspected term in a
+  flash tells the reader nothing.
+  """
+
+  use Gettext, backend: PhoenixKitBooks.Gettext
+
+  require Logger
+
+  alias PhoenixKitWeb.Components.Core.Input
+
+  @doc "A translated, user-facing sentence for an error reason."
+  @spec message(term()) :: String.t()
+  def message(:unauthorized), do: gettext("You do not have permission to do that.")
+  def message(:not_found), do: gettext("That no longer exists.")
+
+  def message(:stale) do
+    gettext(
+      "This chapter was saved by someone else since you opened it. Reload it to see their version."
+    )
+  end
+
+  def message(:not_text) do
+    gettext("This text contains a character a chapter cannot hold. Remove it and save again.")
+  end
+
+  def message(:too_large),
+    do: gettext("This chapter is too long to save. Split it into two chapters.")
+
+  def message(:invalid_order) do
+    gettext(
+      "The chapter list changed while you were reordering it. Reload the page and try again."
+    )
+  end
+
+  def message(%Ecto.Changeset{} = changeset), do: changeset_message(changeset)
+  def message({:error, reason}), do: message(reason)
+
+  def message(other) do
+    Logger.warning("[books] no message for error #{for_log(other)}")
+    gettext("Something went wrong. Try again.")
+  end
+
+  @doc """
+  An error reason fit for a log line. A changeset is reduced to its messages,
+  since it may carry a chapter's whole text.
+  """
+  @spec for_log(term()) :: String.t()
+  def for_log(%Ecto.Changeset{} = changeset), do: changeset_message(changeset)
+  def for_log({:error, reason}), do: for_log(reason)
+  def for_log(reason), do: inspect(reason, limit: 10, printable_limit: 200)
+
+  @doc """
+  Every error on a changeset, as one sentence, through the same translation
+  core's `<.input>` uses.
+  """
+  @spec changeset_message(Ecto.Changeset.t()) :: String.t()
+  def changeset_message(%Ecto.Changeset{} = changeset) do
+    changeset
+    |> Ecto.Changeset.traverse_errors(&Input.translate_error/1)
+    |> Enum.map_join("; ", fn {field, messages} -> "#{field} #{Enum.join(messages, ", ")}" end)
+  end
+end

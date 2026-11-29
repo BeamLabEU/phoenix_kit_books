@@ -11,7 +11,7 @@ msgstr ""
 "Language: ru\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
 
-#: lib/phoenix_kit_books.ex:163
+#: lib/phoenix_kit_books.ex:164
 #: lib/phoenix_kit_books/web/books_live.ex:18
 #, elixir-autogen, elixir-format
 msgid "Books"
@@ -22,7 +22,7 @@ msgstr "Книги"
 msgid "Books you create will be listed here."
 msgstr "Созданные вами книги появятся здесь."
 
-#: lib/phoenix_kit_books.ex:164
+#: lib/phoenix_kit_books.ex:165
 #, elixir-autogen, elixir-format
 msgid "Manage books"
 msgstr "Управление книгами"
@@ -31,3 +31,38 @@ msgstr "Управление книгами"
 #, elixir-autogen, elixir-format
 msgid "No books yet"
 msgstr "Книг пока нет"
+
+#: lib/phoenix_kit_books/errors.ex:47
+#, elixir-autogen, elixir-format
+msgid "Something went wrong. Try again."
+msgstr "Что-то пошло не так. Попробуйте ещё раз."
+
+#: lib/phoenix_kit_books/errors.ex:21
+#, elixir-autogen, elixir-format
+msgid "That no longer exists."
+msgstr "Этого больше не существует."
+
+#: lib/phoenix_kit_books/errors.ex:37
+#, elixir-autogen, elixir-format
+msgid "The chapter list changed while you were reordering it. Reload the page and try again."
+msgstr "Список глав изменился, пока вы меняли порядок. Обновите страницу и попробуйте ещё раз."
+
+#: lib/phoenix_kit_books/errors.ex:34
+#, elixir-autogen, elixir-format
+msgid "This chapter is too long to save. Split it into two chapters."
+msgstr "Эта глава слишком длинная для сохранения. Разделите её на две главы."
+
+#: lib/phoenix_kit_books/errors.ex:24
+#, elixir-autogen, elixir-format
+msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
+msgstr "Кто-то другой сохранил эту главу после того, как вы её открыли. Обновите её, чтобы увидеть его версию."
+
+#: lib/phoenix_kit_books/errors.ex:30
+#, elixir-autogen, elixir-format
+msgid "This text contains a character a chapter cannot hold. Remove it and save again."
+msgstr "В тексте есть символ, который глава не может содержать. Удалите его и сохраните снова."
+
+#: lib/phoenix_kit_books/errors.ex:20
+#, elixir-autogen, elixir-format
+msgid "You do not have permission to do that."
+msgstr "У вас нет прав для этого действия."

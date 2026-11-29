@@ -16,7 +16,7 @@ defmodule PhoenixKitBooks.MixProject do
 
       # Hex
       description:
-        "Books module for PhoenixKit — write books as git repositories of Markdown chapters and typeset them to PDF",
+        "Books module for PhoenixKit — write books as Markdown chapters with full history and typeset them to PDF",
       package: package(),
 
       # Dialyzer

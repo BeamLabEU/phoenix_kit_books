@@ -1,12 +1,13 @@
 # phoenix_kit_books
 
 Book-writing module for [PhoenixKit](https://github.com/BeamLabEU/phoenix_kit).
-Each book is a git repository of Markdown chapters, edited in the admin and
-typeset to PDF with Typst.
+Each book is a set of Markdown chapters stored in Postgres with full revision
+history, edited in the admin and typeset to PDF with Typst.
 
-**Status: scaffold.** The module installs, appears on the admin Modules page
-and adds a **Books** tab with an empty landing page. Nothing can be created
-yet. The design for what comes next is in
+**Status: early.** The module installs, appears on the admin Modules page and
+adds a **Books** tab with an empty landing page. The storage layer exists
+(books, private membership, chapters, revisions and prose diffs) but no page
+uses it yet, so nothing can be created from the admin. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).
 
 ## Installation

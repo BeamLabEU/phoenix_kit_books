@@ -4,7 +4,7 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing books: each book is a git repository of Markdown chapters, edited in the admin and typeset to PDF. Today it is the scaffold — the `PhoenixKit.Module` implementation, one admin tab and an empty landing page — plus the pure block-ID and prose-diff code that storage will be built on. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, chapters, revisions, block IDs, prose diffs) and one admin tab with an empty landing page; no page uses the storage layer yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
@@ -13,12 +13,11 @@ A PhoenixKit plugin module for writing books: each book is a git repository of M
 
 ## What this module does NOT do
 
-- **No books yet.** No context module, no schemas, no migrations, no git storage, no editor, no PDF. `Blocks` and `Diff` are pure functions over Markdown strings that nothing calls yet. `BooksLive` renders an empty state from a hardcoded empty list. The design document lists what is planned and in which order.
-- **No `Errors` dispatcher**, because nothing returns `{:error, atom}` yet. Add one with the context module; `phoenix_kit_locations`' `errors.ex` is the reference.
+- **No pages for books yet.** `BooksLive` renders an empty state from a hardcoded empty list; `Books` and `Chapters` are called by tests only. No editor, no PDF, no git (git is a later export, not the store).
+- **No PubSub and no activity logging yet.** Both arrive with the LiveViews that save: the contexts stay free of sockets.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
-- **The `books.manage` sub-permission is declared but checked nowhere**, because there is nothing to manage yet. The first mutating action checks it with `Scope.can?/2`.
-
-Extending the scaffold follows `phoenix_kit_hello_world`'s order: context module → schemas with the migration coordinator that creates their tables → `Errors` dispatcher.
+- **No invitations.** The only membership row ever written is the creator's `owner` row.
+- **The `books.manage` sub-permission is checked in one place**, `Books.manager?/1`. It makes its holder owner of every book.
 
 ## Commands
 
@@ -66,7 +65,12 @@ Repo-local aliases:
 - **Keep the core pin in the compound form** (`>= 3.5.0 and < 4.0.0`). A three-segment `~> 3.5.0` locks out every later core minor for hosts. `test/core_pin_conformance_test.exs` fails the build on a narrowed pin and on a committed `path:` dep.
 - **Dev documents** live in `dev_docs/`, dated `YYYY-MM-DD-<name>.md`; undated guides in `dev_docs/guides/`. `docs/` belongs to the doc generation workflow — write nothing there by hand.
 - **Block matching is tuned against a corpus.** `test/phoenix_kit_books/blocks_corpus_test.exs` holds realistic edits with the IDs each must keep. A change to `Blocks.attach/3`, `similarity/2` or the threshold adds its case there first; a test fails when the default threshold leaves the range the corpus accepts.
-- **No soft-delete sentinel** — the module owns no records yet.
+- **Access is decided in the contexts.** `Books` and `Chapters` take the caller's scope and check the role against the database on every write; a LiveView never trusts a role it cached. A book the caller may not open is `{:error, :not_found}`, never `:unauthorized`, so its existence does not leak.
+- **Text enters a chapter only through `Chapters.save_chapter/5` or `restore_revision/5`.** `content`, `revision` and `word_count` are never cast. A save carries the revision the editor loaded; the check is in the `UPDATE`'s `WHERE`, and a mismatch is `{:error, :stale}`.
+- **List functions leave out text.** `list_chapters/2` and `list_revisions/2` return structs whose `content` is `nil`; fetch one row to read it.
+- **Errors reach the user through `Errors.message/1`.** A new `{:error, atom}` gets a clause there, with its `et` and `ru` translations.
+- **No `Ecto.Multi`.** Dialyzer on this toolchain rejects its opaque type; use `repo().transaction(fn -> … end)` with `rollback/1`.
+- **Soft delete is `trashed_at`** on books and chapters; live queries filter `is_nil(trashed_at)`.
 
 ### Landmines
 
@@ -85,7 +89,12 @@ lib/phoenix_kit_books/
 ├── blocks/block.ex                   # %Block{id, text, type}
 ├── diff.ex                           # Chapter diff: by block, then by word
 ├── diff/change.ex                    # %Change{op, id, old, new, moved, words}
+├── books.ex                          # Context: books, membership, access checks
+├── chapters.ex                       # Context: chapters, saving, revisions, history
+├── errors.ex                         # Error reason → translated sentence
 ├── gettext.ex                        # The module's own Gettext backend
+├── migrations.ex                     # Versioned migration coordinator (V1)
+├── schemas/                          # Book, Member, Chapter, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
     ├── books_live.ex                 # Landing page: the books list (empty state only)
@@ -94,25 +103,45 @@ priv/gettext/                         # default.pot + en, et, ru catalogues
 dev_docs/                             # Design document and guides
 ```
 
-- **`PhoenixKitBooks`** — required callbacks plus `version/0`, `permission_metadata/0`, `admin_tabs/0`, `css_sources/0`; `translatable_labels/0` and `manage_permission/0` are its own helpers.
+- **`PhoenixKitBooks`** — required callbacks plus `version/0`, `permission_metadata/0`, `admin_tabs/0`, `migration_module/0`, `css_sources/0`; `translatable_labels/0` and `manage_permission/0` are its own helpers.
+- **`PhoenixKitBooks.Books`** — `list_books/2`, `fetch_book/3`, `create_book/2`, `update_book/3`, `trash_book/2`, `restore_book/2`; access through `role/2`, `can?/2`, `authorize/3`, `manager?/1`. Every function takes the scope.
+- **`PhoenixKitBooks.Chapters`** — `list_chapters/2` and `list_revisions/2` (both without text), `fetch_chapter/3`, `markdown/1`, `create_chapter/3`, `rename_chapter/4`, `reorder_chapters/3`, `trash_chapter/3`, `restore_chapter/3`, `save_chapter/5`, `restore_revision/5`, `fetch_revision/2`, `diff/3`.
+- **`PhoenixKitBooks.Errors`** — `message/1`, `for_log/1`.
 - **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `similarity/2`. Block text is sliced from the source by line, never re-rendered.
 - **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
 - **`PhoenixKitBooks.Paths`** — `index/0`.
 - **`Web.BooksLive`** — sets `page_title`, renders `<.empty_state>`.
 
-**Data model:** none. **PubSub topics:** none. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).
+**Data model:**
 
-**Permissions:** base key `"books"` ("may enter the module"), carried by every tab and enforced by core. Sub-permission `"books.manage"` (`PhoenixKitBooks.manage_permission/0`), an additive grant the module checks itself with `Scope.can?/2`.
+| Table | Schema | Holds |
+|---|---|---|
+| `phoenix_kit_books` | `Schemas.Book` | Title, language, `settings` (JSONB), `created_by_uuid`, `trashed_at` |
+| `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
+| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `trashed_at` |
+| `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
+
+**PubSub topics:** none. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).
+
+**Permissions:** base key `"books"` ("may enter the module"), carried by every tab and enforced by core. Inside the module access is per book: a membership row gives a role, and a book the caller is not a member of answers `:not_found`. Sub-permission `"books.manage"` (`PhoenixKitBooks.manage_permission/0`) overrides membership: `Books.manager?/1` is true for it and for the superadmin key.
 
 ## Database & migrations
 
-**None yet.** `migration_module/0` stays at its `nil` default. When the first table lands, the module owns its DDL: a versioned coordinator in this repo, returned from `migration_module/0`, never a new version in core's chain. `phoenix_kit_hello_world`'s `lib/phoenix_kit_hello_world/migrations.ex` is the commented template and its AGENTS.md "Database & migrations" section holds the rules (immutable version steps, version in a `COMMENT ON TABLE`, prefix safety). Tables are prefixed `phoenix_kit_books`, use a UUIDv7 primary key named `uuid`, and their schemas `use PhoenixKit.SchemaPrefix` — `test/schema_prefix_conformance_test.exs` fails without it.
+The module owns its DDL: `PhoenixKitBooks.Migrations` is a versioned coordinator returned from `migration_module/0`, never a new version in core's chain. `mix phoenix_kit.update` generates the host migration that calls it.
+
+- **A released version step is immutable.** A schema change is a new `up_vN`/`down_vN` pair and a bump of `@current_version`, never an edit to an old step.
+- **The installed version is a `COMMENT ON TABLE phoenix_kit_books`.** An unstamped install is resolved by inspection; tables in an unknown shape make `up/1` raise rather than stamp them.
+- **Prefix safety.** Every `table/2`, `index/3` and `references/2` passes `prefix:`; raw SQL goes through `Helpers.qualify_table/2`.
+- **Tables** are prefixed `phoenix_kit_books`, use a UUIDv7 primary key named `uuid` defaulting to core's `uuid_generate_v7()`, and their schemas `use PhoenixKit.SchemaPrefix` — `test/schema_prefix_conformance_test.exs` fails without it.
+- **Timestamps are `:utc_datetime_usec`** in both the migration and the schema.
+- **`created_by_uuid`, `updated_by_uuid` and `author_uuid` carry no foreign key**, so deleting a user never deletes a book or its history. `members.user_uuid` does, with `ON DELETE CASCADE`.
+- **V1** creates the four tables above. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
 
 ## Testing
 
 The suite owns its own database, `phoenix_kit_books_test`. Unit tests always run; DB-backed tests carry the `:integration` tag and `test_helper.exs` excludes them when Postgres is unreachable (one classified connection attempt through core's `PhoenixKit.TestSupport.PostgresPreflight`, which prints the reason).
 
-`test_helper.exs` builds the schema with `PhoenixKit.Migration.ensure_current(Repo, log: false)` on every boot, starts `PhoenixKit.PubSub.Manager` and `PhoenixKit.ModuleRegistry`, forces core's URL-prefix cache to `"/"` so `Paths.*` produce URLs the test router matches, and starts the test Endpoint only when the DB is available. Support modules in `test/support` are compiled by `elixirc_paths(:test)`; do not `Code.require_file/2` them as well.
+`test_helper.exs` builds the schema with `PhoenixKit.Migration.ensure_current(Repo, log: false)` and then runs this module's own chain through `Test.MigrateBooks` on every boot, starts `PhoenixKit.PubSub.Manager` and `PhoenixKit.ModuleRegistry`, forces core's URL-prefix cache to `"/"` so `Paths.*` produce URLs the test router matches, and starts the test Endpoint only when the DB is available. Support modules in `test/support` are compiled by `elixirc_paths(:test)`; do not `Code.require_file/2` them as well.
 
 `config/test.exs` wires `config :phoenix_kit, repo: PhoenixKitBooks.Test.Repo` and honours `PGUSER`, `PGPASSWORD`, `PGHOST`, `PGDATABASE`, `PGPOOL` and `MIX_TEST_PARTITION`.
 
@@ -121,15 +150,16 @@ The suite owns its own database, `phoenix_kit_books_test`. Unit tests always run
 | `Test.Repo` | Ecto repo for tests |
 | `DataCase` | Sandbox setup, auto-tags `:integration` |
 | `LiveCase` | `Phoenix.LiveViewTest` with router and endpoint wiring on a shared sandbox; `fake_scope/1`, `put_test_scope/2`, `user_fixture/1` |
+| `Test.MigrateBooks` | Runs `PhoenixKitBooks.Migrations` in the test database, as a host's generated migration does |
 | `Test.Hooks` | `on_mount :assign_scope` — mirrors the session scope onto the assigns core's admin `live_session` sets |
 | `Test.Endpoint` / `Test.Router` / `Test.Layouts` | Minimal Phoenix plumbing; the router mounts the pages at `/admin/books` and `/en/admin/books`. A new page needs a `live` line there |
 | `ActivityLogAssertions` | `assert_activity_logged/2`, `refute_activity_logged/2` |
 
-Pure-function tests: `test/phoenix_kit_books/blocks_test.exs`, `blocks_corpus_test.exs` and `diff_test.exs` need no database.
+Pure-function tests: `test/phoenix_kit_books/blocks_test.exs`, `blocks_corpus_test.exs`, `diff_test.exs`, `schemas_test.exs` and `errors_test.exs` need no database. `books_test.exs` and `chapters_test.exs` are `:integration`; they need real user rows (`LiveCase.user_fixture/1`) because membership references core's users table.
 
 Conformance tests: `test/phoenix_kit_books_test.exs` (behaviour callbacks, tab shape, labels and catalogue, `version/0` against `mix.exs`), `test/core_pin_conformance_test.exs`, `test/schema_prefix_conformance_test.exs`, `test/csp_inline_tags_test.exs`.
 
-A `Scope.can?/2` check only passes in a test with the module registered (`PhoenixKit.ModuleRegistry.register/1`) and enabled (`enable_system/0`).
+A `Scope.can?/2` check only passes in a test with the module registered (`PhoenixKit.ModuleRegistry.register/1`) and enabled (`enable_system/0`). A test that needs an administrator gives the scope the superadmin key instead: `fake_scope(permissions: ["books", "*"])`.
 
 ## Feature notes
 
@@ -163,6 +193,7 @@ publish has succeeded.
 
 ## TODOs
 
-- **Answer the open questions left in the design document** (images in the repository or by reference, what `books.manage` grants over private books, image placeholders and Leaf markers, page sizes) before the code each one touches.
+- **Answer the open questions left in the design document** (the media placeholder and what Books needs from Leaf, the first book type, the web reading edition) before the code each one touches.
+- **Run the `:integration` tests against a real Postgres.** `books_test.exs` and `chapters_test.exs` were written on a machine without one and have not been executed.
 - **Verify Leaf's Markdown round trip** when the chapter editor is built: loading and saving an untouched chapter must produce no commit.
 - **Check tab priority 660 against the installed module set** before the first release; a collision only reorders the sidebar.

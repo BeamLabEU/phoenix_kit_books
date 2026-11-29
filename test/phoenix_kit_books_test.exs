@@ -117,10 +117,9 @@ defmodule PhoenixKitBooksTest do
   end
 
   describe "callbacks left at their defaults" do
-    test "no children, routes, migrations, settings tabs or JS yet" do
+    test "no children, routes, settings tabs or JS yet" do
       assert PhoenixKitBooks.children() == []
       assert PhoenixKitBooks.route_module() == nil
-      assert PhoenixKitBooks.migration_module() == nil
       assert PhoenixKitBooks.settings_tabs() == []
       assert PhoenixKitBooks.js_sources() == []
       assert %{enabled: _} = PhoenixKitBooks.get_config()

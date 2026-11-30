@@ -31,8 +31,12 @@ defmodule PhoenixKitBooks.Chapters do
     :book_uuid,
     :title,
     :position,
+    :kind,
+    :include_in_contents,
+    :heading_depth,
     :revision,
     :word_count,
+    :character_count,
     :updated_by_uuid,
     :trashed_at,
     :inserted_at,
@@ -92,6 +96,34 @@ defmodule PhoenixKitBooks.Chapters do
       _ -> {:error, :not_found}
     end
   end
+
+  @doc "Committed top-level headings for the selected outline entries."
+  def contents_headings(_book, _entries, 0), do: %{}
+
+  def contents_headings(book, entries, depth) when depth in 1..6 do
+    ids = Enum.map(entries, & &1.uuid)
+
+    repo().all(
+      from(c in Chapter,
+        where: c.book_uuid == ^book.uuid and is_nil(c.trashed_at) and c.uuid in ^ids,
+        select: {c.uuid, c.content}
+      )
+    )
+    |> Map.new(fn {id, content} ->
+      {:ok, doc} = MDEx.parse_document(content)
+
+      {id,
+       for(
+         %MDEx.Heading{level: level, nodes: nodes} <- doc.nodes,
+         level <= depth,
+         do: {level, Enum.map_join(nodes, &heading_text/1)}
+       )}
+    end)
+  end
+
+  defp heading_text(%{literal: text}) when is_binary(text), do: text
+  defp heading_text(%{nodes: nodes}), do: Enum.map_join(nodes, &heading_text/1)
+  defp heading_text(_), do: " "
 
   @doc "The chapter's text as the editor gets it: Markdown without block markers."
   @spec markdown(Chapter.t()) :: String.t()
@@ -321,7 +353,8 @@ defmodule PhoenixKitBooks.Chapters do
   defp current(scope, book, chapter, base) do
     with :ok <- belongs(book, chapter),
          :ok <- Books.authorize(scope, book, :write),
-         {:ok, current} <- fetch_chapter(book, chapter.uuid) do
+         {:ok, current} <- fetch_chapter(book, chapter.uuid),
+         :ok <- Chapter.writable(current) do
       if current.revision == base, do: {:ok, current}, else: {:error, :stale}
     end
   end
@@ -337,7 +370,8 @@ defmodule PhoenixKitBooks.Chapters do
   # revision cannot both land, whichever node each runs on.
   defp write(book, %Chapter{} = current, content, user_uuid, note) do
     number = current.revision + 1
-    words = word_count(content)
+    blocks = Blocks.parse(content)
+    words = Enum.reduce(blocks, 0, fn block, sum -> sum + count_words(block.text) end)
     now = DateTime.utc_now()
 
     chapter_query =
@@ -350,6 +384,7 @@ defmodule PhoenixKitBooks.Chapters do
       content: content,
       revision: number,
       word_count: words,
+      character_count: Blocks.character_count(blocks),
       updated_by_uuid: user_uuid,
       updated_at: now
     ]
@@ -383,12 +418,6 @@ defmodule PhoenixKitBooks.Chapters do
     |> repo().insert()
   end
 
-  defp word_count(content) do
-    content
-    |> Blocks.parse()
-    |> Enum.reduce(0, fn block, sum -> sum + count_words(block.text) end)
-  end
-
   # Markdown syntax standing alone (`#`, `-`, `>`, `***`) is not a word.
   defp count_words(text) do
     text |> String.split() |> Enum.count(&String.match?(&1, ~r/[\p{L}\p{N}]/u))
@@ -398,7 +427,10 @@ defmodule PhoenixKitBooks.Chapters do
     with_order_lock(scope, book, fn ->
       with :ok <- belongs(book, chapter),
            {:ok, current} <- fetch_chapter(book, chapter.uuid, include_trashed: true) do
-        current |> Ecto.Changeset.change(trashed_at: value) |> repo().update()
+        current
+        |> Ecto.Changeset.change(trashed_at: value)
+        |> Chapter.unique_page()
+        |> repo().update()
       end
     end)
   end

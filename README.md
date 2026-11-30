@@ -12,6 +12,10 @@ autosaves as they type and reopens where they left off. **Save draft** saves
 immediately. Choose **Review changes** to compare with the latest revision,
 edit the suggested change summary, then choose **Create revision** to add it
 to the chapter history. Readers see the latest committed chapter.
+The book outline supports chapters, prefaces, appendices, glossaries and other sections. Add a generated table of contents anywhere in the outline, choose its heading depth, and edit each item’s inclusion. Title and copyright items open their book properties for owners.
+
+In **Book properties → Title page**, owners can select the languages they plan to translate the book into. An empty selection means no translations are planned. These choices are independent of the site language tabs for title-page and catalogue text. Chapter translation editing is planned.
+
 History and diff pages, formats, media and PDF output are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).
 
@@ -27,9 +31,9 @@ Run `mix deps.get`. PhoenixKit discovers the module on its own: there is no
 config line and no route to add. Enable **Books** on the admin Modules page
 and the tab appears in the sidebar at `/admin/books`.
 
-Run `mix phoenix_kit.update` in the host and apply its generated migration before opening the editor. Books schema V4 adds private drafts.
+Run `mix phoenix_kit.update` in the host and apply its generated migration before opening the editor. Books schema V6 adds outline types and contents settings. Existing chapters retain their order and are included by default.
 
-Requires `phoenix_kit` `>= 3.5.0 and < 4.0.0`.
+Requires `phoenix_kit` `>= 3.10.0 and < 4.0.0`.
 
 ## Permissions
 

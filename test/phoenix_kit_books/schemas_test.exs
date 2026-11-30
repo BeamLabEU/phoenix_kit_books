@@ -37,6 +37,18 @@ defmodule PhoenixKitBooks.SchemasTest do
       assert Map.keys(changeset.changes) == [:title]
     end
 
+    test "translation targets exclude the primary language and preserve other settings" do
+      book = %Book{
+        title: "T",
+        settings: %{"other" => true, "translation_languages" => ["et", "ru"]}
+      }
+
+      changeset = Book.changeset(book, %{language: "et"})
+      assert changeset.valid?
+      assert changeset.changes.settings == %{"other" => true, "translation_languages" => ["ru"]}
+      refute Book.changeset(book, %{translation_languages: ["made-up"]}).valid?
+    end
+
     test "limits the title length" do
       refute Book.changeset(%Book{}, %{title: String.duplicate("a", 301)}).valid?
     end

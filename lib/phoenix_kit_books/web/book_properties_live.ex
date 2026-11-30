@@ -29,6 +29,7 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
 
   import PhoenixKitWeb.Components.MultilangForm
 
+  alias PhoenixKit.Modules.Languages
   alias PhoenixKitBooks.{Books, Errors, Events, Paths}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm}
@@ -74,7 +75,8 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
   end
 
   def handle_params(%{"uuid" => uuid} = params, _uri, socket) do
-    socket = assign(socket, :from_list?, params["from"] == "list")
+    section = if params["section"] in @sections, do: params["section"], else: "title"
+    socket = assign(socket, from_list?: params["from"] == "list", section: section)
 
     case Books.fetch_book(scope(socket), uuid) do
       {:ok, book} ->
@@ -114,6 +116,60 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
     if socket.assigns.new?,
       do: {:noreply, create(socket, params)},
       else: {:noreply, update(socket, params)}
+  end
+
+  def handle_event("search_languages", %{"q" => query, "limit" => limit}, socket)
+      when is_binary(query) and is_integer(limit) do
+    changeset = socket.assigns.changeset
+    excluded = [Ecto.Changeset.get_field(changeset, :language) | translation_targets(changeset)]
+    excluded = Enum.map(excluded, &String.downcase(&1 || ""))
+    term = query |> String.trim() |> String.downcase()
+
+    matches =
+      Languages.get_available_languages()
+      |> Enum.reject(&(String.downcase(&1.code) in excluded))
+      |> Enum.filter(fn lang ->
+        Enum.any?(
+          [lang.name, lang.native, lang.code],
+          &String.contains?(String.downcase(&1 || ""), term)
+        )
+      end)
+
+    results =
+      matches
+      |> Enum.take(max(limit, 1))
+      |> Enum.map(fn lang ->
+        %{
+          kind: "language",
+          uuid: lang.code,
+          label: lang.name,
+          sublabel: lang.code,
+          icon: "hero-language"
+        }
+      end)
+
+    {:noreply,
+     push_event(socket, "language_results", %{
+       q: query,
+       results: results,
+       has_more: length(matches) > length(results)
+     })}
+  end
+
+  def handle_event("add_language", %{"uuid" => code}, socket) do
+    targets = translation_targets(socket.assigns.changeset)
+
+    socket =
+      if Languages.get_available_language_by_code(code),
+        do: put_targets(socket, targets ++ [code]),
+        else: socket
+
+    {:noreply, push_event(socket, "language_added", %{})}
+  end
+
+  def handle_event("remove_language", %{"code" => code}, socket) do
+    {:noreply,
+     put_targets(socket, List.delete(translation_targets(socket.assigns.changeset), code))}
   end
 
   def handle_event("add_contributor", _params, socket) do
@@ -270,6 +326,16 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
     {assign(socket, :contributors, contributors), params}
   end
 
+  defp translation_targets(changeset),
+    do: Ecto.Changeset.get_field(changeset, :translation_languages, [])
+
+  defp put_targets(socket, targets) do
+    changeset = socket.assigns.changeset
+    params = Map.put(changeset.params || %{}, "translation_languages", targets)
+    updated = Books.change_book(socket.assigns.book, params)
+    assign_changeset(socket, %{updated | action: changeset.action})
+  end
+
   # A row added, removed or moved: nothing was typed, so the changeset in
   # hand keeps everything else and only its contributors are replaced.
   defp put_contributors(socket, contributors) do
@@ -402,6 +468,46 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
                   />
                   <p class="mt-1 text-sm text-base-content/60">
                     {gettext("The language the book is written in. Translations are made from it.")}
+                  </p>
+                </div>
+
+                <div class="max-w-sm">
+                  <label for="book_translation_languages" class="label">
+                    {gettext("Translation languages")}
+                  </label>
+                  <input type="hidden" name="book[translation_languages][]" value="" />
+                  <ul id="selected-translation-languages" class="mb-2 flex flex-wrap gap-2 empty:hidden">
+                    <li :for={code <- translation_targets(@changeset)} class="inline-flex items-center gap-1 rounded-md bg-base-200 px-2 py-1">
+                      <% language = Languages.get_available_language_by_code(code) %>
+                      <% name = if language, do: language.name, else: code %>
+                      <input type="hidden" name="book[translation_languages][]" value={code} />
+                      {name}
+                      <button type="button" phx-click="remove_language" phx-value-code={code}
+                        class="btn btn-ghost btn-xs btn-circle" aria-label={gettext("Remove %{language}", language: name)}>
+                        <span class="hero-x-mark size-4" aria-hidden="true"></span>
+                      </button>
+                    </li>
+                  </ul>
+                  <PhoenixKitWeb.Components.Core.SearchPicker.search_picker
+                    id="book_translation_languages"
+                    dropdown_id="translation-language-options"
+                    search_event="search_languages"
+                    results_event="language_results"
+                    pick_event="add_language"
+                    staged_event="language_added"
+                    search_on_focus
+                    close_on_pick
+                    placeholder={gettext("Search languages")}
+                    searching_label={gettext("Searching…")}
+                    no_matches_label={gettext("No matching languages")}
+                    more_label={gettext("Load more")}
+                    loading_more_label={gettext("Loading…")}
+                    adding_label={gettext("Adding…")}
+                    aria-describedby="book-translation-help"
+                  />
+                  <p id="book-translation-help" class="mt-1 text-sm text-base-content/60">
+                    {gettext("Choose the languages you plan to translate this book into.")}
+                    {gettext("Leave empty for a single-language book.")}
                   </p>
                 </div>
               </div>

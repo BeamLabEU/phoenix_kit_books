@@ -42,9 +42,23 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       refute html =~ "<h1"
     end
 
+    test "shows committed word and character counts for each chapter", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      one = chapter(scope, book, "One")
+      two = chapter(scope, book, "Two")
+      {:ok, saved} = Chapters.save_chapter(scope, book, one, "Cafe\u0301 noir.\n")
+      {:ok, changed} = Chapters.save_chapter(scope, book, saved, "New")
+      {:ok, _} = Chapters.restore_revision(scope, book, changed, 1)
+
+      {:ok, view, _} = live(conn, Paths.book(book.uuid))
+      assert has_element?(view, "#chapter-#{one.uuid}", "2 words")
+      assert has_element?(view, "#chapter-#{one.uuid}", "10 characters")
+      assert has_element?(view, "#chapter-#{two.uuid}", "0 characters")
+    end
+
     test "a book without chapters says so", %{conn: conn, book: book} do
       {:ok, _view, html} = live(conn, Paths.book(book.uuid))
-      assert html =~ "No chapters yet"
+      assert html =~ "The outline is empty"
     end
 
     test "someone who is not a member is sent back to the list", %{conn: conn, book: book} do
@@ -68,6 +82,71 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       refute has_element?(view, "#new-chapter-form")
       refute has_element?(view, "#book-properties")
       refute has_element?(view, "button[phx-click=trash_chapter]")
+    end
+  end
+
+  describe "outline items" do
+    test "the generated contents follows order, eligibility and heading depth", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      preface = chapter(scope, book, "Before the book")
+      {:ok, _} = Chapters.rename_chapter(scope, book, preface, %{kind: "preface"})
+      {:ok, toc} = Chapters.create_chapter(scope, book, %{kind: "contents"})
+      body = chapter(scope, book, "The press")
+      {:ok, _} = Chapters.save_chapter(scope, book, body, "## Early *printing*\n\n### Mainz\n")
+
+      {:ok, _} =
+        Chapters.create_chapter(scope, book, %{
+          title: "Dedication",
+          kind: "section",
+          include_in_contents: false
+        })
+
+      {:ok, view, _} = live(conn, Paths.outline_item(book.uuid, toc.uuid))
+      assert has_element?(view, "#outline-preview li", "Before the book")
+      refute has_element?(view, "#outline-preview li", "Dedication")
+      refute has_element?(view, "#outline-preview li", "Table of contents")
+      refute has_element?(view, "#outline-preview li", "Early printing")
+      form(view, "#contents-settings", contents: %{depth: "2"}) |> render_change()
+      assert has_element?(view, "#outline-preview li", "Early printing")
+      refute has_element?(view, "#outline-preview li", "Mainz")
+      view |> element("#chapter-#{toc.uuid} button[phx-value-to=up]") |> render_click()
+      assert has_element?(view, "#outline-preview li", "Before the book")
+    end
+
+    test "authors can add a custom-titled glossary and edit it in Leaf", ctx do
+      %{conn: conn, book: book} = ctx
+      {:ok, view, _} = live(conn, Paths.book(book.uuid))
+
+      view |> element("#new-outline-item") |> render_click()
+
+      form(view, "#new-chapter-form", chapter: %{title: "Words of the trade", kind: "glossary"})
+      |> render_submit()
+
+      assert [%{kind: "glossary"} = glossary] = Chapters.list_chapters(book)
+
+      assert has_element?(
+               view,
+               ~s|a[href="#{Paths.chapter(book.uuid, glossary.uuid)}"]|,
+               "Words of the trade"
+             )
+    end
+
+    test "generated items use metadata and cannot receive drafts or chapter text", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      {:ok, copyright} = Chapters.create_chapter(scope, book, %{kind: "copyright_page"})
+      {:ok, view, _} = live(conn, Paths.book(book.uuid))
+      assert has_element?(view, ~s|a[href="#{Paths.property_section(book.uuid, "copyright")}"]|)
+      {:ok, properties, _} = live(conn, Paths.property_section(book.uuid, "copyright"))
+      assert has_element?(properties, "#section-tab-copyright[aria-selected=true]")
+      assert {:error, :generated_page} = Chapters.save_chapter(scope, book, copyright, "text")
+      assert {:error, :generated_page} = PhoenixKitBooks.Drafts.open(scope, book, copyright)
+
+      assert {:error, %Ecto.Changeset{}} =
+               Chapters.create_chapter(scope, book, %{kind: "copyright_page"})
+
+      {:ok, trashed} = Chapters.trash_chapter(scope, book, copyright)
+      {:ok, _} = Chapters.create_chapter(scope, book, %{kind: "copyright_page"})
+      assert {:error, %Ecto.Changeset{}} = Chapters.restore_chapter(scope, book, trashed)
     end
   end
 
@@ -99,8 +178,17 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       chapter(scope, book, "One")
       {:ok, view, _html} = live(conn, Paths.book(book.uuid))
 
+      refute has_element?(view, "#new-chapter-form")
+      view |> element("#new-outline-item") |> render_click()
+
+      assert has_element?(
+               view,
+               "#new-chapter-form-dialog #new-chapter-form > :first-child input[name='chapter[title]']"
+             )
+
       html = view |> form("#new-chapter-form", chapter: %{title: "Two"}) |> render_submit()
 
+      refute has_element?(view, "#new-chapter-form")
       assert html =~ "Two"
       assert titles(book) == ["One", "Two"]
       assert_activity_logged("chapter.created")
@@ -109,8 +197,12 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
     test "a chapter needs a title", %{conn: conn, book: book} do
       {:ok, view, _html} = live(conn, Paths.book(book.uuid))
 
+      view |> element("#new-outline-item") |> render_click()
       view |> form("#new-chapter-form", chapter: %{title: " "}) |> render_submit()
 
+      assert has_element?(view, "#new-chapter-form")
+      view |> element("#new-chapter-form button[phx-click=cancel_new_item]") |> render_click()
+      refute has_element?(view, "#new-chapter-form")
       assert titles(book) == []
     end
 

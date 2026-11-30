@@ -7,7 +7,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   use Gettext, backend: PhoenixKitBooks.Gettext
 
   alias PhoenixKitBooks.{Blocks, Books, Chapters, Diff, Drafts, Errors, Events, Paths}
-  alias PhoenixKitBooks.Schemas.Book
+  alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.{Activity, BookForm, CSP}
 
   # How long Save waits for Leaf's answer before allowing a retry.
@@ -41,9 +41,15 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
          {:ok, chapter} <- Chapters.fetch_chapter(book, chapter_uuid) do
       socket = socket |> subscribe(book) |> put_book(book)
 
-      case open_draft(socket, book, chapter) do
-        {:ok, draft} -> {:noreply, load(socket, chapter, draft)}
-        {:error, _} -> {:noreply, gone(socket)}
+      with :ok <- Chapter.writable(chapter),
+           {:ok, draft} <- open_draft(socket, book, chapter) do
+        {:noreply, load(socket, chapter, draft)}
+      else
+        {:error, :generated_page} ->
+          {:noreply, push_navigate(socket, to: Paths.outline_item(book.uuid, chapter.uuid))}
+
+        {:error, _} ->
+          {:noreply, gone(socket)}
       end
     else
       {:error, :not_found} -> {:noreply, gone(socket)}
@@ -304,6 +310,14 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   defp save_status(%{dirty: true}), do: :unsaved
   defp save_status(_assigns), do: :saved
 
+  defp diff_word(%{op: :del} = assigns),
+    do: ~H|<del class="bg-error/15 line-through">{@text}</del>|
+
+  defp diff_word(%{op: :ins} = assigns),
+    do: ~H|<ins class="bg-success/15 underline">{@text}</ins>|
+
+  defp diff_word(assigns), do: ~H"{@text}"
+
   @impl true
   def render(assigns) do
     assigns =
@@ -328,10 +342,12 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
       <.form :if={@review} for={@save_form} id="create-revision-form" phx-submit="confirm_revision" phx-change="note_changed" class="flex flex-col gap-2">
         <strong>{gettext("Changes against revision %{number}", number: @review.revision)}</strong>
-        <div :for={change <- @review.changes} class="whitespace-pre-wrap">
-          <span :if={change.moved or change.op == :moved}>{gettext("Moved")}</span>
-          <del :if={change.old && change.op in [:edited, :removed]} class="block">{change.old}</del>
-          <ins :if={change.new} class="block">{change.new}</ins>
+        <div :for={change <- @review.changes} class="min-w-0 text-sm leading-6">
+          <span :if={change.moved} class="badge badge-ghost badge-sm">{gettext("Moved")}</span>
+          <p :if={change.op == :edited} class="whitespace-pre-wrap break-words"><.diff_word :for={{op, text} <- change.words} op={op} text={text} /></p>
+          <ins :if={change.op == :added} class="block whitespace-pre-wrap break-words border-s-2 border-success bg-success/10 px-2 underline">{change.new}</ins>
+          <del :if={change.op == :removed} class="block whitespace-pre-wrap break-words border-s-2 border-error bg-error/10 px-2 line-through">{change.old}</del>
+          <p :if={change.op == :moved} class="whitespace-pre-wrap break-words">{change.new}</p>
         </div>
         <.input field={@save_form[:note]} label={gettext("Change summary")} maxlength="300" />
         <div>

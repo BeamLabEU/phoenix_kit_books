@@ -14,6 +14,8 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   use Ecto.Schema
   use PhoenixKit.SchemaPrefix
 
+  use Gettext, backend: PhoenixKitBooks.Gettext
+
   import Ecto.Changeset
 
   alias PhoenixKitBooks.Schemas.{Book, ChapterRevision}
@@ -25,9 +27,13 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
 
   schema "phoenix_kit_books_chapters" do
     field(:title, :string)
+    field(:kind, :string, default: "chapter")
+    field(:include_in_contents, :boolean)
+    field(:heading_depth, :integer, default: 0)
     field(:position, :integer, default: 0)
     field(:content, :string)
     field(:revision, :integer, default: 0)
+    field(:character_count, :integer, default: 0)
     field(:word_count, :integer, default: 0)
     field(:updated_by_uuid, UUIDv7)
     field(:trashed_at, :utc_datetime_usec)
@@ -38,14 +44,55 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
     timestamps(type: :utc_datetime_usec)
   end
 
-  @doc "Changeset for creating or renaming a chapter: the title only."
-  @spec changeset(t(), map()) :: Ecto.Changeset.t()
+  @written ~w(chapter preface appendix glossary section)
+  @generated ~w(contents title_page copyright_page)
+  def kinds, do: @written ++ @generated
+  def generated?(item), do: item.kind in @generated
+  def writable(%__MODULE__{kind: kind}) when kind in @written, do: :ok
+  def writable(_), do: {:error, :generated_page}
+
+  def included?(%{kind: "contents"}), do: false
+  def included?(%{include_in_contents: choice}) when is_boolean(choice), do: choice
+  def included?(item), do: item.kind in @written
+
+  def label("chapter"), do: gettext("Chapter")
+  def label("preface"), do: gettext("Preface")
+  def label("appendix"), do: gettext("Appendix")
+  def label("glossary"), do: gettext("Glossary")
+  def label("section"), do: gettext("Section")
+  def label("contents"), do: gettext("Table of contents")
+  def label("title_page"), do: gettext("Title page")
+  def label("copyright_page"), do: gettext("Copyright page")
+
+  def editable_kinds(%{__meta__: %{state: :built}}), do: kinds()
+  def editable_kinds(%{kind: kind}) when kind in @generated, do: [kind]
+  def editable_kinds(_), do: @written
+
+  def unique_page(changeset) do
+    unique_constraint(changeset, :kind,
+      name: :books_unique_generated_page,
+      message: gettext("This generated page already exists in the outline.")
+    )
+  end
+
+  @doc "Outline properties. Generated pages have a suggested title on creation."
   def changeset(chapter, attrs) do
-    chapter
-    |> cast(attrs, [:title])
+    changeset = cast(chapter, attrs, [:title, :kind, :include_in_contents, :heading_depth])
+    kind = get_field(changeset, :kind)
+
+    changeset =
+      if chapter.__meta__.state == :built and kind in @generated and
+           is_nil(get_field(changeset, :title)),
+         do: put_change(changeset, :title, label(kind)),
+         else: changeset
+
+    changeset
     |> update_change(:title, &trim/1)
-    |> validate_required([:title])
+    |> validate_required([:title, :kind, :heading_depth])
+    |> validate_inclusion(:kind, editable_kinds(chapter))
+    |> validate_number(:heading_depth, greater_than_or_equal_to: 0, less_than_or_equal_to: 6)
     |> validate_length(:title, max: 300)
+    |> unique_page()
     |> foreign_key_constraint(:book_uuid)
   end
 

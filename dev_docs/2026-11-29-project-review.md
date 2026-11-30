@@ -30,7 +30,9 @@ Resolved. Chapter creation, trash, restore and reorder now acquire the same tran
 
 ## Release checks
 
-- Exercise Leaf in a browser. Save a chapter untouched, then change one word and confirm that the next revision changes only that block. The current LiveView tests stand in for Leaf's browser hook. [Handoff](2026-11-29-progress-and-handoff.md#not-verified)
+- Browser check performed with Chromium, Leaf 0.13.5, the Books test endpoint and disposable Postgres data. In a 16-block chapter containing a heading, prose, a list and a quotation, **Review changes** on untouched text found no changes. Replacing one adjective in visual mode and committing produced exactly one edited block and 15 unchanged blocks. The stored Markdown matched the expected text.
+- A second fixture added a reference link, emphasis, a table and a fenced code block. Reviewing the untouched chapter in visual mode rewrote `[source][press]` and its separate `[press]: https://example.com/press` definition as `[source](https://example.com/press)`. With the same one-word edit elsewhere, the committed diff contained two edited blocks and 17 unchanged blocks. This reproduces a browser conversion issue in addition to the storage parser bug fixed in item 2.
+- Chromium's unload handler canceled navigation immediately after typing. After **Save draft** completed, a real reload still triggered the unsaved-changes dialog. Repeat the untouched review, one-word edit and reload checks after integrating the snapshot acknowledgment in Leaf issue #10.
 - Add CI for the Postgres-backed suite and verify the declared PhoenixKit 3.5.0 floor. The review ran `MIX_ENV=test mix test` against PhoenixKit 3.10.0 with 189 tests and zero failures. This shell exports `MIX_ENV=dev`, so the explicit test environment is required here.
 - Ensure the production host can resolve Books before deploying its generated Books migrations. [Host state at handoff](2026-11-29-progress-and-handoff.md#state-of-the-host-app)
 

@@ -17,6 +17,9 @@ defmodule PhoenixKitBooks.Errors do
 
   @doc "A translated, user-facing sentence for an error reason."
   @spec message(term()) :: String.t()
+  def message(:generated_page),
+    do: gettext("This page is generated from the book outline or properties.")
+
   def message(:unauthorized), do: gettext("You do not have permission to do that.")
   def message(:not_found), do: gettext("That no longer exists.")
 

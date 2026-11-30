@@ -38,6 +38,12 @@ defmodule PhoenixKitBooks.Paths do
   @spec new_book() :: String.t()
   def new_book, do: properties("new")
 
+  def outline_item(book_uuid, uuid),
+    do: book(book_uuid) <> "?" <> URI.encode_query(%{"item" => uuid})
+
+  def property_section(book_uuid, section) when section in ["title", "copyright"],
+    do: properties(book_uuid) <> "?section=" <> section
+
   @doc "The editor of one chapter."
   @spec chapter(String.t(), String.t()) :: String.t()
   def chapter(book_uuid, chapter_uuid),

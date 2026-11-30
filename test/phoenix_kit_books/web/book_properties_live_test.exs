@@ -82,6 +82,33 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLiveTest do
   end
 
   describe "editing" do
+    test "an owner can select translation languages, reopen and clear them", %{
+      conn: conn,
+      scope: scope
+    } do
+      book = book(scope)
+      {:ok, view, _} = live(conn, Paths.properties(book.uuid))
+
+      render_hook(view, "search_languages", %{"q" => "eesti", "limit" => 10})
+      assert_push_event(view, "language_results", %{results: [%{uuid: "et"}]})
+      render_hook(view, "add_language", %{"uuid" => "et"})
+      render_hook(view, "add_language", %{"uuid" => "fr-FR"})
+      assert has_element?(view, "#selected-translation-languages li", "Estonian")
+      view |> form("#book-properties-form") |> render_submit()
+
+      assert reload(scope, book).settings["translation_languages"] == ["et", "fr-FR"]
+      {:ok, reopened, _} = live(conn, Paths.properties(book.uuid))
+      assert has_element?(reopened, "#selected-translation-languages li", "Estonian")
+      assert has_element?(reopened, "#selected-translation-languages li", "French")
+
+      for code <- ["et", "fr-FR"] do
+        reopened |> element("button[phx-value-code='#{code}']") |> render_click()
+      end
+
+      reopened |> form("#book-properties-form") |> render_submit()
+      assert reload(scope, book).settings["translation_languages"] == []
+    end
+
     test "saves every section with one Save", %{conn: conn, scope: scope} do
       book = book(scope)
       {:ok, view, _html} = live(conn, Paths.properties(book.uuid))

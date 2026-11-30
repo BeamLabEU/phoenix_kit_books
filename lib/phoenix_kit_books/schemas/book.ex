@@ -36,6 +36,7 @@ defmodule PhoenixKitBooks.Schemas.Book do
 
   import Ecto.Changeset
 
+  alias PhoenixKit.Modules.Languages
   alias PhoenixKitBooks.Schemas.{Chapter, Member}
 
   @type t :: %__MODULE__{}
@@ -76,6 +77,7 @@ defmodule PhoenixKitBooks.Schemas.Book do
     field(:subjects, :string)
     field(:audience, :string)
     field(:contributors, {:array, :map}, default: [])
+    field(:translation_languages, {:array, :string}, virtual: true, default: [])
     field(:settings, :map, default: %{})
     # Translations of the texts above, written by core's multilang form.
     field(:data, :map, default: %{})
@@ -107,9 +109,13 @@ defmodule PhoenixKitBooks.Schemas.Book do
   """
   @spec changeset(t(), map()) :: Ecto.Changeset.t()
   def changeset(book, attrs) do
-    book
-    |> cast(attrs, @translatable ++ @plain ++ [:data, :contributors])
+    settings = book.settings || %{}
+    targets = Map.get(settings, "translation_languages", [])
+
+    %{book | translation_languages: targets}
+    |> cast(attrs, @translatable ++ @plain ++ [:data, :contributors, :translation_languages])
     |> trim(@translatable ++ [:language, :series_number, :subjects])
+    |> put_translation_settings(settings)
     |> validate_required([:title, :language])
     |> validate_lengths(@short_texts ++ [:series_number, :subjects], @max_short)
     |> validate_lengths(@long_texts, @max_long)
@@ -121,6 +127,27 @@ defmodule PhoenixKitBooks.Schemas.Book do
     |> validate_change(:data, &validate_data/2)
     |> update_change(:contributors, &clean_contributors/1)
     |> validate_change(:contributors, &validate_contributors/2)
+  end
+
+  defp put_translation_settings(changeset, settings) do
+    primary = String.downcase(get_field(changeset, :language) || "")
+
+    targets =
+      (get_field(changeset, :translation_languages) || [])
+      |> Enum.reject(&(&1 in [nil, ""] or String.downcase(&1) == primary))
+      |> Enum.uniq()
+
+    if Enum.all?(targets, &Languages.get_available_language_by_code/1) do
+      changeset = put_change(changeset, :translation_languages, targets)
+
+      if targets == Map.get(settings, "translation_languages", []) do
+        changeset
+      else
+        put_change(changeset, :settings, Map.put(settings, "translation_languages", targets))
+      end
+    else
+      add_error(changeset, :translation_languages, "is invalid")
+    end
   end
 
   @doc """

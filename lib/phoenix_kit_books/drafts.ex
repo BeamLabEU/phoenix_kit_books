@@ -9,7 +9,8 @@ defmodule PhoenixKitBooks.Drafts do
   def open(scope, book, chapter) do
     with {:ok, book} <- Books.fetch_book(scope, book.uuid),
          :ok <- Books.authorize(scope, book, :write),
-         {:ok, current} <- Chapters.fetch_chapter(book, chapter.uuid) do
+         {:ok, current} <- Chapters.fetch_chapter(book, chapter.uuid),
+         :ok <- Chapter.writable(current) do
       {:ok, working_copy(scope, current)}
     end
   end
@@ -73,7 +74,8 @@ defmodule PhoenixKitBooks.Drafts do
                  c.uuid == ^chapter.uuid and c.book_uuid == ^book.uuid and is_nil(c.trashed_at),
                lock: "FOR UPDATE"
              )
-           ) do
+           ),
+         :ok <- Chapter.writable(current) do
       draft = working_copy(scope, current)
 
       if {draft.uuid, draft.version} != {expected.uuid, expected.version},

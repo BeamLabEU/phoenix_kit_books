@@ -239,7 +239,7 @@ defmodule PhoenixKitBooks.Books do
 
     counts =
       from(c in Chapter,
-        where: c.book_uuid in ^uuids and is_nil(c.trashed_at),
+        where: c.book_uuid in ^uuids and is_nil(c.trashed_at) and c.kind == "chapter",
         group_by: c.book_uuid,
         select: {c.book_uuid, count(c.uuid)}
       )

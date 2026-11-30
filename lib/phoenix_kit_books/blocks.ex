@@ -76,6 +76,12 @@ defmodule PhoenixKitBooks.Blocks do
   def to_markdown([]), do: ""
   def to_markdown(blocks), do: Enum.map_join(blocks, "\n\n", & &1.text) <> "\n"
 
+  @doc "Grapheme count of editor Markdown, including block separators and excluding its final newline."
+  @spec character_count([Block.t()]) :: non_neg_integer()
+  def character_count(blocks) do
+    blocks |> Enum.map_join("\n\n", & &1.text) |> String.length()
+  end
+
   @doc "The blocks as stored Markdown, each under its marker line."
   @spec dump([Block.t()]) :: String.t()
   def dump([]), do: ""

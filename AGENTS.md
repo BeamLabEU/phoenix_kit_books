@@ -6,7 +6,7 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, chapters, revisions, block IDs, prose diffs) and four pages: the books list, a book's chapter list, the book's properties (also the form a new book is made with) and the chapter editor (Leaf). History, diff and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
-- **Depends on:** `phoenix_kit` `>= 3.5.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.5 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
+- **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.5 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
 - **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and three hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/properties` and `/admin/books/:uuid/chapters/:chapter`.
 - **Module key** `"books"`; settings prefix `books_` (one key today: `books_enabled`).
@@ -15,7 +15,7 @@ A PhoenixKit plugin module for writing and publishing books: each book is a set 
 
 - **No history or diff pages yet.** `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
 - **No editing lock and no live co-editing.** Two people may open one chapter; each author autosaves a private draft, and a stale revision review must be repeated. `Leaf.Collab` is not wired.
-- **Properties are stored, not used.** Nothing prints a title page or a copyright page from them yet. No ISBN, no cover image, no formats or page sizes, no chapter kinds or parts, no editions.
+- **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
 - **No media.** Nothing uploads or places an image; Leaf's image and video buttons insert by URL only.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **No invitations.** The only membership row ever written is the creator's `owner` row.
@@ -64,7 +64,7 @@ Repo-local aliases:
 - **Content-Security-Policy.** The module works under a nonce-only policy: an inline `<style>` / `<script>` carries `PhoenixKitBooks.Web.CSP.nonce/1`, and there are no inline event handlers (`onclick=` …). `Web.CSP` feature-detects core's `PhoenixKitWeb.CSP`, which is newer than the floor; never call core's module directly. `test/csp_inline_tags_test.exs` enforces it.
 - **`enabled?/0` must never raise.** It reads a DB-backed setting, so it rescues any exception and catches `:exit`, answering `false`.
 - **Activity logging** goes through `PhoenixKitBooks.Web.Activity.log/5`, called by the LiveView after the context call succeeded; the contexts stay free of sockets. Actions are `resource.verb` (`book.created`, `chapter.trashed`). `metadata` carries identifiers and counts only: never a title, never text.
-- **Keep the core pin in the compound form** (`>= 3.5.0 and < 4.0.0`). A three-segment `~> 3.5.0` locks out every later core minor for hosts. `test/core_pin_conformance_test.exs` fails the build on a narrowed pin and on a committed `path:` dep.
+- **Keep the core pin in the compound form** (`>= 3.10.0 and < 4.0.0`). A three-segment `~> 3.10.0` locks out every later core minor for hosts. `test/core_pin_conformance_test.exs` fails the build on a narrowed pin and on a committed `path:` dep.
 - **Dev documents** live in `dev_docs/`, dated `YYYY-MM-DD-<name>.md`; undated guides in `dev_docs/guides/`. `docs/` belongs to the doc generation workflow — write nothing there by hand.
 - **Block matching is tuned against a corpus.** `test/phoenix_kit_books/blocks_corpus_test.exs` holds realistic edits with the IDs each must keep. A change to `Blocks.attach/3`, `similarity/2` or the threshold adds its case there first; a test fails when the default threshold leaves the range the corpus accepts.
 - **Access is decided in the contexts.** `Books` and `Chapters` take the caller's scope and check the role against the database on every write; a LiveView never trusts a role it cached. A book the caller may not open is `{:error, :not_found}`, never `:unauthorized`, so its existence does not leak.
@@ -104,7 +104,7 @@ lib/phoenix_kit_books/
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
-├── migrations.ex                     # Versioned migration coordinator (V4)
+├── migrations.ex                     # Versioned migration coordinator (V6)
 ├── schemas/                          # Book, Member, Chapter, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
@@ -139,9 +139,9 @@ dev_docs/                             # Design document and guides
 
 | Table | Schema | Holds |
 |---|---|---|
-| `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, unused so far), `created_by_uuid`, `trashed_at` |
+| `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, including translation target codes), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
-| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `trashed_at` |
+| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
 | `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 

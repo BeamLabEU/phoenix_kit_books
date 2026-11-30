@@ -26,8 +26,13 @@ defmodule PhoenixKitBooks.Web.BookLive do
        page_section_path: Paths.index(),
        book: nil,
        chapters: [],
+       selected_id: nil,
+       selected: nil,
+       entries: [],
+       headings: %{},
+       numbers: %{},
        trashed_chapters: [],
-       chapter_form: new_chapter_form(),
+       chapter_form: nil,
        renaming: nil,
        rename_form: nil,
        subscribed: nil
@@ -35,10 +40,18 @@ defmodule PhoenixKitBooks.Web.BookLive do
   end
 
   @impl true
-  def handle_params(%{"uuid" => uuid}, _uri, socket) do
+  def handle_params(%{"uuid" => uuid} = params, _uri, socket) do
     case Books.fetch_book(scope(socket), uuid) do
-      {:ok, book} -> {:noreply, socket |> subscribe(book) |> put_book(book) |> load_chapters()}
-      {:error, :not_found} -> {:noreply, gone(socket)}
+      {:ok, book} ->
+        {:noreply,
+         socket
+         |> subscribe(book)
+         |> put_book(book)
+         |> assign(:selected_id, params["item"])
+         |> load_chapters()}
+
+      {:error, :not_found} ->
+        {:noreply, gone(socket)}
     end
   end
 
@@ -57,6 +70,25 @@ defmodule PhoenixKitBooks.Web.BookLive do
   # ── Chapters ───────────────────────────────────────────────────────
 
   @impl true
+  def handle_event("new_item", _params, socket) do
+    with_book(socket, fn book ->
+      if Books.can?(book.role, :write) do
+        {:noreply,
+         socket
+         |> put_book(book)
+         |> assign(chapter_form: new_chapter_form(), renaming: nil, rename_form: nil)}
+      else
+        {:noreply, put_flash(socket, :error, Errors.message(:unauthorized))}
+      end
+    end)
+  end
+
+  def handle_event("cancel_new_item", _params, socket),
+    do: {:noreply, assign(socket, :chapter_form, nil)}
+
+  def handle_event(event, _params, %{assigns: %{chapter_form: nil}} = socket)
+      when event in ["validate_chapter", "add_chapter"], do: {:noreply, socket}
+
   def handle_event("validate_chapter", %{"chapter" => params}, socket) do
     changeset = %Chapter{} |> Chapters.change_chapter(params) |> Map.put(:action, :validate)
     {:noreply, assign(socket, :chapter_form, to_form(changeset))}
@@ -70,7 +102,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
           Events.book_changed(book.uuid)
 
-          {:noreply, socket |> assign(:chapter_form, new_chapter_form()) |> load_chapters()}
+          {:noreply, socket |> assign(:chapter_form, nil) |> load_chapters()}
 
         {:error, %Ecto.Changeset{} = changeset} ->
           {:noreply, assign(socket, :chapter_form, to_form(Map.put(changeset, :action, :insert)))}
@@ -89,6 +121,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
       chapter ->
         {:noreply,
          assign(socket,
+           chapter_form: nil,
            renaming: uuid,
            rename_form: rename_form(Chapters.change_chapter(chapter))
          )}
@@ -115,6 +148,24 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
         {:error, reason} ->
           {:noreply, put_flash(socket, :error, Errors.message(reason))}
+      end
+    end)
+  end
+
+  def handle_event("set_depth", %{"contents" => %{"depth" => depth}}, socket) do
+    with_chapter(socket, socket.assigns.selected_id, [], fn book, item ->
+      case item.kind == "contents" &&
+             Chapters.rename_chapter(scope(socket), book, item, %{heading_depth: depth}) do
+        {:ok, _} ->
+          Activity.log(socket, "chapter.updated", "chapter", item.uuid, %{book_uuid: book.uuid})
+          Events.book_changed(book.uuid)
+          {:noreply, load_chapters(socket)}
+
+        {:error, reason} ->
+          {:noreply, put_flash(socket, :error, Errors.message(reason))}
+
+        false ->
+          {:noreply, socket}
       end
     end)
   end
@@ -200,8 +251,30 @@ defmodule PhoenixKitBooks.Web.BookLive do
   defp load_chapters(socket) do
     book = socket.assigns.book
 
+    chapters = Chapters.list_chapters(book)
+
+    selected =
+      Enum.find(chapters, &(&1.uuid == socket.assigns.selected_id && Chapter.generated?(&1)))
+
+    entries = Enum.filter(chapters, &Chapter.included?/1)
+
+    headings =
+      if selected && selected.kind == "contents",
+        do: Chapters.contents_headings(book, entries, selected.heading_depth),
+        else: %{}
+
+    numbers =
+      chapters
+      |> Enum.filter(&(&1.kind == "chapter"))
+      |> Enum.with_index(1)
+      |> Map.new(fn {c, i} -> {c.uuid, i} end)
+
     assign(socket,
-      chapters: Chapters.list_chapters(book),
+      chapters: chapters,
+      selected: selected,
+      entries: entries,
+      headings: headings,
+      numbers: numbers,
       trashed_chapters: Chapters.list_chapters(book, trashed: true)
     )
   end
@@ -247,7 +320,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </p>
         <div class="flex flex-wrap items-center gap-3 text-sm text-base-content/70">
           <span class="badge badge-ghost badge-sm">{@book.language}</span>
-          <span>{ngettext("%{count} chapter", "%{count} chapters", length(@chapters))}</span>
+          <span>{ngettext("%{count} chapter", "%{count} chapters", map_size(@numbers))}</span>
           <span>{ngettext("%{count} word", "%{count} words", total_words(@chapters))}</span>
           <.link
             :if={Books.can?(@book.role, :manage)}
@@ -260,11 +333,45 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </div>
       </div>
 
+      <h2 class="text-lg font-semibold">{gettext("Book outline")}</h2>
+      <section :if={@selected} id="outline-preview" class="rounded-lg border border-base-300 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-semibold">{@selected.title}</h3>
+          <.link patch={Paths.book(@book.uuid)} class="btn btn-ghost btn-sm">{gettext("Close")}</.link>
+        </div>
+        <%= if @selected.kind == "contents" do %>
+          <.form :if={@can_write} for={to_form(%{"depth" => @selected.heading_depth}, as: :contents)} :let={f} id="contents-settings" phx-change="set_depth" phx-submit="set_depth">
+            <.select field={f[:depth]} label={gettext("Include headings")} options={[{gettext("Outline entries only"), 0} | Enum.map(1..6, &{gettext("Through heading level %{level}", level: &1), &1})]} />
+          </.form>
+          <p :if={@entries == []}>{gettext("No entries are included in the contents yet.")}</p>
+          <ul class="space-y-1">
+            <li :for={entry <- @entries}>
+              <.link navigate={item_path(@book, entry)} class="link link-hover">
+                <span :if={@numbers[entry.uuid]}>{@numbers[entry.uuid]}.</span> {entry.title}
+              </.link>
+              <ul :if={@headings[entry.uuid] not in [nil, []]} class="ms-5 text-sm">
+                <li :for={{level, text} <- @headings[entry.uuid]} class={Enum.at(~w(ms-0 ms-2 ms-4 ms-6 ms-8 ms-10), level - 1)}>{text}</li>
+              </ul>
+            </li>
+          </ul>
+        <% else %>
+          <%= if @selected.kind == "title_page" do %>
+            <p>{Book.title_in(@book, @viewing)}</p>
+            <p>{Book.text_in(@book, :subtitle, @viewing)}</p>
+            <p>{authors(@book, @viewing)}</p>
+          <% else %>
+            <p>{@book.copyright_year} {Book.text_in(@book, :copyright_holder, @viewing)}</p>
+            <p>{Book.text_in(@book, :rights, @viewing)}</p>
+            <p>{Book.text_in(@book, :credits, @viewing)}</p>
+          <% end %>
+        <% end %>
+      </section>
+
       <.empty_state
         :if={@chapters == []}
         icon="hero-document-text"
-        title={gettext("No chapters yet")}
-        description={gettext("Add the first chapter below.")}
+        title={gettext("The outline is empty")}
+        description={gettext("Add the first outline item below.")}
       />
 
       <ol :if={@chapters != []} id="chapters" class="flex flex-col gap-2">
@@ -273,40 +380,25 @@ defmodule PhoenixKitBooks.Web.BookLive do
           id={"chapter-#{chapter.uuid}"}
           class="flex flex-wrap items-center gap-3 rounded-lg border border-base-300 bg-base-100 px-4 py-3"
         >
-          <span class="w-6 text-right text-sm text-base-content/50">{index + 1}</span>
+          <span class="w-6 text-right text-sm text-base-content/50">{@numbers[chapter.uuid]}</span>
 
-          <.form
-            :if={@renaming == chapter.uuid}
-            for={@rename_form}
-            id={"rename-chapter-#{chapter.uuid}"}
-            phx-submit="save_chapter_title"
-            class="flex flex-1 flex-wrap items-start gap-2"
-          >
-            <div class="flex-1 min-w-48">
-              <.input field={@rename_form[:title]} type="text" aria-label={gettext("Title")} />
-            </div>
-            <button type="submit" class="btn btn-primary btn-sm">{gettext("Save")}</button>
-            <button type="button" phx-click="cancel_rename" class="btn btn-ghost btn-sm">
-              {gettext("Cancel")}
-            </button>
-          </.form>
-
-          <div :if={@renaming != chapter.uuid} class="flex-1 min-w-0">
+          <div class="flex-1 min-w-0">
             <.link
-              navigate={Paths.chapter(@book.uuid, chapter.uuid)}
+              navigate={item_path(@book, chapter)}
               class="font-medium truncate link-hover block"
             >
               {chapter.title}
             </.link>
             <div class="text-xs text-base-content/60">
-              {ngettext("%{count} word", "%{count} words", chapter.word_count)}
+              {Chapter.label(chapter.kind)}
+              <.chapter_counts :if={!Chapter.generated?(chapter)} chapter={chapter} />
               <span :if={chapter.revision > 0}>
                 · {ngettext("%{count} revision", "%{count} revisions", chapter.revision)}
               </span>
             </div>
           </div>
 
-          <div :if={@can_write and @renaming != chapter.uuid} class="flex items-center gap-1">
+          <div :if={@can_write} class="flex items-center gap-1">
             <button
               type="button"
               phx-click="move_chapter"
@@ -336,8 +428,8 @@ defmodule PhoenixKitBooks.Web.BookLive do
               phx-click="rename_chapter"
               phx-value-uuid={chapter.uuid}
               class="btn btn-ghost btn-xs"
-              aria-label={gettext("Rename")}
-              title={gettext("Rename")}
+              aria-label={gettext("Edit outline item")}
+              title={gettext("Edit outline item")}
             >
               <.icon name="hero-pencil" class="w-4 h-4" />
             </button>
@@ -360,36 +452,29 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </li>
       </ol>
 
-      <.form
-        :if={@can_write}
-        for={@chapter_form}
-        id="new-chapter-form"
-        phx-change="validate_chapter"
-        phx-submit="add_chapter"
-        class="flex flex-wrap items-start gap-2"
-      >
-        <div class="flex-1 min-w-48">
-          <.input
-            field={@chapter_form[:title]}
-            type="text"
-            placeholder={gettext("Title of the new chapter")}
-            aria-label={gettext("Title of the new chapter")}
-          />
-        </div>
-        <button type="submit" class="btn btn-primary btn-sm">
-          <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add chapter")}
-        </button>
-      </.form>
+      <button :if={@can_write} id="new-outline-item" type="button" phx-click="new_item" class="btn btn-primary btn-sm self-start">
+        <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add outline item")}
+      </button>
+
+      <.item_dialog :if={@can_write && @chapter_form} form={@chapter_form} id="new-chapter-form"
+        title={gettext("Add outline item")} submit_label={gettext("Add outline item")}
+        on_change="validate_chapter" on_submit="add_chapter" on_close="cancel_new_item" />
+      <.item_dialog :if={@can_write && @rename_form} form={@rename_form} id={"rename-chapter-#{@renaming}"}
+        title={gettext("Edit outline item")} submit_label={gettext("Save")}
+        on_change={nil} on_submit="save_chapter_title" on_close="cancel_rename" />
 
       <section :if={@trashed_chapters != []} id="trashed-chapters" class="flex flex-col gap-2">
-        <h2 class="text-sm font-medium text-base-content/70">{gettext("Trashed chapters")}</h2>
+        <h2 class="text-sm font-medium text-base-content/70">{gettext("Trashed outline items")}</h2>
         <ul class="flex flex-col gap-2">
           <li
             :for={chapter <- @trashed_chapters}
             id={"trashed-chapter-#{chapter.uuid}"}
             class="flex items-center gap-3 rounded-lg border border-dashed border-base-300 px-4 py-2"
           >
-            <span class="flex-1 min-w-0 truncate text-base-content/70">{chapter.title}</span>
+            <div class="flex-1 min-w-0">
+              <div class="truncate text-base-content/70">{chapter.title}</div>
+              <div :if={!Chapter.generated?(chapter)} class="text-xs text-base-content/60"><.chapter_counts chapter={chapter} /></div>
+            </div>
             <button
               :if={@can_write}
               type="button"
@@ -403,6 +488,53 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </ul>
       </section>
     </div>
+    """
+  end
+
+  defp item_path(book, %{kind: kind} = item) when kind in ["title_page", "copyright_page"] do
+    if Books.can?(book.role, :manage),
+      do:
+        Paths.property_section(
+          book.uuid,
+          if(kind == "title_page", do: "title", else: "copyright")
+        ),
+      else: Paths.outline_item(book.uuid, item.uuid)
+  end
+
+  defp item_path(book, item) do
+    if Chapter.generated?(item),
+      do: Paths.outline_item(book.uuid, item.uuid),
+      else: Paths.chapter(book.uuid, item.uuid)
+  end
+
+  defp item_dialog(assigns) do
+    ~H"""
+    <.modal id={"#{@id}-dialog"} show={true} on_close={@on_close}>
+      <:title>{@title}</:title>
+      <.form for={@form} id={@id} phx-change={@on_change} phx-submit={@on_submit} class="flex flex-col gap-4">
+        <.input field={@form[:title]} type="text" label={gettext("Title")} autofocus />
+        <.outline_fields form={@form} />
+        <div class="flex justify-end gap-2">
+          <button type="button" phx-click={@on_close} class="btn btn-ghost">{gettext("Cancel")}</button>
+          <button type="submit" class="btn btn-primary">{@submit_label}</button>
+        </div>
+      </.form>
+    </.modal>
+    """
+  end
+
+  defp outline_fields(assigns) do
+    ~H"""
+    <.select field={@form[:kind]} label={gettext("Item type")} options={Enum.map(Chapter.editable_kinds(@form.source.data), &{Chapter.label(&1), &1})} />
+    <.select :if={@form[:kind].value != "contents"} field={@form[:include_in_contents]} label={gettext("Include in table of contents")}
+      options={[{gettext("Use type default"), ""}, {gettext("Include"), "true"}, {gettext("Exclude"), "false"}]} />
+    """
+  end
+
+  defp chapter_counts(assigns) do
+    ~H"""
+    <span>{ngettext("%{count} word", "%{count} words", @chapter.word_count)}</span>
+    · <span>{ngettext("%{count} character", "%{count} characters", @chapter.character_count)}</span>
     """
   end
 

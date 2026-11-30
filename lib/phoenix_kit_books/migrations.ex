@@ -31,10 +31,12 @@ defmodule PhoenixKitBooks.Migrations do
 
   use Ecto.Migration
 
+  alias Ecto.Adapters.SQL
   alias PhoenixKit.Migrations.Postgres.Helpers
+  alias PhoenixKitBooks.Blocks
 
   @initial_version 1
-  @current_version 4
+  @current_version 6
   @default_prefix "public"
   @version_table "phoenix_kit_books"
 
@@ -316,6 +318,63 @@ defmodule PhoenixKitBooks.Migrations do
     )
   end
 
+  defp up_v5(prefix) do
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      add_if_not_exists(:character_count, :integer, null: false, default: 0)
+    end
+
+    execute(fn -> backfill_character_counts(prefix) end)
+  end
+
+  defp backfill_character_counts(prefix) do
+    table = Helpers.qualify_table("phoenix_kit_books_chapters", prefix)
+
+    repo()
+    |> SQL.stream("SELECT uuid, content FROM #{table} WHERE content <> ''", [], max_rows: 20)
+    |> Stream.flat_map(& &1.rows)
+    |> Enum.each(fn [uuid, content] ->
+      count = content |> Blocks.parse() |> Blocks.character_count()
+      repo().query!("UPDATE #{table} SET character_count = $1 WHERE uuid = $2", [count, uuid])
+    end)
+  end
+
+  defp down_v5(prefix) do
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      remove_if_exists(:character_count, :integer)
+    end
+  end
+
+  defp up_v6(prefix) do
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      add_if_not_exists(:kind, :string, null: false, default: "chapter")
+      add_if_not_exists(:include_in_contents, :boolean)
+      add_if_not_exists(:heading_depth, :integer, null: false, default: 0)
+    end
+
+    create_if_not_exists(
+      unique_index(:phoenix_kit_books_chapters, [:book_uuid, :kind],
+        name: :books_unique_generated_page,
+        prefix: prefix,
+        where: "trashed_at IS NULL AND kind IN ('contents','title_page','copyright_page')"
+      )
+    )
+  end
+
+  defp down_v6(prefix) do
+    drop_if_exists(
+      index(:phoenix_kit_books_chapters, [:book_uuid, :kind],
+        name: :books_unique_generated_page,
+        prefix: prefix
+      )
+    )
+
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      remove_if_exists(:heading_depth, :integer)
+      remove_if_exists(:include_in_contents, :boolean)
+      remove_if_exists(:kind, :string)
+    end
+  end
+
   defp down_v1(prefix) do
     drop_if_exists(table(:phoenix_kit_books_chapter_revisions, prefix: prefix))
     drop_if_exists(table(:phoenix_kit_books_chapters, prefix: prefix))
@@ -362,6 +421,12 @@ defmodule PhoenixKitBooks.Migrations do
 
   defp apply_step(4, :down, prefix),
     do: drop_if_exists(table(:phoenix_kit_books_drafts, prefix: prefix))
+
+  defp apply_step(5, :up, prefix), do: up_v5(prefix)
+  defp apply_step(5, :down, prefix), do: down_v5(prefix)
+
+  defp apply_step(6, :up, prefix), do: up_v6(prefix)
+  defp apply_step(6, :down, prefix), do: down_v6(prefix)
 
   defp record_version(_opts, 0), do: :ok
 

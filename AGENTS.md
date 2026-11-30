@@ -4,7 +4,7 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, chapters, revisions, block IDs, prose diffs) and four pages: the books list, a book's chapter list, the book's properties (also the form a new book is made with) and the chapter editor (Leaf). History, diff and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and four pages: the books list, a book's outline, the book's properties (also the form a new book is made with) and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.5 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
@@ -13,7 +13,7 @@ A PhoenixKit plugin module for writing and publishing books: each book is a set 
 
 ## What this module does NOT do
 
-- **No history or diff pages yet.** `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
+- **No history page yet.** The only diff shown is the editor's review of a draft against the committed chapter; `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
 - **No editing lock and no live co-editing.** Two people may open one chapter; each author autosaves a private draft, and a stale revision review must be repeated. `Leaf.Collab` is not wired.
 - **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
 - **No media.** Nothing uploads or places an image; Leaf's image and video buttons insert by URL only.
@@ -41,7 +41,7 @@ PHOENIX_KIT_PATH=../phoenix_kit mix deps.get && PHOENIX_KIT_PATH=../phoenix_kit 
 
 Repo-local aliases:
 
-- `mix quality` — `format` + `credo --strict` + `dialyzer` (applies formatting).
+- `mix quality` — `format` + `credo --strict` + `dialyzer` (applies formatting). `mix format` also formats HEEx inside `~H` (`Phoenix.LiveView.HTMLFormatter` in `.formatter.exs`).
 - `mix quality.ci` — `format --check-formatted` + `credo --strict` + `dialyzer`: it checks formatting rather than applying it, so run `mix format` first.
 - `mix test.setup` / `mix test.reset` — create, or drop and recreate, the test database.
 
@@ -68,7 +68,9 @@ Repo-local aliases:
 - **Dev documents** live in `dev_docs/`, dated `YYYY-MM-DD-<name>.md`; undated guides in `dev_docs/guides/`. `docs/` belongs to the doc generation workflow — write nothing there by hand.
 - **Block matching is tuned against a corpus.** `test/phoenix_kit_books/blocks_corpus_test.exs` holds realistic edits with the IDs each must keep. A change to `Blocks.attach/3`, `similarity/2` or the threshold adds its case there first; a test fails when the default threshold leaves the range the corpus accepts.
 - **Access is decided in the contexts.** `Books` and `Chapters` take the caller's scope and check the role against the database on every write; a LiveView never trusts a role it cached. A book the caller may not open is `{:error, :not_found}`, never `:unauthorized`, so its existence does not leak.
-- **Text enters a chapter only through `Chapters.save_chapter/5` or `restore_revision/5`.** `content`, `revision` and `word_count` are never cast. A save carries the revision the editor loaded; the check is in the `UPDATE`'s `WHERE`, and a mismatch is `{:error, :stale}`.
+- **Text enters a chapter only through `Chapters.save_chapter/5` or `restore_revision/5`**; the editor reaches the first through `Drafts.commit/6`. `content`, `revision` and `word_count` are never cast. A save carries the revision the editor loaded; the check is in the `UPDATE`'s `WHERE`, and a mismatch is `{:error, :stale}`.
+- **A generated page holds no text.** `contents`, `title_page` and `copyright_page` items are built from the outline and the book's properties; `Chapter.writable/1` refuses them (`{:error, :generated_page}`) in `Drafts` and in `save_chapter/5`, and an item never changes between a written and a generated kind.
+- **Whatever changes the outline's order or membership runs under the book's order lock.** Create, trash, restore, reorder and move go through `with_order_lock/3` in `Chapters` (a transaction-scoped Postgres advisory lock) and read the order inside it. Saving text does not take it.
 - **List functions leave out text.** `list_chapters/2` and `list_revisions/2` return structs whose `content` is `nil`; fetch one row to read it.
 - **Errors reach the user through `Errors.message/1`.** A new `{:error, atom}` gets a clause there, with its `et` and `ru` translations.
 - **No `Ecto.Multi`.** Dialyzer on this toolchain rejects its opaque type; use `repo().transaction(fn -> … end)` with `rollback/1`.
@@ -100,20 +102,21 @@ lib/phoenix_kit_books/
 ├── diff.ex                           # Chapter diff: by block, then by word
 ├── diff/change.ex                    # %Change{op, id, old, new, moved, words}
 ├── books.ex                          # Context: books, membership, access checks
-├── chapters.ex                       # Context: chapters, saving, revisions, history
+├── chapters.ex                       # Context: outline items, saving, revisions, history
+├── drafts.ex                         # Context: one private working copy per author and chapter
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
 ├── migrations.ex                     # Versioned migration coordinator (V6)
-├── schemas/                          # Book, Member, Chapter, ChapterRevision
+├── schemas/                          # Book, Member, Chapter, Draft, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
     ├── activity.ex                   # Activity entry for what a person did on a page
     ├── book_form.ex                  # Where a form's texts and names go, per language
     ├── book_properties_live.ex       # A book's properties; also the New book form
     ├── books_live.ex                 # Landing page: the books list and its trash
-    ├── book_live.ex                  # One book: its chapters (add, rename, reorder, trash)
-    ├── chapter_live.ex               # The chapter editor: Leaf and Save
+    ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
+    ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
     └── csp.ex                        # Feature-detecting door to core's CSP nonces
 priv/gettext/                         # default.pot + en, et, ru catalogues
 dev_docs/                             # Design document and guides
@@ -121,17 +124,18 @@ dev_docs/                             # Design document and guides
 
 - **`PhoenixKitBooks`** — required callbacks plus `version/0`, `permission_metadata/0`, `admin_tabs/0`, `migration_module/0`, `css_sources/0`; `translatable_labels/0` and `manage_permission/0` are its own helpers.
 - **`PhoenixKitBooks.Books`** — `list_books/2`, `fetch_book/3`, `create_book/2`, `update_book/3`, `trash_book/2`, `restore_book/2`; access through `role/2`, `can?/2`, `authorize/3`, `manager?/1`. Every function takes the scope.
-- **`PhoenixKitBooks.Chapters`** — `list_chapters/2` and `list_revisions/2` (both without text), `fetch_chapter/3`, `markdown/1`, `create_chapter/3`, `rename_chapter/4`, `reorder_chapters/3`, `trash_chapter/3`, `restore_chapter/3`, `save_chapter/5`, `restore_revision/5`, `fetch_revision/2`, `diff/3`.
+- **`PhoenixKitBooks.Chapters`** — `list_chapters/2` and `list_revisions/2` (both without text), `fetch_chapter/3`, `markdown/1`, `contents_headings/3`, `change_chapter/2`, `create_chapter/3`, `rename_chapter/4` (every outline property, not the title alone), `reorder_chapters/3`, `move_chapter/4`, `trash_chapter/3`, `restore_chapter/3`, `validate_text/1`, `save_chapter/5`, `restore_revision/5`, `fetch_revision/2`, `diff/3`.
+- **`PhoenixKitBooks.Drafts`** — `open/3` (the stored draft, or an unsaved one holding the committed text), `save/5`, `commit/6` (draft → revision, draft deleted, one transaction). Each takes the scope and the draft the page holds; a draft that moved on is `{:error, :draft_changed}`.
+- **`Schemas.Chapter`** — besides `changeset/2`: `kinds/0`, `generated?/1`, `writable/1`, `included?/1`, `label/1`, `editable_kinds/1`.
 - **`PhoenixKitBooks.Errors`** — `message/1`, `for_log/1`.
-- **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `similarity/2`. Block text is sliced from the source by line, never re-rendered.
+- **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `character_count/1`, `similarity/2`. Block text is sliced from the source by line, never re-rendered.
 - **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
-- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `properties/1`, `new_book/0`, `chapter/2`.
+- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `outline_item/2`, `properties/2`, `property_section/2`, `new_book/0`, `chapter/2`.
 - **`PhoenixKitBooks.Events`** — `subscribe/1`, `chapter_saved/3`, `book_changed/1`, `own?/1`.
 - **`Web.BooksLive`** — the caller's books (every book for a manager who asks) and the trash view.
-- **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field. The contributors being edited are an assign of their own, merged with what the form sends. Owner only.
-- **`Web.BookLive`** — a book's chapters; every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
-- **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text.
-
+- **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field; `?section=` opens one of them. The contributors being edited are an assign of their own, merged with what the form sends. Translation languages are picked with core's `SearchPicker` and stored in `settings["translation_languages"]`. Owner only.
+- **`Web.BookLive`** — a book's outline; items are added and edited in a modal, `?item=` previews a generated page (contents, title page, copyright page), and only items of kind `chapter` are numbered and counted. Every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
+- **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text. A generated page opened here is sent to its preview on the book page.
 - **`Web.BookForm`** — `viewing_language/0`, `params/3`, `primary_tab?/1`, `merge_contributors/4`.
 - **`Web.Activity`** — `log/5`.
 
@@ -141,7 +145,7 @@ dev_docs/                             # Design document and guides
 |---|---|---|
 | `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, including translation target codes), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
-| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
+| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `kind` (`chapter`, `preface`, `appendix`, `glossary`, `section`; generated: `contents`, `title_page`, `copyright_page`), `include_in_contents` (`nil` = the kind's default), `heading_depth` (contents page only), `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
 | `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
@@ -159,7 +163,8 @@ The module owns its DDL: `PhoenixKitBooks.Migrations` is a versioned coordinator
 - **Tables** are prefixed `phoenix_kit_books`, use a UUIDv7 primary key named `uuid` defaulting to core's `uuid_generate_v7()`, and their schemas `use PhoenixKit.SchemaPrefix` — `test/schema_prefix_conformance_test.exs` fails without it.
 - **Timestamps are `:utc_datetime_usec`** in both the migration and the schema.
 - **`created_by_uuid`, `updated_by_uuid` and `author_uuid` carry no foreign key**, so deleting a user never deletes a book or its history. `members.user_uuid` does, with `ON DELETE CASCADE`.
-- **V1** creates the four tables above. **V2** adds `data` to books. **V3** adds the properties: thirteen text columns, two years and `contributors`. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
+- **V1** creates books, members, chapters and chapter revisions. **V2** adds `data` to books. **V3** adds the properties: thirteen text columns, two years and `contributors`. **V4** creates the drafts table. **V5** adds `character_count` to chapters and backfills it. **V6** adds `kind`, `include_in_contents` and `heading_depth` to chapters, with a partial unique index (`books_unique_generated_page`) allowing one live generated page of each kind per book.
+- **`drafts.user_uuid` and `drafts.chapter_uuid` carry foreign keys** with `ON DELETE CASCADE`: a draft is nobody's history. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
 
 ## Testing
 
@@ -218,5 +223,6 @@ publish has succeeded.
 ## TODOs
 
 - **Answer the open questions left in the design document** (the media placeholder and what Books needs from Leaf, the first book type, the web reading edition) before the code each one touches.
-- **Verify Leaf's Markdown round trip in a browser.** The tests stand in for Leaf's browser half, so nothing here has shown what its visual mode does to untouched Markdown: type one word in a long chapter, save, and the diff must show one edited block. Anything else goes to Leaf's author.
+- **Tell Leaf which text was saved, once Leaf can be told** ([leaf#10](https://github.com/alexdont/leaf/issues/10)). The page never sends `:mark_saved`, because Leaf 0.13.5 would take whatever is in the browser at that moment as saved; so the leave-page warning stays on after an autosave. When Leaf accepts the acknowledged Markdown, send it after each `Drafts.save/5` and raise the `leaf` floor.
+- **Leaf's visual mode rewrites reference-style links as inline links** (`[text][ref]` plus its definition becomes `[text](url)`), which shows as an edited block the author did not touch. Plain prose, lists, quotations and headings were checked in a browser and round-trip unchanged. Not yet reported to Leaf.
 - **Check tab priority 660 against the installed module set** before the first release; a collision only reorders the sidebar.

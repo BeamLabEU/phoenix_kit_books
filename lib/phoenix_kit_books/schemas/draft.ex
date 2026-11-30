@@ -3,6 +3,8 @@ defmodule PhoenixKitBooks.Schemas.Draft do
   use Ecto.Schema
   use PhoenixKit.SchemaPrefix
 
+  @type t :: %__MODULE__{}
+
   @primary_key {:uuid, UUIDv7, autogenerate: true}
   schema "phoenix_kit_books_drafts" do
     field(:chapter_uuid, UUIDv7)

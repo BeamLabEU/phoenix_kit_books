@@ -430,7 +430,11 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
                     hint={gettext("Leave empty when the book is not part of a series.")}
                     {text_assigns(assigns)}
                   />
-                  <.input field={@form[:series_number]} type="text" label={gettext("Number in series")} />
+                  <.input
+                    field={@form[:series_number]}
+                    type="text"
+                    label={gettext("Number in series")}
+                  />
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-[1fr_10rem]">
@@ -476,14 +480,25 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
                     {gettext("Translation languages")}
                   </label>
                   <input type="hidden" name="book[translation_languages][]" value="" />
-                  <ul id="selected-translation-languages" class="mb-2 flex flex-wrap gap-2 empty:hidden">
-                    <li :for={code <- translation_targets(@changeset)} class="inline-flex items-center gap-1 rounded-md bg-base-200 px-2 py-1">
+                  <ul
+                    id="selected-translation-languages"
+                    class="mb-2 flex flex-wrap gap-2 empty:hidden"
+                  >
+                    <li
+                      :for={code <- translation_targets(@changeset)}
+                      class="inline-flex items-center gap-1 rounded-md bg-base-200 px-2 py-1"
+                    >
                       <% language = Languages.get_available_language_by_code(code) %>
                       <% name = if language, do: language.name, else: code %>
                       <input type="hidden" name="book[translation_languages][]" value={code} />
                       {name}
-                      <button type="button" phx-click="remove_language" phx-value-code={code}
-                        class="btn btn-ghost btn-xs btn-circle" aria-label={gettext("Remove %{language}", language: name)}>
+                      <button
+                        type="button"
+                        phx-click="remove_language"
+                        phx-value-code={code}
+                        class="btn btn-ghost btn-xs btn-circle"
+                        aria-label={gettext("Remove %{language}", language: name)}
+                      >
                         <span class="hero-x-mark size-4" aria-hidden="true"></span>
                       </button>
                     </li>
@@ -549,7 +564,9 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
                   field="credits"
                   type="textarea"
                   label={gettext("Credits")}
-                  hint={gettext("Cover design, typesetting, printing and other credits, one per line.")}
+                  hint={
+                    gettext("Cover design, typesetting, printing and other credits, one per line.")
+                  }
                   {text_assigns(assigns)}
                 />
                 <p class="text-sm text-base-content/60">
@@ -568,7 +585,11 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
                   type="textarea"
                   rows={6}
                   label={gettext("Description")}
-                  hint={gettext("The text a reader sees before opening the book: the back cover, a catalogue, a shop.")}
+                  hint={
+                    gettext(
+                      "The text a reader sees before opening the book: the back cover, a catalogue, a shop."
+                    )
+                  }
                   {text_assigns(assigns)}
                 />
                 <.text
@@ -673,7 +694,9 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
     <fieldset id="contributors" class="flex flex-col gap-2">
       <legend class="text-sm font-medium mb-1">{gettext("Authors and contributors")}</legend>
       <p :if={!@primary?} class="text-sm text-base-content/60">
-        {gettext("Write each name as it is written in this language. An empty name uses the main one.")}
+        {gettext(
+          "Write each name as it is written in this language. An empty name uses the main one."
+        )}
       </p>
 
       <div

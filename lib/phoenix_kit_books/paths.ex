@@ -38,9 +38,13 @@ defmodule PhoenixKitBooks.Paths do
   @spec new_book() :: String.t()
   def new_book, do: properties("new")
 
+  @doc "The book page with one generated outline item (contents, title page) shown."
+  @spec outline_item(String.t(), String.t()) :: String.t()
   def outline_item(book_uuid, uuid),
     do: book(book_uuid) <> "?" <> URI.encode_query(%{"item" => uuid})
 
+  @doc "The properties page opened at one of its sections."
+  @spec property_section(String.t(), String.t()) :: String.t()
   def property_section(book_uuid, section) when section in ["title", "copyright"],
     do: properties(book_uuid) <> "?section=" <> section
 

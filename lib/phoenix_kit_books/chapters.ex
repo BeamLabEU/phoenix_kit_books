@@ -97,7 +97,13 @@ defmodule PhoenixKitBooks.Chapters do
     end
   end
 
-  @doc "Committed top-level headings for the selected outline entries."
+  @doc """
+  Committed top-level headings for the selected outline entries, down to
+  `depth`: a map from chapter UUID to `{level, text}` pairs in document order.
+  A depth of 0 asks for none.
+  """
+  @spec contents_headings(Book.t(), [Chapter.t()], 0..6) ::
+          %{optional(String.t()) => [{pos_integer(), String.t()}]}
   def contents_headings(_book, _entries, 0), do: %{}
 
   def contents_headings(book, entries, depth) when depth in 1..6 do
@@ -181,7 +187,13 @@ defmodule PhoenixKitBooks.Chapters do
     with {:ok, :ok} <- result, do: :ok
   end
 
-  @doc "Moves a live chapter one place from its current position."
+  @doc """
+  Moves a live chapter one place from its current position. The order is read
+  under the book's order lock, so a move made from an outdated page still
+  moves the chapter one place in the order as it is now.
+  """
+  @spec move_chapter(Books.scope(), Book.t(), String.t(), String.t()) ::
+          :ok | {:error, :unauthorized | :invalid_order}
   def move_chapter(scope, %Book{} = book, uuid, direction) when direction in ["up", "down"] do
     result = with_order_lock(scope, book, fn -> move_in_order(book, uuid, direction) end)
     with {:ok, :ok} <- result, do: :ok
@@ -338,6 +350,8 @@ defmodule PhoenixKitBooks.Chapters do
   defp belongs(%Book{uuid: uuid}, %Chapter{book_uuid: uuid}), do: :ok
   defp belongs(_book, _chapter), do: {:error, :not_found}
 
+  @doc "Whether `markdown` is text a chapter or a draft may hold."
+  @spec validate_text(term()) :: :ok | {:error, :too_large | :not_text}
   def validate_text(markdown) when is_binary(markdown) do
     cond do
       byte_size(markdown) > @max_bytes -> {:error, :too_large}

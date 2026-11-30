@@ -327,26 +327,57 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
     <div :if={@chapter} class="flex flex-col px-4 py-6 gap-4">
       <div :if={@conflict} id="chapter-conflict" role="alert" class="alert alert-warning">
         <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
-        <span>{gettext("A newer revision exists. Review changes against it before creating your revision.")}</span>
+        <span>{gettext(
+          "A newer revision exists. Review changes against it before creating your revision."
+        )}</span>
       </div>
 
       <div class="flex flex-wrap items-center gap-3">
         <span :if={@pending}>{gettext("Saving draft…")}</span>
-        <span :if={@draft}>{gettext("Private draft · Based on revision %{number}", number: @draft.base_revision)}</span>
+        <span :if={@draft}>{gettext("Private draft · Based on revision %{number}",
+          number: @draft.base_revision
+        )}</span>
         <span :if={!@draft}>{gettext("Revision %{number}", number: @chapter.revision)}</span>
         <span :if={@draft && !@dirty && !@pending}>{gettext("All changes saved")}</span>
         <span :if={@dirty} id="unsaved-changes">{gettext("Unsaved changes")}</span>
-        <button :if={@can_write} id="save-draft" phx-click="save" disabled={@pending != nil} class="btn btn-sm">{gettext("Save draft")}</button>
-        <button :if={@can_write} id="review-revision" phx-click="review" disabled={@pending != nil} class="btn btn-primary btn-sm">{gettext("Review changes")}</button>
+        <button
+          :if={@can_write}
+          id="save-draft"
+          phx-click="save"
+          disabled={@pending != nil}
+          class="btn btn-sm"
+        >{gettext("Save draft")}</button>
+        <button
+          :if={@can_write}
+          id="review-revision"
+          phx-click="review"
+          disabled={@pending != nil}
+          class="btn btn-primary btn-sm"
+        >{gettext("Review changes")}</button>
       </div>
 
-      <.form :if={@review} for={@save_form} id="create-revision-form" phx-submit="confirm_revision" phx-change="note_changed" class="flex flex-col gap-2">
+      <.form
+        :if={@review}
+        for={@save_form}
+        id="create-revision-form"
+        phx-submit="confirm_revision"
+        phx-change="note_changed"
+        class="flex flex-col gap-2"
+      >
         <strong>{gettext("Changes against revision %{number}", number: @review.revision)}</strong>
         <div :for={change <- @review.changes} class="min-w-0 text-sm leading-6">
           <span :if={change.moved} class="badge badge-ghost badge-sm">{gettext("Moved")}</span>
-          <p :if={change.op == :edited} class="whitespace-pre-wrap break-words"><.diff_word :for={{op, text} <- change.words} op={op} text={text} /></p>
-          <ins :if={change.op == :added} class="block whitespace-pre-wrap break-words border-s-2 border-success bg-success/10 px-2 underline">{change.new}</ins>
-          <del :if={change.op == :removed} class="block whitespace-pre-wrap break-words border-s-2 border-error bg-error/10 px-2 line-through">{change.old}</del>
+          <p :if={change.op == :edited} class="whitespace-pre-wrap break-words">
+            <.diff_word :for={{op, text} <- change.words} op={op} text={text} />
+          </p>
+          <ins
+            :if={change.op == :added}
+            class="block whitespace-pre-wrap break-words border-s-2 border-success bg-success/10 px-2 underline"
+          >{change.new}</ins>
+          <del
+            :if={change.op == :removed}
+            class="block whitespace-pre-wrap break-words border-s-2 border-error bg-error/10 px-2 line-through"
+          >{change.old}</del>
           <p :if={change.op == :moved} class="whitespace-pre-wrap break-words">{change.new}</p>
         </div>
         <.input field={@save_form[:note]} label={gettext("Change summary")} maxlength="300" />

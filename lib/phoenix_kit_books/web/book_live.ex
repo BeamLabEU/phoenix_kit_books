@@ -334,14 +334,32 @@ defmodule PhoenixKitBooks.Web.BookLive do
       </div>
 
       <h2 class="text-lg font-semibold">{gettext("Book outline")}</h2>
-      <section :if={@selected} id="outline-preview" class="rounded-lg border border-base-300 p-4 space-y-3">
+      <section
+        :if={@selected}
+        id="outline-preview"
+        class="rounded-lg border border-base-300 p-4 space-y-3"
+      >
         <div class="flex items-center justify-between">
           <h3 class="font-semibold">{@selected.title}</h3>
           <.link patch={Paths.book(@book.uuid)} class="btn btn-ghost btn-sm">{gettext("Close")}</.link>
         </div>
         <%= if @selected.kind == "contents" do %>
-          <.form :if={@can_write} for={to_form(%{"depth" => @selected.heading_depth}, as: :contents)} :let={f} id="contents-settings" phx-change="set_depth" phx-submit="set_depth">
-            <.select field={f[:depth]} label={gettext("Include headings")} options={[{gettext("Outline entries only"), 0} | Enum.map(1..6, &{gettext("Through heading level %{level}", level: &1), &1})]} />
+          <.form
+            :let={f}
+            :if={@can_write}
+            for={to_form(%{"depth" => @selected.heading_depth}, as: :contents)}
+            id="contents-settings"
+            phx-change="set_depth"
+            phx-submit="set_depth"
+          >
+            <.select
+              field={f[:depth]}
+              label={gettext("Include headings")}
+              options={[
+                {gettext("Outline entries only"), 0}
+                | Enum.map(1..6, &{gettext("Through heading level %{level}", level: &1), &1})
+              ]}
+            />
           </.form>
           <p :if={@entries == []}>{gettext("No entries are included in the contents yet.")}</p>
           <ul class="space-y-1">
@@ -350,7 +368,12 @@ defmodule PhoenixKitBooks.Web.BookLive do
                 <span :if={@numbers[entry.uuid]}>{@numbers[entry.uuid]}.</span> {entry.title}
               </.link>
               <ul :if={@headings[entry.uuid] not in [nil, []]} class="ms-5 text-sm">
-                <li :for={{level, text} <- @headings[entry.uuid]} class={Enum.at(~w(ms-0 ms-2 ms-4 ms-6 ms-8 ms-10), level - 1)}>{text}</li>
+                <li
+                  :for={{level, text} <- @headings[entry.uuid]}
+                  class={Enum.at(~w(ms-0 ms-2 ms-4 ms-6 ms-8 ms-10), level - 1)}
+                >
+                  {text}
+                </li>
               </ul>
             </li>
           </ul>
@@ -452,16 +475,36 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </li>
       </ol>
 
-      <button :if={@can_write} id="new-outline-item" type="button" phx-click="new_item" class="btn btn-primary btn-sm self-start">
+      <button
+        :if={@can_write}
+        id="new-outline-item"
+        type="button"
+        phx-click="new_item"
+        class="btn btn-primary btn-sm self-start"
+      >
         <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Add outline item")}
       </button>
 
-      <.item_dialog :if={@can_write && @chapter_form} form={@chapter_form} id="new-chapter-form"
-        title={gettext("Add outline item")} submit_label={gettext("Add outline item")}
-        on_change="validate_chapter" on_submit="add_chapter" on_close="cancel_new_item" />
-      <.item_dialog :if={@can_write && @rename_form} form={@rename_form} id={"rename-chapter-#{@renaming}"}
-        title={gettext("Edit outline item")} submit_label={gettext("Save")}
-        on_change={nil} on_submit="save_chapter_title" on_close="cancel_rename" />
+      <.item_dialog
+        :if={@can_write && @chapter_form}
+        form={@chapter_form}
+        id="new-chapter-form"
+        title={gettext("Add outline item")}
+        submit_label={gettext("Add outline item")}
+        on_change="validate_chapter"
+        on_submit="add_chapter"
+        on_close="cancel_new_item"
+      />
+      <.item_dialog
+        :if={@can_write && @rename_form}
+        form={@rename_form}
+        id={"rename-chapter-#{@renaming}"}
+        title={gettext("Edit outline item")}
+        submit_label={gettext("Save")}
+        on_change={nil}
+        on_submit="save_chapter_title"
+        on_close="cancel_rename"
+      />
 
       <section :if={@trashed_chapters != []} id="trashed-chapters" class="flex flex-col gap-2">
         <h2 class="text-sm font-medium text-base-content/70">{gettext("Trashed outline items")}</h2>
@@ -473,7 +516,9 @@ defmodule PhoenixKitBooks.Web.BookLive do
           >
             <div class="flex-1 min-w-0">
               <div class="truncate text-base-content/70">{chapter.title}</div>
-              <div :if={!Chapter.generated?(chapter)} class="text-xs text-base-content/60"><.chapter_counts chapter={chapter} /></div>
+              <div :if={!Chapter.generated?(chapter)} class="text-xs text-base-content/60">
+                <.chapter_counts chapter={chapter} />
+              </div>
             </div>
             <button
               :if={@can_write}
@@ -511,7 +556,13 @@ defmodule PhoenixKitBooks.Web.BookLive do
     ~H"""
     <.modal id={"#{@id}-dialog"} show={true} on_close={@on_close}>
       <:title>{@title}</:title>
-      <.form for={@form} id={@id} phx-change={@on_change} phx-submit={@on_submit} class="flex flex-col gap-4">
+      <.form
+        for={@form}
+        id={@id}
+        phx-change={@on_change}
+        phx-submit={@on_submit}
+        class="flex flex-col gap-4"
+      >
         <.input field={@form[:title]} type="text" label={gettext("Title")} autofocus />
         <.outline_fields form={@form} />
         <div class="flex justify-end gap-2">
@@ -525,9 +576,21 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
   defp outline_fields(assigns) do
     ~H"""
-    <.select field={@form[:kind]} label={gettext("Item type")} options={Enum.map(Chapter.editable_kinds(@form.source.data), &{Chapter.label(&1), &1})} />
-    <.select :if={@form[:kind].value != "contents"} field={@form[:include_in_contents]} label={gettext("Include in table of contents")}
-      options={[{gettext("Use type default"), ""}, {gettext("Include"), "true"}, {gettext("Exclude"), "false"}]} />
+    <.select
+      field={@form[:kind]}
+      label={gettext("Item type")}
+      options={Enum.map(Chapter.editable_kinds(@form.source.data), &{Chapter.label(&1), &1})}
+    />
+    <.select
+      :if={@form[:kind].value != "contents"}
+      field={@form[:include_in_contents]}
+      label={gettext("Include in table of contents")}
+      options={[
+        {gettext("Use type default"), ""},
+        {gettext("Include"), "true"},
+        {gettext("Exclude"), "false"}
+      ]}
+    />
     """
   end
 

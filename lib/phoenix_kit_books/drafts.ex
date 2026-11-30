@@ -1,11 +1,24 @@
 defmodule PhoenixKitBooks.Drafts do
-  @moduledoc "Author-scoped draft storage. A reviewed draft becomes a revision atomically."
+  @moduledoc """
+  Author-scoped draft storage: one private working copy per author and chapter.
+
+  A draft holds editor Markdown (no block markers) and the revision it was
+  started from. Every write re-checks the caller's role and compares the
+  draft's `version` with the one the page holds, so a second tab cannot
+  overwrite the first unnoticed (`{:error, :draft_changed}`). A reviewed
+  draft becomes a revision, and is deleted, in one transaction.
+  """
   import Ecto.Query
   alias PhoenixKitBooks.{Books, Chapters}
-  alias PhoenixKitBooks.Schemas.{Chapter, Draft}
+  alias PhoenixKitBooks.Schemas.{Book, Chapter, Draft}
 
   defp repo, do: PhoenixKit.RepoHelper.repo()
 
+  @doc """
+  The caller's working copy of a chapter: the stored draft, or an unsaved one
+  (`uuid: nil`) holding the committed text.
+  """
+  @spec open(Books.scope(), Book.t(), Chapter.t()) :: {:ok, Draft.t()} | {:error, atom()}
   def open(scope, book, chapter) do
     with {:ok, book} <- Books.fetch_book(scope, book.uuid),
          :ok <- Books.authorize(scope, book, :write),
@@ -15,6 +28,12 @@ defmodule PhoenixKitBooks.Drafts do
     end
   end
 
+  @doc """
+  Writes `content` to the caller's draft. `expected` is the draft the page
+  holds; a draft that moved on since is `{:error, :draft_changed}`.
+  """
+  @spec save(Books.scope(), Book.t(), Chapter.t(), Draft.t(), term()) ::
+          {:ok, Draft.t()} | {:error, atom()}
   def save(scope, book, chapter, expected, content) do
     with :ok <- Chapters.validate_text(content) do
       transaction(scope, book, chapter, expected, fn draft, _ -> write_draft(draft, content) end)
@@ -29,6 +48,13 @@ defmodule PhoenixKitBooks.Drafts do
     |> repo().insert_or_update!()
   end
 
+  @doc """
+  Turns the stored draft into a revision of the chapter and deletes the
+  draft. `reviewed_revision` is the revision the author compared against; a
+  chapter that moved on since is `{:error, :stale}`.
+  """
+  @spec commit(Books.scope(), Book.t(), Chapter.t(), Draft.t(), non_neg_integer(), String.t()) ::
+          {:ok, Chapter.t()} | {:error, atom()}
   def commit(scope, book, chapter, expected, reviewed_revision, note) when is_binary(note) do
     transaction(scope, book, chapter, expected, fn draft, current ->
       if is_nil(draft.uuid), do: repo().rollback(:draft_changed)

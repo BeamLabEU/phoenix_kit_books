@@ -46,15 +46,32 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
 
   @written ~w(chapter preface appendix glossary section)
   @generated ~w(contents title_page copyright_page)
+
+  @doc "Every outline item kind: the written ones, then the generated ones."
+  @spec kinds() :: [String.t()]
   def kinds, do: @written ++ @generated
+
+  @doc "Whether the item is a page built from the outline or the book's properties."
+  @spec generated?(%{kind: String.t()}) :: boolean()
   def generated?(item), do: item.kind in @generated
+
+  @doc "`:ok` for an item that holds text of its own; a generated page holds none."
+  @spec writable(t()) :: :ok | {:error, :generated_page}
   def writable(%__MODULE__{kind: kind}) when kind in @written, do: :ok
   def writable(_), do: {:error, :generated_page}
 
+  @doc """
+  Whether the item is listed in the table of contents: its own choice when it
+  has made one, otherwise written kinds are listed and generated pages are not.
+  The contents page never lists itself.
+  """
+  @spec included?(%{kind: String.t()}) :: boolean()
   def included?(%{kind: "contents"}), do: false
   def included?(%{include_in_contents: choice}) when is_boolean(choice), do: choice
   def included?(item), do: item.kind in @written
 
+  @doc "The translated name of a kind."
+  @spec label(String.t()) :: String.t()
   def label("chapter"), do: gettext("Chapter")
   def label("preface"), do: gettext("Preface")
   def label("appendix"), do: gettext("Appendix")
@@ -64,10 +81,17 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   def label("title_page"), do: gettext("Title page")
   def label("copyright_page"), do: gettext("Copyright page")
 
+  @doc """
+  The kinds an item may be given. A new item may be any kind; a generated
+  page keeps its kind, and a written item stays a written one.
+  """
+  @spec editable_kinds(t()) :: [String.t()]
   def editable_kinds(%{__meta__: %{state: :built}}), do: kinds()
   def editable_kinds(%{kind: kind}) when kind in @generated, do: [kind]
   def editable_kinds(_), do: @written
 
+  @doc "Turns the one-generated-page-per-book index into a changeset error."
+  @spec unique_page(Ecto.Changeset.t()) :: Ecto.Changeset.t()
   def unique_page(changeset) do
     unique_constraint(changeset, :kind,
       name: :books_unique_generated_page,
@@ -76,6 +100,7 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   end
 
   @doc "Outline properties. Generated pages have a suggested title on creation."
+  @spec changeset(t(), map()) :: Ecto.Changeset.t()
   def changeset(chapter, attrs) do
     changeset = cast(chapter, attrs, [:title, :kind, :include_in_contents, :heading_depth])
     kind = get_field(changeset, :kind)

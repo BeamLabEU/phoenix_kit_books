@@ -177,8 +177,15 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
     socket = assign(socket, content: markdown, dirty: true, review: nil)
 
     case Drafts.save(scope(socket), book, chapter, draft, markdown) do
-      {:ok, updated} -> assign(socket, draft: updated, dirty: false)
-      {:error, reason} -> draft_error(socket, reason)
+      {:ok, updated} ->
+        # Leaf is told which text was stored, not that "it is saved": what
+        # the author typed while this ran stays unsaved in the browser, and
+        # leaving the page keeps asking about it.
+        send_update(Leaf, id: editor_id(chapter), action: :mark_saved, content: markdown)
+        assign(socket, draft: updated, dirty: false)
+
+      {:error, reason} ->
+        draft_error(socket, reason)
     end
   end
 

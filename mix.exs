@@ -93,7 +93,7 @@ defmodule PhoenixKitBooks.MixProject do
       # half; it is declared here because this module calls `Leaf` itself.
       # Floor 0.13.5: `protect_navigation`, `save_status`, an awaitable
       # `:flush` and the CSP nonce on Leaf's stylesheet.
-      pk_dep(:leaf, ">= 0.13.5 and < 1.0.0"),
+      pk_dep(:leaf, ">= 0.13.7 and < 1.0.0"),
 
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},

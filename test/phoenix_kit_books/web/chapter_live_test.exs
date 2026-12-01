@@ -118,6 +118,36 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
       assert stored(book, chapter).revision == 0
     end
 
+    test "an autosave tells the editor which text was stored", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      command = "leaf-command:" <> ChapterLive.editor_id(chapter)
+
+      send(
+        view.pid,
+        {:leaf_changed, %{editor_id: ChapterLive.editor_id(chapter), markdown: "Stored text.\n"}}
+      )
+
+      assert_push_event(view, ^command, %{
+        action: "mark_saved",
+        content: "Stored text.\n"
+      })
+    end
+
+    test "a refused draft write does not mark the editor's text as saved", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      send(
+        view.pid,
+        {:leaf_changed, %{editor_id: ChapterLive.editor_id(chapter), markdown: "a" <> <<0>>}}
+      )
+
+      # `refute_push_event/3` takes a literal event name; this one carries a UUID.
+      refute_receive {_ref, {:push_event, "leaf-command:" <> _, %{action: "mark_saved"}}}
+    end
+
     test "a report from an editor of another chapter is ignored", ctx do
       %{conn: conn, book: book, chapter: chapter} = ctx
       {:ok, view, _html} = live(conn, path(book, chapter))

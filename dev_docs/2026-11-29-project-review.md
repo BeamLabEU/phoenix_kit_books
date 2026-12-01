@@ -8,6 +8,7 @@ Books waits for a Leaf flush, then commits the returned Markdown. If the flush t
 
 - Books now reports the timeout and leaves the draft and note in place for a retry. A late response to the timed-out request is ignored.
 - Leaf owns the browser's saved baseline. Extend `mark_saved` to accept the acknowledged Markdown or a reference to the matching flush snapshot. Books should send that acknowledgment after the database write succeeds. Leaf should compare the current buffer to the acknowledged snapshot, so edits typed during Save stay dirty. [Leaf issue #10](https://github.com/alexdont/leaf/issues/10)
+- Resolved on 2026-12-01. Leaf 0.13.6 added `mark_saved` with `content:` (released to Hex as 0.13.7). Books now requires Leaf 0.13.7 and sends the stored Markdown after every draft write. The browser checks below have not been repeated on 0.13.7.
 - Cover a delayed flush and typing between flush and acknowledgment. Check the persisted revision and the browser's navigation warning.
 
 Sources: [Books save flow](../lib/phoenix_kit_books/web/chapter_live.ex#L121), [Leaf command handling in this checkout](../deps/leaf/priv/static/assets/leaf.js#L19085).

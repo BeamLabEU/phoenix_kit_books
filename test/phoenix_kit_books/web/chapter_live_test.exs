@@ -1,6 +1,7 @@
 defmodule PhoenixKitBooks.Web.ChapterLiveTest do
   use PhoenixKitBooks.LiveCase
 
+  alias PhoenixKit.Users.Auth
   alias PhoenixKitBooks.{Books, Chapters, Paths}
   alias PhoenixKitBooks.Schemas.Member
   alias PhoenixKitBooks.Test.Repo
@@ -102,6 +103,122 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
     test "the book page links to the editor", %{conn: conn, book: book, chapter: chapter} do
       {:ok, view, _html} = live(conn, Paths.book(book.uuid))
       assert has_element?(view, ~s|a[href="#{path(book, chapter)}"]|)
+    end
+  end
+
+  describe "appearance" do
+    defp choose(view, values) do
+      view |> form("#appearance-form", appearance: values) |> render_change()
+    end
+
+    # What the editor was given: Leaf's own CSS holds sizes too, so the page
+    # text cannot be searched for one.
+    defp shown(html) do
+      [_, json] = Regex.run(~r/data-appearance="([^"]*)"/, html)
+      json |> String.replace("&quot;", "\"") |> Jason.decode!()
+    end
+
+    defp stored_appearance(scope) do
+      Auth.get_user(scope.user.uuid).custom_fields["books_writing_appearance"]
+    end
+
+    test "the panel is closed until asked for", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      refute has_element?(view, "#appearance-form")
+      view |> element("#toggle-appearance") |> render_click()
+      assert has_element?(view, "#appearance-form")
+      view |> element("#toggle-appearance") |> render_click()
+      refute has_element?(view, "#appearance-form")
+    end
+
+    test "a choice reaches the editor, is stored for the person and is there next time", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, view, html} = live(conn, path(book, chapter))
+      assert shown(html) == %{}
+
+      view |> element("#toggle-appearance") |> render_click()
+      html = choose(view, %{font: "serif", size: "18", width: "medium"})
+
+      assert %{"font_size" => "18px", "column_width" => "68ch", "font_family" => family} =
+               shown(html)
+
+      assert family =~ "serif"
+
+      assert stored_appearance(scope) == %{
+               "font" => "serif",
+               "size" => "18",
+               "width" => "medium"
+             }
+
+      {:ok, _view, reopened} = live(conn, path(book, chapter))
+      assert shown(reopened)["font_size"] == "18px"
+    end
+
+    test "it follows the person into another chapter", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, other} = Chapters.create_chapter(scope, book, %{"title" => "Strasbourg"})
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      view |> element("#toggle-appearance") |> render_click()
+      choose(view, %{size: "22"})
+
+      {:ok, _view, html} = live(conn, path(book, other))
+      assert shown(html) == %{"font_size" => "22px"}
+    end
+
+    test "choosing does not touch the person's other custom fields", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      user = Auth.get_user(scope.user.uuid)
+
+      {:ok, _} =
+        Auth.merge_user_custom_fields(user, %{"start_page" => "/x"},
+          ensure_definitions: false,
+          broadcast: false
+        )
+
+      {:ok, view, _html} = live(conn, path(book, chapter))
+      view |> element("#toggle-appearance") |> render_click()
+      choose(view, %{size: "16"})
+
+      fields = Auth.get_user(scope.user.uuid).custom_fields
+      assert fields["start_page"] == "/x"
+      assert fields["books_writing_appearance"] == %{"size" => "16"}
+    end
+
+    test "a hand-made value is not stored and does not reach the page", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      html =
+        render_hook(view, "set_appearance", %{
+          "appearance" => %{"font" => "x; } body { display: none", "size" => "999"}
+        })
+
+      assert shown(html) == %{}
+      assert stored_appearance(scope) == %{}
+    end
+
+    test "Reset returns to the editor's own look", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      view |> element("#toggle-appearance") |> render_click()
+      assert shown(choose(view, %{size: "24"})) == %{"font_size" => "24px"}
+
+      html = view |> element("#reset-appearance") |> render_click()
+      assert shown(html) == %{}
+      refute has_element?(view, "#reset-appearance")
+      assert stored_appearance(scope) == %{}
+    end
+
+    test "a viewer may choose how the text looks to them", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(viewer(conn, book), path(book, chapter))
+
+      view |> element("#toggle-appearance") |> render_click()
+      assert shown(choose(view, %{spacing: "2.0"})) == %{"line_height" => "2.0"}
     end
   end
 

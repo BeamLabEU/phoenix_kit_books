@@ -78,6 +78,7 @@ Repo-local aliases:
 - **A new translatable text** is a column in a new migration step, a field in the schema's `@short_texts` or `@long_texts`, and a `<.text>` in the properties page; `Book.translatable_fields/0` then carries it to the form's merge.
 - **Translations live in `data`, not `settings`.** Core's multilang form restructures the whole map it writes to. The properties page calls `mount_multilang`, keeps the changeset in assigns beside the form, and passes params through `BookForm.params/3` before the context.
 - **`"new"` stands where a book's UUID goes** in `books/new/properties` (`Paths.new_book/0`), so creating needs no route that could shadow `books/:uuid`.
+- **A person's own preference lives in their `custom_fields`**, under a key prefixed `books_` (`books_writing_appearance` today), written with core's `Auth.merge_user_custom_fields/3` and `ensure_definitions: false, broadcast: false` — never `update_user_custom_fields/3`, which replaces the whole map. It is read from the database, not from the scope's user, and every value is cast against a fixed list before it is stored or shown. No book role is checked: it is theirs, not the book's.
 - **Soft delete is `trashed_at`** on books and chapters; live queries filter `is_nil(trashed_at)`.
 
 ### Landmines
@@ -117,7 +118,8 @@ lib/phoenix_kit_books/
     ├── books_live.ex                 # Landing page: the books list and its trash
     ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
     ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
-    └── csp.ex                        # Feature-detecting door to core's CSP nonces
+    ├── csp.ex                        # Feature-detecting door to core's CSP nonces
+    └── writing_appearance.ex         # One person's editor font, size, line spacing and column width
 priv/gettext/                         # default.pot + en, et, ru catalogues
 dev_docs/                             # Design document and guides
 ```
@@ -138,6 +140,7 @@ dev_docs/                             # Design document and guides
 - **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text. After each stored draft the page sends Leaf `:mark_saved` with the Markdown it stored (never without `content:`), so text typed during the write still counts as unsaved in the browser. A generated page opened here is sent to its preview on the book page.
 - **`Web.BookForm`** — `viewing_language/0`, `params/3`, `primary_tab?/1`, `merge_contributors/4`.
 - **`Web.Activity`** — `log/5`.
+- **`Web.WritingAppearance`** — `load/1`, `save/2`, `cast/1`, `to_leaf/1`, `options/1`, `key/0`. The chapter editor's Appearance panel writes through it on every change and hands `to_leaf/1` to Leaf's `appearance` attribute.
 
 **Data model:**
 
@@ -149,7 +152,7 @@ dev_docs/                             # Design document and guides
 | `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
-**PubSub topics:** `phoenix_kit_books:book:<uuid>`, carrying `{:books_chapter_saved, %{chapter_uuid, revision, origin}}` and `{:books_book_changed, %{origin}}`. A message never carries text; a subscriber skips its own with `Events.own?/1`. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`).
+**PubSub topics:** `phoenix_kit_books:book:<uuid>`, carrying `{:books_chapter_saved, %{chapter_uuid, revision, origin}}` and `{:books_book_changed, %{origin}}`. A message never carries text; a subscriber skips its own with `Events.own?/1`. **Settings keys:** `books_enabled` (boolean, written through `Settings.update_boolean_setting_with_module/3`). **User `custom_fields` keys:** `books_writing_appearance` (map of `font`, `size`, `spacing`, `width`; only what the person chose).
 
 **Permissions:** base key `"books"` ("may enter the module"), carried by every tab and enforced by core. Inside the module access is per book: a membership row gives a role, and a book the caller is not a member of answers `:not_found`. Sub-permission `"books.manage"` (`PhoenixKitBooks.manage_permission/0`) overrides membership: `Books.manager?/1` is true for it and for the superadmin key.
 

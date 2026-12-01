@@ -8,7 +8,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   alias PhoenixKitBooks.{Blocks, Books, Chapters, Diff, Drafts, Errors, Events, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
-  alias PhoenixKitBooks.Web.{Activity, BookForm, CSP}
+  alias PhoenixKitBooks.Web.{Activity, BookForm, CSP, WritingAppearance}
 
   # How long Save waits for Leaf's answer before allowing a retry.
   @flush_timeout 3_000
@@ -31,6 +31,8 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
        pending: nil,
        conflict: nil,
        save_form: save_form(""),
+       appearance: WritingAppearance.load(scope(socket)),
+       appearance_open: false,
        subscribed: nil
      )}
   end
@@ -91,6 +93,20 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   end
 
   def handle_event("confirm_revision", _, socket), do: {:noreply, socket}
+
+  def handle_event("toggle_appearance", _, socket),
+    do: {:noreply, update(socket, :appearance_open, &(!&1))}
+
+  # The person's own setting, so nothing about the book is checked: a viewer
+  # may choose how the text looks to them. The values are cast against the
+  # fixed lists before anything is stored or shown.
+  def handle_event("set_appearance", params, socket) do
+    case WritingAppearance.save(scope(socket), Map.get(params, "appearance", %{})) do
+      {:ok, appearance} -> {:noreply, assign(socket, :appearance, appearance)}
+      {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
+    end
+  end
+
   def handle_event("cancel_review", _, socket), do: {:noreply, assign(socket, :review, nil)}
 
   def handle_event(action, _params, socket) when action in ["save", "review"] do
@@ -361,7 +377,55 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
           disabled={@pending != nil}
           class="btn btn-primary btn-sm"
         >{gettext("Review changes")}</button>
+        <button
+          id="toggle-appearance"
+          type="button"
+          phx-click="toggle_appearance"
+          aria-expanded={to_string(@appearance_open)}
+          aria-controls="appearance-form"
+          class={["btn btn-ghost btn-sm ms-auto", @appearance_open && "btn-active"]}
+        >
+          <.icon name="hero-adjustments-horizontal" class="w-4 h-4" /> {gettext("Appearance")}
+        </button>
       </div>
+
+      <.form
+        :let={f}
+        :if={@appearance_open}
+        for={to_form(@appearance, as: :appearance)}
+        id="appearance-form"
+        phx-change="set_appearance"
+        phx-submit="set_appearance"
+        class="flex flex-wrap items-end gap-3 rounded-lg border border-base-300 p-3"
+      >
+        <.select
+          field={f[:font]}
+          label={gettext("Font")}
+          options={WritingAppearance.options("font")}
+        />
+        <.select
+          field={f[:size]}
+          label={gettext("Text size")}
+          options={WritingAppearance.options("size")}
+        />
+        <.select
+          field={f[:spacing]}
+          label={gettext("Line spacing")}
+          options={WritingAppearance.options("spacing")}
+        />
+        <.select
+          field={f[:width]}
+          label={gettext("Column width")}
+          options={WritingAppearance.options("width")}
+        />
+        <button
+          :if={@appearance != %{}}
+          id="reset-appearance"
+          type="button"
+          phx-click="set_appearance"
+          class="btn btn-ghost btn-sm"
+        >{gettext("Reset")}</button>
+      </.form>
 
       <.form
         :if={@review}
@@ -406,6 +470,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         readonly={not @can_write}
         protect_navigation={@can_write}
         save_status={save_status(assigns)}
+        appearance={WritingAppearance.to_leaf(@appearance)}
         script_nonce={CSP.nonce(:script) || ""}
         style_nonce={CSP.nonce(:style)}
       />

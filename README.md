@@ -12,6 +12,8 @@ autosaves as they type and reopens where they left off. **Save draft** saves
 immediately. Choose **Review changes** to compare with the latest revision,
 edit the suggested change summary, then choose **Create revision** to add it
 to the chapter history. Readers see the latest committed chapter.
+**Appearance** in the editor sets your own font, text size, line spacing and
+column width. The choice is yours alone and applies in every chapter.
 The book outline supports chapters, prefaces, appendices, glossaries and other sections. Add a generated table of contents anywhere in the outline, choose its heading depth, and edit each item’s inclusion. Title and copyright items open their book properties for owners.
 
 In **Book properties → Title page**, owners can select the languages they plan to translate the book into. An empty selection means no translations are planned. These choices are independent of the site language tabs for title-page and catalogue text. Chapter translation editing is planned.

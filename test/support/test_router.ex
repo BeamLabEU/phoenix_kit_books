@@ -23,6 +23,10 @@ defmodule PhoenixKitBooks.Test.Router do
     plug(:protect_from_forgery)
   end
 
+  scope "/" do
+    get("/file/:file_uuid/:variant/:token", PhoenixKitWeb.FileController, :show)
+  end
+
   # The prefixless base is where `Paths.*` land on a single-language site. The
   # `/en` base is the same pages as a multilingual host serves them; it is a
   # separate live_session, so a patch does not cross between the two.
@@ -39,6 +43,7 @@ defmodule PhoenixKitBooks.Test.Router do
         live("/", BooksLive, :index)
         live("/:uuid", BookLive, :show)
         live("/:uuid/properties", BookPropertiesLive, :edit)
+        live("/:uuid/galleries/:gallery", GalleryLive, :edit)
         live("/:uuid/chapters/:chapter", ChapterLive, :edit)
       end
     end

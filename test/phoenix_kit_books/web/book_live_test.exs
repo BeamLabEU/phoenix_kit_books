@@ -81,6 +81,8 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       assert html =~ "One"
       refute has_element?(view, "#new-chapter-form")
       refute has_element?(view, "#book-properties")
+      refute has_element?(view, "[data-row-menu-trigger]")
+      refute has_element?(view, "[phx-hook=SortableGrid]")
       refute has_element?(view, "button[phx-click=trash_chapter]")
     end
   end
@@ -220,6 +222,28 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       assert_activity_logged("chapter.renamed", resource_uuid: one.uuid)
     end
 
+    test "dropping an item updates its position, numbering and the open contents", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      one = chapter(scope, book, "One")
+      {:ok, toc} = Chapters.create_chapter(scope, book, %{kind: "contents"})
+      two = chapter(scope, book, "Two")
+      {:ok, view, _} = live(conn, Paths.outline_item(book.uuid, toc.uuid))
+
+      list = element(view, "#chapters [data-sortable-event=reorder_chapters]")
+      assert has_element?(view, "[data-id='#{two.uuid}'] .pk-drag-handle")
+      render_hook(list, "reorder_chapters", %{"ordered_ids" => [two.uuid, one.uuid, toc.uuid]})
+
+      assert titles(book) == ["Two", "One", toc.title]
+      assert has_element?(view, "#outline-preview li:first-child a span", "1.")
+      assert has_element?(view, "#outline-preview li:first-child a", "Two")
+      assert has_element?(view, "#outline-actions-#{two.uuid} [phx-value-to=up][disabled]")
+      assert_activity_logged("chapter.reordered", resource_uuid: book.uuid)
+
+      render_hook(list, "reorder_chapters", %{"ordered_ids" => [two.uuid, one.uuid]})
+      assert titles(book) == ["Two", "One", toc.title]
+      assert has_element?(view, "#chapters [data-id='#{toc.uuid}']")
+    end
+
     test "moves a chapter up and down", %{conn: conn, scope: scope, book: book} do
       chapter(scope, book, "One")
       two = chapter(scope, book, "Two")
@@ -254,11 +278,12 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
   describe "events made by hand" do
     test "a viewer cannot add, move or trash a chapter", %{conn: conn, scope: scope, book: book} do
       one = chapter(scope, book, "One")
-      chapter(scope, book, "Two")
+      two = chapter(scope, book, "Two")
       {:ok, view, _html} = live(viewer(conn, book), Paths.book(book.uuid))
 
       render_submit(view, "add_chapter", %{"chapter" => %{"title" => "Three"}})
       render_click(view, "move_chapter", %{"uuid" => one.uuid, "to" => "down"})
+      render_hook(view, "reorder_chapters", %{"ordered_ids" => [two.uuid, one.uuid]})
       render_click(view, "trash_chapter", %{"uuid" => one.uuid})
 
       assert titles(book) == ["One", "Two"]

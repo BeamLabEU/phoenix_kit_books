@@ -48,6 +48,9 @@ defmodule PhoenixKitBooks.Paths do
   def property_section(book_uuid, section) when section in ["title", "copyright"],
     do: properties(book_uuid) <> "?section=" <> section
 
+  @doc "One gallery, its layout and its ordered images."
+  def gallery(book_uuid, uuid), do: Routes.path("#{@base}/#{book_uuid}/galleries/#{uuid}")
+
   @doc "The editor of one chapter."
   @spec chapter(String.t(), String.t()) :: String.t()
   def chapter(book_uuid, chapter_uuid),

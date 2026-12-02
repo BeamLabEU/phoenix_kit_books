@@ -36,7 +36,7 @@ defmodule PhoenixKitBooks.Migrations do
   alias PhoenixKitBooks.Blocks
 
   @initial_version 1
-  @current_version 6
+  @current_version 7
   @default_prefix "public"
   @version_table "phoenix_kit_books"
 
@@ -375,6 +375,18 @@ defmodule PhoenixKitBooks.Migrations do
     end
   end
 
+  defp up_v7(prefix) do
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      add_if_not_exists(:gallery, :map, default: %{}, null: false)
+    end
+  end
+
+  defp down_v7(prefix) do
+    alter table(:phoenix_kit_books_chapters, prefix: prefix) do
+      remove_if_exists(:gallery, :map)
+    end
+  end
+
   defp down_v1(prefix) do
     drop_if_exists(table(:phoenix_kit_books_chapter_revisions, prefix: prefix))
     drop_if_exists(table(:phoenix_kit_books_chapters, prefix: prefix))
@@ -427,6 +439,9 @@ defmodule PhoenixKitBooks.Migrations do
 
   defp apply_step(6, :up, prefix), do: up_v6(prefix)
   defp apply_step(6, :down, prefix), do: down_v6(prefix)
+
+  defp apply_step(7, :up, prefix), do: up_v7(prefix)
+  defp apply_step(7, :down, prefix), do: down_v7(prefix)
 
   defp record_version(_opts, 0), do: :ok
 

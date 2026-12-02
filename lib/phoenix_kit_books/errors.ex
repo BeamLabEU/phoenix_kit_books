@@ -17,6 +17,14 @@ defmodule PhoenixKitBooks.Errors do
 
   @doc "A translated, user-facing sentence for an error reason."
   @spec message(term()) :: String.t()
+  def message(:gallery_storage), do: gettext("Configure a storage bucket for book images.")
+  def message(:gallery_upload), do: gettext("The image could not be uploaded.")
+  def message(:gallery_image), do: gettext("Choose a JPEG, PNG or WebP image from this book.")
+  def message(:gallery_details), do: gettext("Check the gallery settings and image details.")
+
+  def message(:gallery_changed),
+    do: gettext("The gallery changed. Review the current order and try again.")
+
   def message(:generated_page),
     do: gettext("This page is generated from the book outline or properties.")
 

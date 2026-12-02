@@ -43,7 +43,7 @@ config :phoenix_kit_books, PhoenixKitBooks.Test.Repo,
   priv: "test/support/postgres"
 
 # Wire repo for PhoenixKit.RepoHelper — without this, all DB calls crash.
-config :phoenix_kit, repo: PhoenixKitBooks.Test.Repo
+config :phoenix_kit, repo: PhoenixKitBooks.Test.Repo, secret_key_base: String.duplicate("t", 64)
 
 # Test Endpoint for LiveView tests. `phoenix_kit_books` has no
 # endpoint of its own in production — the host app provides one — so
@@ -52,6 +52,7 @@ config :phoenix_kit_books, PhoenixKitBooks.Test.Endpoint,
   secret_key_base: String.duplicate("t", 64),
   live_view: [signing_salt: "books-test-salt"],
   server: false,
+  pubsub_server: PhoenixKit.PubSub,
   url: [host: "localhost"],
   render_errors: [formats: [html: PhoenixKitBooks.Test.Layouts]]
 

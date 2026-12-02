@@ -184,6 +184,19 @@ defmodule PhoenixKitBooks do
         parent: :admin_books,
         visible: false,
         live_view: {PhoenixKitBooks.Web.ChapterLive, :edit}
+      },
+      %Tab{
+        id: :admin_books_gallery,
+        label: "Gallery",
+        gettext_backend: PhoenixKitBooks.Gettext,
+        gettext_domain: "default",
+        icon: "hero-photo",
+        path: "books/:uuid/galleries/:gallery",
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_books,
+        visible: false,
+        live_view: {PhoenixKitBooks.Web.GalleryLive, :edit}
       }
     ]
   end
@@ -204,6 +217,7 @@ defmodule PhoenixKitBooks do
       dgettext_noop("default", "Book"),
       dgettext_noop("default", "Book properties"),
       dgettext_noop("default", "Chapter"),
+      dgettext_noop("default", "Gallery"),
       dgettext_noop("default", "Manage books")
     ]
   end

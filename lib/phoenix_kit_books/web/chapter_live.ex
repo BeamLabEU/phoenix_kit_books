@@ -47,6 +47,9 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
            {:ok, draft} <- open_draft(socket, book, chapter) do
         {:noreply, load(socket, chapter, draft)}
       else
+        {:error, :generated_page} when chapter.kind == "gallery" ->
+          {:noreply, push_navigate(socket, to: Paths.gallery(book.uuid, chapter.uuid))}
+
         {:error, :generated_page} ->
           {:noreply, push_navigate(socket, to: Paths.outline_item(book.uuid, chapter.uuid))}
 

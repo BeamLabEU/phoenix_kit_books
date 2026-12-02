@@ -26,6 +26,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
        page_section_path: Paths.index(),
        book: nil,
        chapters: [],
+       outline_generation: 0,
        selected_id: nil,
        selected: nil,
        entries: [],
@@ -48,7 +49,8 @@ defmodule PhoenixKitBooks.Web.BookLive do
          |> subscribe(book)
          |> put_book(book)
          |> assign(:selected_id, params["item"])
-         |> load_chapters()}
+         |> load_chapters()
+         |> redirect_gallery_preview()}
 
       {:error, :not_found} ->
         {:noreply, gone(socket)}
@@ -102,7 +104,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
           Events.book_changed(book.uuid)
 
-          {:noreply, socket |> assign(:chapter_form, nil) |> load_chapters()}
+          {:noreply, show_created(assign(socket, :chapter_form, nil), chapter)}
 
         {:error, %Ecto.Changeset{} = changeset} ->
           {:noreply, assign(socket, :chapter_form, to_form(Map.put(changeset, :action, :insert)))}
@@ -117,6 +119,9 @@ defmodule PhoenixKitBooks.Web.BookLive do
     case Enum.find(socket.assigns.chapters, &(&1.uuid == uuid)) do
       nil ->
         {:noreply, socket}
+
+      %Chapter{kind: "gallery"} = item ->
+        {:noreply, push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))}
 
       chapter ->
         {:noreply,
@@ -173,15 +178,15 @@ defmodule PhoenixKitBooks.Web.BookLive do
   def handle_event("move_chapter", %{"uuid" => uuid, "to" => direction}, socket)
       when direction in ["up", "down"] do
     with_book(socket, fn book ->
-      case Chapters.move_chapter(scope(socket), book, uuid, direction) do
-        :ok ->
-          Activity.log(socket, "chapter.reordered", "book", book.uuid)
-          Events.book_changed(book.uuid)
-          {:noreply, load_chapters(socket)}
+      result = Chapters.move_chapter(scope(socket), book, uuid, direction)
+      finish_reorder(socket, book, result)
+    end)
+  end
 
-        {:error, reason} ->
-          {:noreply, socket |> put_flash(:error, Errors.message(reason)) |> load_chapters()}
-      end
+  def handle_event("reorder_chapters", params, socket) do
+    with_book(socket, fn book ->
+      result = Chapters.reorder_chapters(scope(socket), book, params["ordered_ids"])
+      finish_reorder(socket, book, result)
     end)
   end
 
@@ -226,6 +231,35 @@ defmodule PhoenixKitBooks.Web.BookLive do
   end
 
   # ── Helpers ────────────────────────────────────────────────────────
+
+  defp redirect_gallery_preview(
+         %{assigns: %{selected: %Chapter{kind: "gallery"} = item}} = socket
+       ),
+       do: push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))
+
+  defp redirect_gallery_preview(socket), do: socket
+
+  defp show_created(socket, %Chapter{kind: "gallery"} = item),
+    do: push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))
+
+  defp show_created(socket, _chapter), do: load_chapters(socket)
+
+  defp finish_reorder(socket, book, :ok) do
+    Activity.log(socket, "chapter.reordered", "book", book.uuid)
+    Events.book_changed(book.uuid)
+    {:noreply, socket |> put_book(book) |> load_chapters()}
+  end
+
+  defp finish_reorder(socket, book, {:error, reason}) do
+    # A rejected drop already moved the browser row. Remount the list even
+    # when the authoritative order is identical to the last rendered order.
+    {:noreply,
+     socket
+     |> put_book(book)
+     |> load_chapters()
+     |> update(:outline_generation, &(&1 + 1))
+     |> put_flash(:error, Errors.message(reason))}
+  end
 
   defp scope(socket), do: socket.assigns[:phoenix_kit_current_scope]
 
@@ -309,6 +343,9 @@ defmodule PhoenixKitBooks.Web.BookLive do
   def render(assigns) do
     assigns = assign(assigns, :can_write, Books.can?(assigns.book && assigns.book.role, :write))
 
+    assigns = assign(assigns, :reorderable, assigns.can_write && length(assigns.chapters) > 1)
+    assigns = assign(assigns, :last_chapter, List.last(assigns.chapters))
+
     ~H"""
     <div :if={@book} class="flex flex-col px-4 py-6 gap-6">
       <div id="book-summary" class="flex flex-col gap-1">
@@ -343,50 +380,49 @@ defmodule PhoenixKitBooks.Web.BookLive do
           <h3 class="font-semibold">{@selected.title}</h3>
           <.link patch={Paths.book(@book.uuid)} class="btn btn-ghost btn-sm">{gettext("Close")}</.link>
         </div>
-        <%= if @selected.kind == "contents" do %>
-          <.form
-            :let={f}
-            :if={@can_write}
-            for={to_form(%{"depth" => @selected.heading_depth}, as: :contents)}
-            id="contents-settings"
-            phx-change="set_depth"
-            phx-submit="set_depth"
-          >
-            <.select
-              field={f[:depth]}
-              label={gettext("Include headings")}
-              options={[
-                {gettext("Outline entries only"), 0}
-                | Enum.map(1..6, &{gettext("Through heading level %{level}", level: &1), &1})
-              ]}
-            />
-          </.form>
-          <p :if={@entries == []}>{gettext("No entries are included in the contents yet.")}</p>
-          <ul class="space-y-1">
-            <li :for={entry <- @entries}>
-              <.link navigate={item_path(@book, entry)} class="link link-hover">
-                <span :if={@numbers[entry.uuid]}>{@numbers[entry.uuid]}.</span> {entry.title}
-              </.link>
-              <ul :if={@headings[entry.uuid] not in [nil, []]} class="ms-5 text-sm">
-                <li
-                  :for={{level, text} <- @headings[entry.uuid]}
-                  class={Enum.at(~w(ms-0 ms-2 ms-4 ms-6 ms-8 ms-10), level - 1)}
-                >
-                  {text}
-                </li>
-              </ul>
-            </li>
-          </ul>
-        <% else %>
-          <%= if @selected.kind == "title_page" do %>
+        <%= cond do %>
+          <% @selected.kind == "contents" -> %>
+            <.form
+              :let={f}
+              :if={@can_write}
+              for={to_form(%{"depth" => @selected.heading_depth}, as: :contents)}
+              id="contents-settings"
+              phx-change="set_depth"
+              phx-submit="set_depth"
+            >
+              <.select
+                field={f[:depth]}
+                label={gettext("Include headings")}
+                options={[
+                  {gettext("Outline entries only"), 0}
+                  | Enum.map(1..6, &{gettext("Through heading level %{level}", level: &1), &1})
+                ]}
+              />
+            </.form>
+            <p :if={@entries == []}>{gettext("No entries are included in the contents yet.")}</p>
+            <ul class="space-y-1">
+              <li :for={entry <- @entries}>
+                <.link navigate={item_path(@book, entry)} class="link link-hover">
+                  <span :if={@numbers[entry.uuid]}>{@numbers[entry.uuid]}.</span> {entry.title}
+                </.link>
+                <ul :if={@headings[entry.uuid] not in [nil, []]} class="ms-5 text-sm">
+                  <li
+                    :for={{level, text} <- @headings[entry.uuid]}
+                    class={Enum.at(~w(ms-0 ms-2 ms-4 ms-6 ms-8 ms-10), level - 1)}
+                  >
+                    {text}
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          <% @selected.kind == "title_page" -> %>
             <p>{Book.title_in(@book, @viewing)}</p>
             <p>{Book.text_in(@book, :subtitle, @viewing)}</p>
             <p>{authors(@book, @viewing)}</p>
-          <% else %>
+          <% true -> %>
             <p>{@book.copyright_year} {Book.text_in(@book, :copyright_holder, @viewing)}</p>
             <p>{Book.text_in(@book, :rights, @viewing)}</p>
             <p>{Book.text_in(@book, :credits, @viewing)}</p>
-          <% end %>
         <% end %>
       </section>
 
@@ -397,83 +433,100 @@ defmodule PhoenixKitBooks.Web.BookLive do
         description={gettext("Add the first outline item below.")}
       />
 
-      <ol :if={@chapters != []} id="chapters" class="flex flex-col gap-2">
-        <li
-          :for={{chapter, index} <- Enum.with_index(@chapters)}
-          id={"chapter-#{chapter.uuid}"}
-          class="flex flex-wrap items-center gap-3 rounded-lg border border-base-300 bg-base-100 px-4 py-3"
+      <div :if={@chapters != []} id="chapters" role="list">
+        <.draggable_list
+          id={"outline-#{@reorderable}-#{@outline_generation}"}
+          items={@chapters}
+          item_id={& &1.uuid}
+          layout={:list}
+          draggable={@reorderable}
+          sortable_handle=".pk-drag-handle"
+          on_reorder="reorder_chapters"
         >
-          <span class="w-6 text-right text-sm text-base-content/50">{@numbers[chapter.uuid]}</span>
-
-          <div class="flex-1 min-w-0">
-            <.link
-              navigate={item_path(@book, chapter)}
-              class="font-medium truncate link-hover block"
+          <:item :let={chapter}>
+            <div
+              id={"chapter-#{chapter.uuid}"}
+              role="listitem"
+              class="flex flex-wrap items-center gap-3 rounded-lg border border-base-300 bg-base-100 px-4 py-3"
             >
-              {chapter.title}
-            </.link>
-            <div class="text-xs text-base-content/60">
-              {Chapter.label(chapter.kind)}
-              <.chapter_counts :if={!Chapter.generated?(chapter)} chapter={chapter} />
-              <span :if={chapter.revision > 0}>
-                · {ngettext("%{count} revision", "%{count} revisions", chapter.revision)}
+              <span
+                :if={@reorderable}
+                class="pk-drag-handle flex size-9 items-center justify-center rounded cursor-grab touch-none text-base-content/50 hover:bg-base-200 hover:text-base-content active:cursor-grabbing"
+                title={gettext("Drag to reorder")}
+              >
+                <.icon name="hero-bars-3" class="size-5" />
               </span>
-            </div>
-          </div>
+              <span class="w-6 text-right text-sm text-base-content/50">{@numbers[chapter.uuid]}</span>
 
-          <div :if={@can_write} class="flex items-center gap-1">
-            <button
-              type="button"
-              phx-click="move_chapter"
-              phx-value-uuid={chapter.uuid}
-              phx-value-to="up"
-              disabled={index == 0}
-              class="btn btn-ghost btn-xs"
-              aria-label={gettext("Move up")}
-              title={gettext("Move up")}
-            >
-              <.icon name="hero-arrow-up" class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              phx-click="move_chapter"
-              phx-value-uuid={chapter.uuid}
-              phx-value-to="down"
-              disabled={index == length(@chapters) - 1}
-              class="btn btn-ghost btn-xs"
-              aria-label={gettext("Move down")}
-              title={gettext("Move down")}
-            >
-              <.icon name="hero-arrow-down" class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              phx-click="rename_chapter"
-              phx-value-uuid={chapter.uuid}
-              class="btn btn-ghost btn-xs"
-              aria-label={gettext("Edit outline item")}
-              title={gettext("Edit outline item")}
-            >
-              <.icon name="hero-pencil" class="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              phx-click="trash_chapter"
-              phx-value-uuid={chapter.uuid}
-              data-confirm={
-                gettext("Move “%{title}” to the trash? You can restore it later.",
-                  title: chapter.title
-                )
-              }
-              class="btn btn-ghost btn-xs text-error"
-              aria-label={gettext("Move to trash")}
-              title={gettext("Move to trash")}
-            >
-              <.icon name="hero-trash" class="w-4 h-4" />
-            </button>
-          </div>
-        </li>
-      </ol>
+              <div class="flex-1 min-w-0">
+                <.link
+                  navigate={item_path(@book, chapter)}
+                  class="font-medium truncate link-hover block"
+                >
+                  {chapter.title}
+                </.link>
+                <div class="text-xs text-base-content/60">
+                  {Chapter.label(chapter.kind)}
+                  <.chapter_counts :if={!Chapter.generated?(chapter)} chapter={chapter} />
+                  <span :if={chapter.revision > 0}>
+                    · {ngettext("%{count} revision", "%{count} revisions", chapter.revision)}
+                  </span>
+                </div>
+              </div>
+
+              <.table_row_menu
+                :if={@can_write}
+                id={"outline-actions-#{chapter.uuid}"}
+                label={gettext("Actions for %{title}", title: chapter.title)}
+                trigger_size="sm"
+              >
+                <.table_row_menu_link
+                  :if={chapter.kind == "gallery"}
+                  navigate={Paths.gallery(@book.uuid, chapter.uuid)}
+                  icon="hero-pencil"
+                  label={gettext("Edit gallery")}
+                />
+                <.table_row_menu_button
+                  :if={chapter.kind != "gallery"}
+                  icon="hero-pencil"
+                  label={gettext("Edit outline item")}
+                  phx-click="rename_chapter"
+                  phx-value-uuid={chapter.uuid}
+                />
+                <.table_row_menu_button
+                  icon="hero-arrow-up"
+                  label={gettext("Move up")}
+                  phx-click="move_chapter"
+                  phx-value-uuid={chapter.uuid}
+                  phx-value-to="up"
+                  disabled={chapter.uuid == hd(@chapters).uuid}
+                />
+                <.table_row_menu_button
+                  icon="hero-arrow-down"
+                  label={gettext("Move down")}
+                  phx-click="move_chapter"
+                  phx-value-uuid={chapter.uuid}
+                  phx-value-to="down"
+                  disabled={chapter.uuid == @last_chapter.uuid}
+                />
+                <.table_row_menu_divider />
+                <.table_row_menu_button
+                  icon="hero-trash"
+                  variant="error"
+                  label={gettext("Move to trash")}
+                  phx-click="trash_chapter"
+                  phx-value-uuid={chapter.uuid}
+                  data-confirm={
+                    gettext("Move “%{title}” to the trash? You can restore it later.",
+                      title: chapter.title
+                    )
+                  }
+                />
+              </.table_row_menu>
+            </div>
+          </:item>
+        </.draggable_list>
+      </div>
 
       <button
         :if={@can_write}
@@ -535,6 +588,8 @@ defmodule PhoenixKitBooks.Web.BookLive do
     </div>
     """
   end
+
+  defp item_path(book, %{kind: "gallery"} = item), do: Paths.gallery(book.uuid, item.uuid)
 
   defp item_path(book, %{kind: kind} = item) when kind in ["title_page", "copyright_page"] do
     if Books.can?(book.role, :manage),

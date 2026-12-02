@@ -4,19 +4,19 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and four pages: the books list, a book's outline, the book's properties (also the form a new book is made with) and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and five pages: the books list, a book's outline, the book's properties (also the form a new book is made with), a dedicated gallery editor and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.7 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
-- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and three hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/properties` and `/admin/books/:uuid/chapters/:chapter`.
+- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and four hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/properties`, `/admin/books/:uuid/chapters/:chapter` and `/admin/books/:uuid/galleries/:gallery`.
 - **Module key** `"books"`; settings prefix `books_` (one key today: `books_enabled`).
 
 ## What this module does NOT do
 
 - **No history page yet.** The only diff shown is the editor's review of a draft against the committed chapter; `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
 - **No editing lock and no live co-editing.** Two people may open one chapter; each author autosaves a private draft, and a stale revision review must be repeated. `Leaf.Collab` is not wired.
-- **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
-- **No media.** Nothing uploads or places an image; Leaf's image and video buttons insert by URL only.
+- **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. Gallery items preview an ordered set of images in one of four page layouts. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
+- **Gallery images** share a hidden PhoenixKit Storage library per book, created on first upload. Each gallery holds its own ordered file references, captions, credits, alt text and layout. Removing an image from a gallery keeps it in the book library. Leaf's image and video buttons insert by URL only.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **No invitations.** The only membership row ever written is the creator's `owner` row.
 - **The `books.manage` sub-permission is checked in one place**, `Books.manager?/1`. It makes its holder owner of every book.
@@ -105,10 +105,11 @@ lib/phoenix_kit_books/
 ├── books.ex                          # Context: books, membership, access checks
 ├── chapters.ex                       # Context: outline items, saving, revisions, history
 ├── drafts.ex                         # Context: one private working copy per author and chapter
+├── galleries.ex                      # Book-scoped image library, placements and page layouts
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
-├── migrations.ex                     # Versioned migration coordinator (V6)
+├── migrations.ex                     # Versioned migration coordinator (V7)
 ├── schemas/                          # Book, Member, Chapter, Draft, ChapterRevision
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
@@ -118,6 +119,7 @@ lib/phoenix_kit_books/
     ├── books_live.ex                 # Landing page: the books list and its trash
     ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
     ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
+    ├── gallery_live.ex               # Dedicated gallery editor with draggable images and paginated preview
     ├── csp.ex                        # Feature-detecting door to core's CSP nonces
     └── writing_appearance.ex         # One person's editor font, size, line spacing and column width
 priv/gettext/                         # default.pot + en, et, ru catalogues
@@ -148,7 +150,7 @@ dev_docs/                             # Design document and guides
 |---|---|---|
 | `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, including translation target codes), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
-| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `kind` (`chapter`, `preface`, `appendix`, `glossary`, `section`; generated: `contents`, `title_page`, `copyright_page`), `include_in_contents` (`nil` = the kind's default), `heading_depth` (contents page only), `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
+| `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `kind` (`chapter`, `preface`, `appendix`, `glossary`, `section`; generated: `contents`, `title_page`, `copyright_page`), `include_in_contents` (`nil` = the kind's default), `heading_depth` (contents page only), gallery layout and placements, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
 | `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
@@ -167,6 +169,7 @@ The module owns its DDL: `PhoenixKitBooks.Migrations` is a versioned coordinator
 - **Timestamps are `:utc_datetime_usec`** in both the migration and the schema.
 - **`created_by_uuid`, `updated_by_uuid` and `author_uuid` carry no foreign key**, so deleting a user never deletes a book or its history. `members.user_uuid` does, with `ON DELETE CASCADE`.
 - **V1** creates books, members, chapters and chapter revisions. **V2** adds `data` to books. **V3** adds the properties: thirteen text columns, two years and `contributors`. **V4** creates the drafts table. **V5** adds `character_count` to chapters and backfills it. **V6** adds `kind`, `include_in_contents` and `heading_depth` to chapters, with a partial unique index (`books_unique_generated_page`) allowing one live generated page of each kind per book.
+- **V7** adds the per-item JSONB gallery settings and placements.
 - **`drafts.user_uuid` and `drafts.chapter_uuid` carry foreign keys** with `ON DELETE CASCADE`: a draft is nobody's history. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
 
 ## Testing

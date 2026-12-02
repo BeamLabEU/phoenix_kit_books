@@ -27,6 +27,7 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
 
   schema "phoenix_kit_books_chapters" do
     field(:title, :string)
+    field(:gallery, :map, default: %{})
     field(:kind, :string, default: "chapter")
     field(:include_in_contents, :boolean)
     field(:heading_depth, :integer, default: 0)
@@ -45,14 +46,14 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   end
 
   @written ~w(chapter preface appendix glossary section)
-  @generated ~w(contents title_page copyright_page)
+  @generated ~w(contents title_page copyright_page gallery)
 
   @doc "Every outline item kind: the written ones, then the generated ones."
   @spec kinds() :: [String.t()]
   def kinds, do: @written ++ @generated
 
   @doc "Whether the item is a page built from the outline or the book's properties."
-  @spec generated?(%{kind: String.t()}) :: boolean()
+  @spec generated?(t() | %{optional(atom()) => term(), kind: String.t()}) :: boolean()
   def generated?(item), do: item.kind in @generated
 
   @doc "`:ok` for an item that holds text of its own; a generated page holds none."
@@ -77,6 +78,7 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   def label("appendix"), do: gettext("Appendix")
   def label("glossary"), do: gettext("Glossary")
   def label("section"), do: gettext("Section")
+  def label("gallery"), do: gettext("Gallery")
   def label("contents"), do: gettext("Table of contents")
   def label("title_page"), do: gettext("Title page")
   def label("copyright_page"), do: gettext("Copyright page")

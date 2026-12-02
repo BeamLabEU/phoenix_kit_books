@@ -48,6 +48,10 @@ defmodule PhoenixKitBooks.Paths do
   def property_section(book_uuid, section) when section in ["title", "copyright"],
     do: properties(book_uuid) <> "?section=" <> section
 
+  @doc "A book's media: the files of its own private library."
+  @spec media(String.t()) :: String.t()
+  def media(uuid), do: Routes.path("#{@base}/#{uuid}/media")
+
   @doc "One gallery, its layout and its ordered images."
   def gallery(book_uuid, uuid), do: Routes.path("#{@base}/#{book_uuid}/galleries/#{uuid}")
 

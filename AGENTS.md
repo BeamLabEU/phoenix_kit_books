@@ -4,11 +4,11 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and five pages: the books list, a book's outline, the book's properties (also the form a new book is made with), a dedicated gallery editor and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and six pages: the books list, a book's outline, the book's media, the book's properties (also the form a new book is made with), a dedicated gallery editor and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.7 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
-- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and four hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/properties`, `/admin/books/:uuid/chapters/:chapter` and `/admin/books/:uuid/galleries/:gallery`.
+- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and five hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/media`, `/admin/books/:uuid/properties`, `/admin/books/:uuid/chapters/:chapter` and `/admin/books/:uuid/galleries/:gallery`.
 - **Module key** `"books"`; settings prefix `books_` (one key today: `books_enabled`).
 
 ## What this module does NOT do
@@ -16,7 +16,7 @@ A PhoenixKit plugin module for writing and publishing books: each book is a set 
 - **No history page yet.** The only diff shown is the editor's review of a draft against the committed chapter; `Chapters.list_revisions/2`, `restore_revision/5` and `diff/3` are called by tests only. No PDF, no git (git is a later export, not the store).
 - **No editing lock and no live co-editing.** Two people may open one chapter; each author autosaves a private draft, and a stale revision review must be repeated. `Leaf.Collab` is not wired.
 - **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. Gallery items preview an ordered set of images in one of four page layouts. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
-- **Gallery images** share a hidden PhoenixKit Storage library per book, created on first upload. Each gallery holds its own ordered file references, captions, credits, alt text and layout. Removing an image from a gallery keeps it in the book library. Leaf's image and video buttons insert by URL only.
+- **A book's media** is one hidden PhoenixKit Storage library per book (slug `books-<uuid>`), made the first time a member who may write opens the Media tab or a gallery's picker. Both are core's `MediaBrowser` with `library_uuid`: the Media tab the whole browser (`readonly` for a viewer), the gallery's Add images a `picker` locked to images. Core checks nobody's book role for a hidden library, so the page decides who gets a browser and whether it is `readonly`. Each gallery holds its own ordered file references, captions, credits, alt text and layout. Removing an image from a gallery keeps it in the library; trashing a file in the Media tab leaves a gallery that uses it showing "Image unavailable" (no removal guard yet). Leaf's image and video buttons insert by URL only.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **No invitations.** The only membership row ever written is the creator's `owner` row.
 - **The `books.manage` sub-permission is checked in one place**, `Books.manager?/1`. It makes its holder owner of every book.
@@ -88,6 +88,7 @@ Repo-local aliases:
 - **A LiveView that hosts Leaf must match every message Leaf sends.** Leaf sends `{:leaf_mode_changed, …}` and others to the page; an unmatched `handle_info` takes the page down with the author's unsaved text. `ChapterLive` ends with a catch-all for `{atom, %{editor_id: _}}`.
 - **A two-language test turns the Languages module on in its `setup`** (`Languages.enable_system()` then `add_language("et")`); the sandbox rolls it back. The tab switch is debounced, so a test sends `{:__multilang_apply_lang__, lang}` to the view after the click (`book_properties_live_test.exs`).
 - **A field that is not rendered is not submitted, and the changeset is rebuilt from the book on every event.** A section of the properties form that is hidden with `:if` would lose what was typed in it; sections are hidden with a class instead.
+- **A page that renders core's `MediaBrowser`** uses `MediaBrowser.Embed` (uploads live on the page's socket), matches the picker's three messages before Embed's fallback, calls `MediaBrowser.unregister_browser/1` when it stops rendering one, and in tests needs a real user row in the scope (`fake_scope(user: user_fixture())`): the browser reads the person's preferences.
 - **Two forms of the same schema on one page produce duplicate input ids**, which LiveView rejects. Give the second its own prefix: `to_form(changeset, id: "rename-chapter")`.
 - **Integration tests hang and fail as pool timeouts** when the Postgres role does not exist. `config/test.exs` defaults `PGUSER` to `postgres`; export `PGUSER=<role>` where the superuser has another name.
 
@@ -105,7 +106,7 @@ lib/phoenix_kit_books/
 ├── books.ex                          # Context: books, membership, access checks
 ├── chapters.ex                       # Context: outline items, saving, revisions, history
 ├── drafts.ex                         # Context: one private working copy per author and chapter
-├── galleries.ex                      # Book-scoped image library, placements and page layouts
+├── galleries.ex                      # The book's private Storage library, gallery placements and page layouts
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
@@ -118,8 +119,10 @@ lib/phoenix_kit_books/
     ├── book_properties_live.ex       # A book's properties; also the New book form
     ├── books_live.ex                 # Landing page: the books list and its trash
     ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
+    ├── book_media_live.ex            # One book's media: core's media browser over its private library
+    ├── book_tabs.ex                  # The tabs a book's pages share (outline, media)
     ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
-    ├── gallery_live.ex               # Dedicated gallery editor with draggable images and paginated preview
+    ├── gallery_live.ex               # Dedicated gallery editor: core's image picker, draggable images, paginated preview
     ├── csp.ex                        # Feature-detecting door to core's CSP nonces
     └── writing_appearance.ex         # One person's editor font, size, line spacing and column width
 priv/gettext/                         # default.pot + en, et, ru catalogues
@@ -134,9 +137,11 @@ dev_docs/                             # Design document and guides
 - **`PhoenixKitBooks.Errors`** — `message/1`, `for_log/1`.
 - **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `character_count/1`, `similarity/2`. Block text is sliced from the source by line, never re-rendered.
 - **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
-- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `outline_item/2`, `properties/2`, `property_section/2`, `new_book/0`, `chapter/2`.
+- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `outline_item/2`, `properties/2`, `property_section/2`, `new_book/0`, `media/1`, `gallery/2`, `chapter/2`.
 - **`PhoenixKitBooks.Events`** — `subscribe/1`, `chapter_saved/3`, `book_changed/1`, `own?/1`.
 - **`Web.BooksLive`** — the caller's books (every book for a manager who asks) and the trash view.
+- **`PhoenixKitBooks.Galleries`** — `library/3` (the book's library; `create: true` makes it for a writer), `library_images/3`, `settings/1`, `pages/1`, `update/4` (every gallery change, checked against the book's library and the gallery the page holds).
+- **`Web.BookMediaLive`** — the Media tab: the browser with URL sync (`?folder=` …), read-only for a viewer, an empty state while the book has no library.
 - **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field; `?section=` opens one of them. The contributors being edited are an assign of their own, merged with what the form sends. Translation languages are picked with core's `SearchPicker` and stored in `settings["translation_languages"]`. Owner only.
 - **`Web.BookLive`** — a book's outline; items are added and edited in a modal, `?item=` previews a generated page (contents, title page, copyright page), and only items of kind `chapter` are numbered and counted. Every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
 - **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text. After each stored draft the page sends Leaf `:mark_saved` with the Markdown it stored (never without `content:`), so text typed during the write still counts as unsaved in the browser. A generated page opened here is sent to its preview on the book page.

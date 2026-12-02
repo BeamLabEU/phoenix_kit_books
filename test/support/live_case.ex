@@ -87,13 +87,19 @@ defmodule PhoenixKitBooks.LiveCase do
       assert html =~ "No books yet"
   """
   def fake_scope(opts \\ []) do
-    user_uuid = Keyword.get(opts, :user_uuid, Ecto.UUID.generate())
+    user_uuid =
+      Keyword.get_lazy(opts, :user_uuid, fn ->
+        if user = opts[:user], do: user.uuid, else: Ecto.UUID.generate()
+      end)
+
     email = Keyword.get(opts, :email, "test-#{System.unique_integer([:positive])}@example.com")
     roles = Keyword.get(opts, :roles, [:owner])
     permissions = Keyword.get(opts, :permissions, ["books"])
     authenticated? = Keyword.get(opts, :authenticated?, true)
 
-    user = %{uuid: user_uuid, email: email}
+    # Core's media browser reads the person's preferences from a real user
+    # row: a page that renders it passes `user: user_fixture()`.
+    user = Keyword.get(opts, :user) || %{uuid: user_uuid, email: email}
 
     %PhoenixKit.Users.Auth.Scope{
       user: user,

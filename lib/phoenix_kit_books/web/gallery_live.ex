@@ -1,13 +1,17 @@
 defmodule PhoenixKitBooks.Web.GalleryLive do
   @moduledoc "The paginated gallery preview and its image and layout controls."
   use PhoenixKitWeb, :live_view
+  use PhoenixKitWeb.Components.MediaBrowser.Embed
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  alias PhoenixKit.Modules.Storage
   alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Galleries, Paths}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm}
   alias PhoenixKitWeb.Components.Core.PhotoGallery
+  alias PhoenixKitWeb.Components.MediaBrowser
+
+  # The picker's component id: its messages to this page carry it.
+  @picker "gallery-picker"
 
   @impl true
   def mount(_params, _session, socket) do
@@ -16,24 +20,14 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
        chapter: nil,
        editing: nil,
        picking: false,
+       library: nil,
+       uploading: false,
        error: nil,
        generation: 0,
        page_section: gettext("Books"),
        page_section_path: Paths.index(),
        page_title: gettext("Gallery")
      )}
-  end
-
-  defp enable_upload(socket) do
-    if socket.assigns[:uploads] do
-      socket
-    else
-      allow_upload(socket, :images,
-        accept: ~w(.png .jpg .jpeg .webp),
-        max_entries: Storage.max_upload_files(),
-        max_file_size: Storage.max_upload_size_mb() * 1_000_000
-      )
-    end
   end
 
   @impl true
@@ -48,6 +42,27 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
       when event in [:books_book_changed, :books_chapter_saved] do
     if Events.own?(payload), do: {:noreply, socket}, else: {:noreply, refresh(socket)}
   end
+
+  # The picker reports to this page: what was chosen is added to the gallery
+  # through the same checked write as every other change.
+  def handle_info({MediaBrowser, @picker, {:picked, ids}}, socket) do
+    socket = close_picker(socket)
+    if ids == [], do: {:noreply, socket}, else: save(socket, {:add, ids})
+  end
+
+  def handle_info({MediaBrowser, @picker, :pick_cancelled}, socket),
+    do: {:noreply, close_picker(socket)}
+
+  def handle_info({MediaBrowser, @picker, {:picker_uploading, busy}}, socket),
+    do: {:noreply, assign(socket, uploading: busy == true)}
+
+  # A browser that is no longer rendered must not be sent uploads.
+  defp close_picker(%{assigns: %{picking: true}} = socket) do
+    MediaBrowser.unregister_browser(@picker)
+    assign(socket, picking: false, library: nil, uploading: false)
+  end
+
+  defp close_picker(socket), do: socket
 
   defp refresh(socket), do: refresh(socket, socket.assigns.book.uuid, socket.assigns.chapter.uuid)
 
@@ -79,13 +94,12 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
   defp load(socket) do
     gallery = Galleries.settings(socket.assigns.chapter)
 
-    ids =
-      if socket.assigns.can_write && socket.assigns.picking,
-        do: :all,
-        else: Enum.map(gallery["images"], & &1["file"])
-
     files =
-      Galleries.library_images(socket.assigns.phoenix_kit_current_scope, socket.assigns.book, ids)
+      Galleries.library_images(
+        socket.assigns.phoenix_kit_current_scope,
+        socket.assigns.book,
+        Enum.map(gallery["images"], & &1["file"])
+      )
 
     by_id = Map.new(files, &{&1.uuid, &1})
 
@@ -104,7 +118,6 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
       sortable: socket.assigns.can_write && length(gallery["images"]) > 1,
       photos: photos,
       photo_index: photos |> Enum.with_index() |> Map.new(fn {photo, i} -> {photo.id, i} end),
-      files: files,
       by_id: by_id,
       gallery: gallery,
       pages: Galleries.pages(gallery)
@@ -147,39 +160,19 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
   def handle_event("details", %{"image" => %{"id" => id} = attrs}, socket),
     do: save(socket, {:details, id, attrs})
 
-  def handle_event("add", params, socket), do: save(socket, {:add, Map.get(params, "files", [])})
-  def handle_event("close", _, socket), do: {:noreply, assign(socket, picking: false)}
+  # Closing the dialog while a file is on its way would drop the upload.
+  def handle_event("close", _, %{assigns: %{uploading: true}} = socket), do: {:noreply, socket}
+  def handle_event("close", _, socket), do: {:noreply, close_picker(socket)}
 
   def handle_event("pick", _, socket) do
-    with {:ok, book} <-
-           Books.fetch_book(socket.assigns.phoenix_kit_current_scope, socket.assigns.book.uuid),
-         :ok <- Books.authorize(socket.assigns.phoenix_kit_current_scope, book, :write) do
-      {:noreply,
-       socket |> assign(book: book, picking: true, error: nil) |> enable_upload() |> load()}
+    scope = socket.assigns.phoenix_kit_current_scope
+
+    with {:ok, book} <- Books.fetch_book(scope, socket.assigns.book.uuid),
+         :ok <- Books.authorize(scope, book, :write),
+         {:ok, library} <- Galleries.library(scope, book, create: true) do
+      {:noreply, assign(socket, book: book, picking: true, library: library, error: nil)}
     else
       {:error, reason} -> failed(socket, reason)
-    end
-  end
-
-  def handle_event("validate_upload", _, socket), do: {:noreply, socket}
-
-  def handle_event("cancel_upload", %{"ref" => ref}, socket),
-    do: {:noreply, cancel_upload(socket, :images, ref)}
-
-  def handle_event("upload", _, socket) do
-    %{phoenix_kit_current_scope: scope, book: book, chapter: chapter} = socket.assigns
-
-    results =
-      consume_uploaded_entries(socket, :images, fn %{path: path}, entry ->
-        {:ok, Galleries.upload(scope, book, chapter.uuid, path, entry.client_name)}
-      end)
-
-    ids = for {:ok, id} <- results, do: id
-    {:noreply, socket} = if ids == [], do: {:noreply, socket}, else: save(socket, {:add, ids})
-
-    case Enum.find(results, &match?({:error, _}, &1)) do
-      {:error, reason} -> failed(socket, reason)
-      nil -> {:noreply, socket}
     end
   end
 
@@ -191,8 +184,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
         Activity.log(socket, "gallery.updated", "chapter", updated.uuid, %{book_uuid: book.uuid})
         Events.book_changed(book.uuid)
 
-        {:noreply,
-         socket |> assign(chapter: updated, picking: false, editing: nil, error: nil) |> load()}
+        {:noreply, socket |> assign(chapter: updated, editing: nil, error: nil) |> load()}
 
       {:error, reason} ->
         failed(socket, reason)
@@ -217,6 +209,8 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
 
   @impl true
   def render(assigns) do
+    assigns = assign(assigns, :picker, @picker)
+
     ~H"""
     <div :if={@chapter} id={@id} class="flex flex-col px-4 py-6 gap-6">
       <.link navigate={Paths.book(@book.uuid)} class="link self-start">{gettext("Book outline")}</.link>
@@ -240,7 +234,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
         />
         <button class="btn btn-ghost btn-sm">{gettext("Save")}</button>
       </.form>
-      <p :if={@error && !@picking} role="alert" class="alert alert-error">{@error}</p>
+      <p :if={@error} role="alert" class="alert alert-error">{@error}</p>
       <div :if={@can_write} class="flex flex-wrap gap-3 items-end">
         <.form
           for={to_form(@gallery, as: :gallery)}
@@ -281,55 +275,26 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
         </.form>
         <button type="button" class="btn btn-primary btn-sm" phx-click="pick">{gettext("Add images")}</button>
       </div>
-      <.modal :if={@picking && @can_write} id={"#{@id}-picker"} show on_close="close">
-        <:title>{gettext("Book image library")}</:title>
-        <p :if={@error} role="alert" class="alert alert-error">{@error}</p>
-        <.form
-          for={%{}}
-          id={"#{@id}-upload"}
-          phx-change="validate_upload"
-          phx-submit="upload"
-          class="space-y-2"
-        >
-          <label class="block">{gettext("Upload JPEG, PNG or WebP images")}
-          <.live_file_input upload={@uploads.images} class="file-input w-full" /></label>
-          <div :for={entry <- @uploads.images.entries}>
-            {entry.client_name}
-            <button
-              type="button"
-              class="btn btn-ghost btn-xs"
-              phx-click="cancel_upload"
-              phx-value-ref={entry.ref}
-            >{gettext("Remove")}</button>
-            <p :for={_ <- upload_errors(@uploads.images, entry)} class="text-error">
-              {gettext("Choose a supported image within the upload size limit.")}
-            </p>
-          </div>
-          <p :for={_ <- upload_errors(@uploads.images)} class="text-error">
-            {gettext("Select fewer files in this upload.")}
-          </p>
-          <button
-            type="submit"
-            class="btn btn-primary btn-sm"
-            disabled={@uploads.images.entries == []}
-          >{gettext("Upload and add")}</button>
-        </.form>
-        <.form
-          :if={@files != []}
-          for={%{}}
-          id={"#{@id}-library"}
-          phx-submit="add"
-          class="mt-4 space-y-3"
-        >
-          <div class="grid grid-cols-3 gap-2">
-            <label :for={file <- @files} class="cursor-pointer rounded border border-base-300 p-2">
-              <img src={file.thumb} alt="" loading="lazy" class="h-20 w-full object-contain" />
-              <input type="checkbox" name="files[]" value={file.uuid} class="checkbox checkbox-sm" />
-              <span class="break-all text-xs">{file.name}</span>
-            </label>
-          </div>
-          <button class="btn btn-primary btn-sm">{gettext("Add selected images")}</button>
-        </.form>
+      <.modal
+        :if={@picking && @can_write && @library}
+        id={"#{@id}-picker"}
+        show
+        on_close="close"
+        max_width="7xl"
+        max_height="85vh"
+      >
+        <:title>{gettext("Add images from the book's media")}</:title>
+        <.live_component
+          module={MediaBrowser}
+          id={@picker}
+          picker
+          pick_mode={:multiple}
+          only_file_type="image"
+          library_uuid={@library.uuid}
+          phoenix_kit_current_user={assigns[:phoenix_kit_current_user]}
+          phoenix_kit_current_scope={assigns[:phoenix_kit_current_scope]}
+          parent_uploads={@uploads}
+        />
       </.modal>
       <p :if={@pages == []} class="text-base-content/70">
         {gettext("This gallery has no images yet.")}

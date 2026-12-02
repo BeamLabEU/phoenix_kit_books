@@ -12,6 +12,8 @@ defmodule PhoenixKitBooks.Web.BookLive do
   use PhoenixKitWeb, :live_view
   use Gettext, backend: PhoenixKitBooks.Gettext
 
+  import PhoenixKitBooks.Web.BookTabs
+
   alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.{Activity, BookForm}
@@ -370,7 +372,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
         </div>
       </div>
 
-      <h2 class="text-lg font-semibold">{gettext("Book outline")}</h2>
+      <.book_tabs book={@book} active={:outline} />
       <section
         :if={@selected}
         id="outline-preview"

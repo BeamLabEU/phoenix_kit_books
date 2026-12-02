@@ -2,10 +2,8 @@ defmodule PhoenixKitBooks.Galleries do
   @moduledoc "Ordered gallery placements and the private Storage library shared by one book."
   import Ecto.Query
 
-  alias PhoenixKit.Modules.Storage
   alias PhoenixKit.Modules.Storage.{File, FileInstance, Libraries, Library, URLSigner}
-  alias PhoenixKit.Users.Auth
-  alias PhoenixKitBooks.{Books, Chapters}
+  alias PhoenixKitBooks.Books
   alias PhoenixKitBooks.Schemas.Chapter
   alias PhoenixKitWeb.Components.Core.MediaThumbnail
 
@@ -35,21 +33,17 @@ defmodule PhoenixKitBooks.Galleries do
   end
 
   def library_images(scope, book, ids) do
-    with {:ok, current} <- Books.fetch_book(scope, book.uuid),
-         true <- ids != :all or Books.can?(current.role, :write) do
-      list_images(current, ids)
-    else
+    case Books.fetch_book(scope, book.uuid) do
+      {:ok, current} -> list_images(current, ids)
       _ -> []
     end
   end
 
   defp list_images(book, ids) do
-    query =
-      if ids == :all, do: file_query(book), else: where(file_query(book), [f], f.uuid in ^ids)
-
     files =
       repo().all(
-        from(f in query,
+        from(f in file_query(book),
+          where: f.uuid in ^ids,
           order_by: [desc: f.inserted_at, asc: f.uuid],
           select: %{uuid: f.uuid, name: f.original_file_name}
         )
@@ -87,42 +81,25 @@ defmodule PhoenixKitBooks.Galleries do
     end)
   end
 
-  def upload(scope, book, chapter_id, path, filename) do
-    with {:ok, book} <- Books.fetch_book(scope, book.uuid),
-         :ok <- Books.authorize(scope, book, :write),
-         {:ok, %Chapter{kind: "gallery"}} <- Chapters.fetch_chapter(book, chapter_id),
-         {:ok, {ext, mime}} <- image_type(path),
-         {:ok, library} <- ensure_library(book) do
-      result =
-        Storage.store_file_in_buckets(
-          path,
-          "image",
-          Books.user_uuid(scope),
-          Auth.calculate_file_hash(path),
-          ext,
-          Path.basename(filename),
-          library_uuid: library.uuid,
-          mime_type: mime
-        )
+  @doc """
+  The book's private Storage library, for a caller who may open the book.
 
-      case result do
-        {:ok, %{uuid: uuid, library_uuid: id}} when id == library.uuid -> {:ok, uuid}
-        {:ok, %{uuid: uuid, library_uuid: id}, :duplicate} when id == library.uuid -> {:ok, uuid}
-        {:error, :no_buckets_configured} -> {:error, :gallery_storage}
-        _ -> {:error, :gallery_upload}
-      end
-    else
-      {:ok, _chapter} -> {:error, :not_found}
-      error -> error
+  `{:ok, nil}` until the book has one. `create: true` makes it for a caller
+  who may write, so a browser or picker has a library to upload into.
+  """
+  def library(scope, book, opts \\ []) do
+    with {:ok, book} <- Books.fetch_book(scope, book.uuid) do
+      find_library(scope, book, opts[:create] == true)
     end
   end
 
-  defp image_type(path) do
-    case Elixir.File.open(path, [:read, :binary], &IO.binread(&1, 12)) do
-      {:ok, <<137, "PNG\r\n", 26, 10, _::binary>>} -> {:ok, {"png", "image/png"}}
-      {:ok, <<255, 216, 255, _::binary>>} -> {:ok, {"jpg", "image/jpeg"}}
-      {:ok, <<"RIFF", _::32, "WEBP">>} -> {:ok, {"webp", "image/webp"}}
-      _ -> {:error, :gallery_image}
+  defp find_library(scope, book, create?) do
+    case Libraries.get_hidden_library_by_slug(slug(book)) do
+      nil when create? ->
+        with :ok <- Books.authorize(scope, book, :write), do: ensure_library(book)
+
+      library ->
+        {:ok, library}
     end
   end
 

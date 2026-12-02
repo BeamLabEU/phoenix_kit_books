@@ -100,6 +100,7 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
         id="book-media"
         library_uuid={@library.uuid}
         readonly={!@can_write}
+        removal_guard={PhoenixKitBooks.Galleries.RemovalGuard}
         phoenix_kit_current_user={assigns[:phoenix_kit_current_user]}
         phoenix_kit_current_scope={assigns[:phoenix_kit_current_scope]}
         on_navigate={:navigate}

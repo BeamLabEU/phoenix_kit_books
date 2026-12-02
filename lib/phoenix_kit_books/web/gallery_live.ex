@@ -291,6 +291,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
           pick_mode={:multiple}
           only_file_type="image"
           library_uuid={@library.uuid}
+          removal_guard={PhoenixKitBooks.Galleries.RemovalGuard}
           phoenix_kit_current_user={assigns[:phoenix_kit_current_user]}
           phoenix_kit_current_scope={assigns[:phoenix_kit_current_scope]}
           parent_uploads={@uploads}

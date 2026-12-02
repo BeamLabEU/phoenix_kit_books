@@ -1,0 +1,86 @@
+defmodule PhoenixKitBooks.Galleries.RemovalGuard do
+  @moduledoc """
+  Tells core's media browser which galleries a file is in before it is
+  removed, so a picture a gallery shows is not trashed from under it.
+
+  The browsers of a book's library name this module in their `removal_guard`
+  attribute. With a place the browser refuses and lists the galleries, each a
+  link to its editor; the person takes the image out there and tries again.
+  A gallery in the trash does not hold a file back.
+
+  A gallery of a book the person may not open is answered without a label,
+  which the browser shows as "not available to you".
+  """
+  @behaviour PhoenixKit.Modules.Storage.RemovalGuard
+
+  import Ecto.Query
+
+  alias PhoenixKit.Modules.Storage.{File, Library}
+  alias PhoenixKitBooks.{Books, Paths}
+  alias PhoenixKitBooks.Schemas.{Book, Chapter}
+  alias PhoenixKitBooks.Web.BookForm
+
+  @slug_prefix "books-"
+
+  @impl true
+  def places(file_uuids, %{scope: scope}) do
+    by_book = files_by_book(file_uuids)
+
+    for chapter <- galleries(Map.keys(by_book)),
+        used = used_files(chapter),
+        file_uuid <- Map.fetch!(by_book, chapter.book_uuid),
+        String.downcase(file_uuid) in used do
+      place(scope, chapter, file_uuid)
+    end
+  end
+
+  # %{book_uuid => [file_uuid]} for the files that are in a book's library.
+  defp files_by_book(file_uuids) do
+    from(f in File,
+      join: l in Library,
+      on: f.library_uuid == l.uuid,
+      where: f.uuid in ^file_uuids and l.kind == "system" and like(l.slug, ^"#{@slug_prefix}%"),
+      select: {l.slug, f.uuid}
+    )
+    |> repo().all()
+    |> Enum.group_by(
+      fn {slug, _} -> String.replace_prefix(slug, @slug_prefix, "") end,
+      &elem(&1, 1)
+    )
+  end
+
+  defp galleries([]), do: []
+
+  defp galleries(book_uuids) do
+    repo().all(
+      from(c in Chapter,
+        where: c.book_uuid in ^book_uuids and c.kind == "gallery" and is_nil(c.trashed_at),
+        order_by: [asc: c.position],
+        select: struct(c, [:uuid, :book_uuid, :title, :gallery])
+      )
+    )
+  end
+
+  defp used_files(chapter) do
+    for %{"file" => file} when is_binary(file) <- Map.get(chapter.gallery || %{}, "images", []),
+        into: MapSet.new(),
+        do: String.downcase(file)
+  end
+
+  defp place(scope, chapter, file_uuid) do
+    case Books.fetch_book(scope, chapter.book_uuid) do
+      {:ok, book} ->
+        %{
+          file_uuid: file_uuid,
+          label: chapter.title,
+          detail: Book.title_in(book, BookForm.viewing_language()),
+          href: Paths.gallery(book.uuid, chapter.uuid)
+        }
+
+      _ ->
+        %{file_uuid: file_uuid, label: nil, detail: nil, href: nil}
+    end
+  end
+
+  defp repo, do: PhoenixKit.RepoHelper.repo()
+end

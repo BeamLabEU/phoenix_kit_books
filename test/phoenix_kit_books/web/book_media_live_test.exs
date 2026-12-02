@@ -2,7 +2,8 @@ defmodule PhoenixKitBooks.Web.BookMediaLiveTest do
   use PhoenixKitBooks.LiveCase
 
   alias PhoenixKit.Modules.Storage.{File, Libraries}
-  alias PhoenixKitBooks.{Books, Galleries, Paths}
+  alias PhoenixKitBooks.{Books, Chapters, Galleries, Paths}
+  alias PhoenixKitBooks.Galleries.RemovalGuard
   alias PhoenixKitBooks.Schemas.Member
   alias PhoenixKitBooks.Test.Repo
 
@@ -84,6 +85,53 @@ defmodule PhoenixKitBooks.Web.BookMediaLiveTest do
     {:ok, view, _} = live(viewer_conn(conn, book), Paths.media(book.uuid))
     assert has_element?(view, "#book-media [phx-value-file-uuid='#{file.uuid}']")
     refute has_element?(view, "input[type=file]")
+  end
+
+  describe "a file a gallery uses" do
+    setup %{scope: scope, book: book} do
+      used = file(book, scope, "Beach.png")
+      free = file(book, scope, "Harbour.png")
+      {:ok, gallery} = Chapters.create_chapter(scope, book, %{kind: "gallery", title: "Plates"})
+      {:ok, gallery} = Galleries.update(scope, book, gallery, {:add, [used.uuid]})
+      %{used: used, free: free, gallery: gallery}
+    end
+
+    test "is named with its gallery, and a free file with nothing", ctx do
+      %{scope: scope, book: book, used: used, free: free, gallery: gallery} = ctx
+      ask = %{scope: scope, action: :trash_file, folder_uuid: nil}
+
+      assert [place] = RemovalGuard.places([used.uuid, free.uuid], ask)
+      assert place.file_uuid == used.uuid
+      assert place.label == "Plates"
+      assert place.detail == "Photo book"
+      assert place.href == Paths.gallery(book.uuid, gallery.uuid)
+
+      # Someone who may not open the book learns that it is in use, not where.
+      stranger = %{ask | scope: fake_scope(user: user_fixture())}
+
+      assert [%{file_uuid: uuid, label: nil, detail: nil, href: nil}] =
+               RemovalGuard.places([used.uuid], stranger)
+
+      assert uuid == used.uuid
+
+      # Out of the gallery, or with the gallery in the trash, it is free.
+      {:ok, _} = Chapters.trash_chapter(scope, book, gallery)
+      assert RemovalGuard.places([used.uuid], ask) == []
+    end
+
+    test "is not moved to the trash from the Media tab", ctx do
+      %{conn: conn, used: used, gallery: gallery, book: book} = ctx
+      {:ok, view, _} = live(conn, Paths.media(book.uuid))
+
+      view
+      |> element("#book-media [phx-click=delete_file][phx-value-file-uuid='#{used.uuid}']")
+      |> render_click()
+
+      html = render(view)
+      assert html =~ "in use"
+      assert html =~ Paths.gallery(book.uuid, gallery.uuid)
+      assert Repo.get!(File, used.uuid).status == "active"
+    end
   end
 
   test "a book the caller may not open sends them to the list", %{conn: conn, book: book} do

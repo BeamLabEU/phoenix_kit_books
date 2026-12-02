@@ -153,24 +153,17 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
   end
 
   describe "the book's summary" do
-    test "shows the subtitle and the authors, and leads an owner to the properties", ctx do
+    test "shares one row with the tabs: language, size and the way to the properties", ctx do
       %{conn: conn, scope: scope, book: book} = ctx
+      {:ok, one} = Chapters.create_chapter(scope, book, %{title: "One"})
+      {:ok, _} = Chapters.save_chapter(scope, book, one, "Three short words")
+      {:ok, _} = Chapters.create_chapter(scope, book, %{title: "Foreword", kind: "preface"})
 
-      {:ok, _} =
-        Books.update_book(scope, book, %{
-          "subtitle" => "How printing began",
-          "contributors" => [
-            %{"role" => "author", "name" => "Anna Kask"},
-            %{"role" => "editor", "name" => "Not An Author"},
-            %{"role" => "author", "name" => "Jaan Tamm"}
-          ]
-        })
-
-      {:ok, view, html} = live(conn, Paths.book(book.uuid))
-
-      assert html =~ "How printing began"
-      assert html =~ "Anna Kask, Jaan Tamm"
-      refute html =~ "Not An Author"
+      {:ok, view, _} = live(conn, Paths.book(book.uuid))
+      assert has_element?(view, "#book-header #book-tabs a.tab-active")
+      assert has_element?(view, "#book-header #book-summary", "1 chapter")
+      assert has_element?(view, "#book-summary", "3 words")
+      assert has_element?(view, "#book-summary .badge", book.language)
       assert has_element?(view, ~s|a#book-properties[href="#{Paths.properties(book.uuid)}"]|)
     end
   end

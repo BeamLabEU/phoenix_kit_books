@@ -13,9 +13,9 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
   use PhoenixKitWeb.Components.MediaBrowser.Embed, url_sync: [id: "book-media"]
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  import PhoenixKitBooks.Web.BookTabs
+  import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Errors, Events, Galleries, Paths}
+  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Galleries, Paths}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.BookForm
   alias PhoenixKitWeb.Components.MediaBrowser
@@ -28,6 +28,7 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
        page_section: gettext("Books"),
        page_section_path: Paths.index(),
        book: nil,
+       chapters: [],
        library: nil,
        error: nil,
        subscribed: false
@@ -55,10 +56,12 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
 
       assign(socket,
         book: book,
+        chapters: Chapters.list_chapters(book),
         library: library,
         error: error,
         can_write: can_write,
         subscribed: connected?(socket),
+        page_title: gettext("Media"),
         page_crumbs: [
           %{label: Book.title_in(book, BookForm.viewing_language()), path: Paths.book(book.uuid)}
         ]
@@ -83,7 +86,7 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
   def render(assigns) do
     ~H"""
     <div :if={@book} class="flex flex-col px-4 py-6 gap-6">
-      <.book_tabs book={@book} active={:media} />
+      <.book_header book={@book} chapters={@chapters} active={:media} />
       <p :if={@error} role="alert" class="alert alert-error">{@error}</p>
       <.empty_state
         :if={!@library && !@error}

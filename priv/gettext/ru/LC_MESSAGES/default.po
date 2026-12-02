@@ -72,7 +72,7 @@ msgstr "В тексте есть символ, который глава не м
 msgid "You do not have permission to do that."
 msgstr "У вас нет прав для этого действия."
 
-#: lib/phoenix_kit_books/web/book_live.ex:362
+#: lib/phoenix_kit_books/web/book_header.ex:60
 #, elixir-autogen, elixir-format
 msgid "%{count} chapter"
 msgid_plural "%{count} chapters"
@@ -80,7 +80,7 @@ msgstr[0] "%{count} глава"
 msgstr[1] "%{count} главы"
 msgstr[2] "%{count} глав"
 
-#: lib/phoenix_kit_books/web/book_live.ex:474
+#: lib/phoenix_kit_books/web/book_live.ex:452
 #, elixir-autogen, elixir-format
 msgid "%{count} revision"
 msgid_plural "%{count} revisions"
@@ -88,8 +88,8 @@ msgstr[0] "%{count} редакция"
 msgstr[1] "%{count} редакции"
 msgstr[2] "%{count} редакций"
 
-#: lib/phoenix_kit_books/web/book_live.ex:363
-#: lib/phoenix_kit_books/web/book_live.ex:656
+#: lib/phoenix_kit_books/web/book_header.ex:61
+#: lib/phoenix_kit_books/web/book_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
 msgid_plural "%{count} words"
@@ -108,7 +108,7 @@ msgstr "Все книги"
 msgid "Book"
 msgstr "Книга"
 
-#: lib/phoenix_kit_books/web/book_live.ex:626
+#: lib/phoenix_kit_books/web/book_live.ex:604
 #: lib/phoenix_kit_books/web/book_properties_live.ex:623
 #: lib/phoenix_kit_books/web/chapter_live.ex:460
 #, elixir-autogen, elixir-format
@@ -136,28 +136,28 @@ msgstr "Редактор"
 msgid "Last changed"
 msgstr "Последнее изменение"
 
-#: lib/phoenix_kit_books/web/book_live.ex:508
+#: lib/phoenix_kit_books/web/book_live.ex:486
 #: lib/phoenix_kit_books/web/book_properties_live.ex:745
 #: lib/phoenix_kit_books/web/book_properties_live.ex:746
 #, elixir-autogen, elixir-format
 msgid "Move down"
 msgstr "Переместить вниз"
 
-#: lib/phoenix_kit_books/web/book_live.ex:518
+#: lib/phoenix_kit_books/web/book_live.ex:496
 #: lib/phoenix_kit_books/web/books_live.ex:185
 #: lib/phoenix_kit_books/web/books_live.ex:186
 #, elixir-autogen, elixir-format
 msgid "Move to trash"
 msgstr "Переместить в корзину"
 
-#: lib/phoenix_kit_books/web/book_live.ex:500
+#: lib/phoenix_kit_books/web/book_live.ex:478
 #: lib/phoenix_kit_books/web/book_properties_live.ex:733
 #: lib/phoenix_kit_books/web/book_properties_live.ex:734
 #, elixir-autogen, elixir-format
 msgid "Move up"
 msgstr "Переместить вверх"
 
-#: lib/phoenix_kit_books/web/book_live.ex:522
+#: lib/phoenix_kit_books/web/book_live.ex:500
 #: lib/phoenix_kit_books/web/books_live.ex:180
 #, elixir-autogen, elixir-format
 msgid "Move “%{title}” to the trash? You can restore it later."
@@ -179,13 +179,13 @@ msgstr "Новая книга"
 msgid "Owner"
 msgstr "Владелец"
 
-#: lib/phoenix_kit_books/web/book_live.ex:585
+#: lib/phoenix_kit_books/web/book_live.ex:563
 #: lib/phoenix_kit_books/web/books_live.ex:197
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr "Восстановить"
 
-#: lib/phoenix_kit_books/web/book_live.ex:558
+#: lib/phoenix_kit_books/web/book_live.ex:536
 #: lib/phoenix_kit_books/web/book_properties_live.ex:620
 #: lib/phoenix_kit_books/web/gallery_live.ex:235
 #: lib/phoenix_kit_books/web/gallery_live.ex:405
@@ -204,7 +204,7 @@ msgstr "Такой книги нет, или у вас нет права её о
 msgid "The trash is empty"
 msgstr "Корзина пуста"
 
-#: lib/phoenix_kit_books/web/book_live.ex:623
+#: lib/phoenix_kit_books/web/book_live.ex:601
 #: lib/phoenix_kit_books/web/book_properties_live.ex:421
 #: lib/phoenix_kit_books/web/books_live.ex:142
 #: lib/phoenix_kit_books/web/gallery_live.ex:225
@@ -455,7 +455,7 @@ msgstr "Фотограф"
 msgid "Place of publication"
 msgstr "Место издания"
 
-#: lib/phoenix_kit_books/web/book_live.ex:370
+#: lib/phoenix_kit_books/web/book_header.ex:68
 #: lib/phoenix_kit_books/web/book_properties_live.ex:296
 #: lib/phoenix_kit_books/web/books_live.ex:169
 #: lib/phoenix_kit_books/web/books_live.ex:170
@@ -613,7 +613,7 @@ msgstr "Ваш черновик изменился в другой вкладк�
 msgid "Saving draft…"
 msgstr "Сохранение черновика…"
 
-#: lib/phoenix_kit_books/web/book_live.ex:657
+#: lib/phoenix_kit_books/web/book_live.ex:635
 #, elixir-autogen, elixir-format
 msgid "%{count} character"
 msgid_plural "%{count} characters"
@@ -621,14 +621,14 @@ msgstr[0] "%{count} символ"
 msgstr[1] "%{count} символа"
 msgstr[2] "%{count} символов"
 
-#: lib/phoenix_kit_books/web/book_live.ex:540
-#: lib/phoenix_kit_books/web/book_live.ex:547
-#: lib/phoenix_kit_books/web/book_live.ex:548
+#: lib/phoenix_kit_books/web/book_live.ex:518
+#: lib/phoenix_kit_books/web/book_live.ex:525
+#: lib/phoenix_kit_books/web/book_live.ex:526
 #, elixir-autogen, elixir-format
 msgid "Add outline item"
 msgstr "Добавить элемент"
 
-#: lib/phoenix_kit_books/web/book_live.ex:435
+#: lib/phoenix_kit_books/web/book_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Add the first outline item below."
 msgstr "Добавьте первый элемент структуры ниже."
@@ -638,24 +638,24 @@ msgstr "Добавьте первый элемент структуры ниже
 msgid "Appendix"
 msgstr "Приложение"
 
-#: lib/phoenix_kit_books/web/book_tabs.ex:17
+#: lib/phoenix_kit_books/web/book_header.ex:43
 #: lib/phoenix_kit_books/web/gallery_live.ex:216
 #, elixir-autogen, elixir-format
 msgid "Book outline"
 msgstr "Структура книги"
 
-#: lib/phoenix_kit_books/web/book_live.ex:383
+#: lib/phoenix_kit_books/web/book_live.ex:361
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Закрыть"
 
-#: lib/phoenix_kit_books/web/book_live.ex:494
-#: lib/phoenix_kit_books/web/book_live.ex:557
+#: lib/phoenix_kit_books/web/book_live.ex:472
+#: lib/phoenix_kit_books/web/book_live.ex:535
 #, elixir-autogen, elixir-format
 msgid "Edit outline item"
 msgstr "Изменить элемент структуры"
 
-#: lib/phoenix_kit_books/web/book_live.ex:648
+#: lib/phoenix_kit_books/web/book_live.ex:626
 #: lib/phoenix_kit_books/web/gallery_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Exclude"
@@ -666,34 +666,34 @@ msgstr "Исключить"
 msgid "Glossary"
 msgstr "Глоссарий"
 
-#: lib/phoenix_kit_books/web/book_live.ex:647
+#: lib/phoenix_kit_books/web/book_live.ex:625
 #: lib/phoenix_kit_books/web/gallery_live.ex:231
 #, elixir-autogen, elixir-format
 msgid "Include"
 msgstr "Включить"
 
-#: lib/phoenix_kit_books/web/book_live.ex:397
+#: lib/phoenix_kit_books/web/book_live.ex:375
 #, elixir-autogen, elixir-format
 msgid "Include headings"
 msgstr "Включать заголовки"
 
-#: lib/phoenix_kit_books/web/book_live.ex:644
+#: lib/phoenix_kit_books/web/book_live.ex:622
 #: lib/phoenix_kit_books/web/gallery_live.ex:228
 #, elixir-autogen, elixir-format
 msgid "Include in table of contents"
 msgstr "Включать в оглавление"
 
-#: lib/phoenix_kit_books/web/book_live.ex:638
+#: lib/phoenix_kit_books/web/book_live.ex:616
 #, elixir-autogen, elixir-format
 msgid "Item type"
 msgstr "Тип элемента"
 
-#: lib/phoenix_kit_books/web/book_live.ex:404
+#: lib/phoenix_kit_books/web/book_live.ex:382
 #, elixir-autogen, elixir-format
 msgid "No entries are included in the contents yet."
 msgstr "В оглавлении пока нет записей."
 
-#: lib/phoenix_kit_books/web/book_live.ex:399
+#: lib/phoenix_kit_books/web/book_live.ex:377
 #, elixir-autogen, elixir-format
 msgid "Outline entries only"
 msgstr "Только элементы структуры"
@@ -713,7 +713,7 @@ msgstr "Раздел"
 msgid "Table of contents"
 msgstr "Оглавление"
 
-#: lib/phoenix_kit_books/web/book_live.ex:434
+#: lib/phoenix_kit_books/web/book_live.ex:412
 #, elixir-autogen, elixir-format
 msgid "The outline is empty"
 msgstr "Структура книги пуста"
@@ -728,17 +728,17 @@ msgstr "Такая автоматически создаваемая стран�
 msgid "This page is generated from the book outline or properties."
 msgstr "Эта страница формируется из структуры или свойств книги."
 
-#: lib/phoenix_kit_books/web/book_live.ex:400
+#: lib/phoenix_kit_books/web/book_live.ex:378
 #, elixir-autogen, elixir-format
 msgid "Through heading level %{level}"
 msgstr "До уровня %{level} включительно"
 
-#: lib/phoenix_kit_books/web/book_live.ex:565
+#: lib/phoenix_kit_books/web/book_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "Trashed outline items"
 msgstr "Элементы структуры в корзине"
 
-#: lib/phoenix_kit_books/web/book_live.ex:646
+#: lib/phoenix_kit_books/web/book_live.ex:624
 #: lib/phoenix_kit_books/web/gallery_live.ex:230
 #, elixir-autogen, elixir-format
 msgid "Use type default"
@@ -859,12 +859,12 @@ msgstr "Размер текста"
 msgid "Wide"
 msgstr "Широкая"
 
-#: lib/phoenix_kit_books/web/book_live.ex:482
+#: lib/phoenix_kit_books/web/book_live.ex:460
 #, elixir-autogen, elixir-format
 msgid "Actions for %{title}"
 msgstr "Действия для «%{title}»"
 
-#: lib/phoenix_kit_books/web/book_live.ex:457
+#: lib/phoenix_kit_books/web/book_live.ex:435
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder"
 msgstr "Перетащите, чтобы изменить порядок"
@@ -1002,7 +1002,7 @@ msgstr "Два рядом"
 msgid "Two stacked"
 msgstr "Два друг под другом"
 
-#: lib/phoenix_kit_books/web/book_live.ex:489
+#: lib/phoenix_kit_books/web/book_live.ex:467
 #, elixir-autogen, elixir-format
 msgid "Edit gallery"
 msgstr "Редактировать галерею"
@@ -1044,13 +1044,13 @@ msgstr "Медиатека книги"
 msgid "Choose an image from this book's media."
 msgstr "Выберите изображение из медиатеки этой книги."
 
-#: lib/phoenix_kit_books/web/book_media_live.ex:92
+#: lib/phoenix_kit_books/web/book_media_live.ex:94
 #, elixir-autogen, elixir-format
 msgid "Images and files added to the book will appear here."
 msgstr "Здесь появятся изображения и файлы, добавленные в книгу."
 
+#: lib/phoenix_kit_books/web/book_header.ex:44
 #: lib/phoenix_kit_books/web/book_media_live.ex:27
-#: lib/phoenix_kit_books/web/book_tabs.ex:18
 #, elixir-autogen, elixir-format
 msgid "Media"
 msgstr "Медиа"
@@ -1060,7 +1060,7 @@ msgstr "Медиа"
 msgid "The book's media library could not be set up."
 msgstr "Не удалось создать медиатеку книги."
 
-#: lib/phoenix_kit_books/web/book_media_live.ex:91
+#: lib/phoenix_kit_books/web/book_media_live.ex:93
 #, elixir-autogen, elixir-format
 msgid "This book has no media yet"
 msgstr "В этой книге пока нет медиафайлов"

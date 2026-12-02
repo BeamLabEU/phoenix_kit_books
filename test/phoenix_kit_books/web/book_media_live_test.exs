@@ -54,6 +54,8 @@ defmodule PhoenixKitBooks.Web.BookMediaLiveTest do
 
     {:ok, view, _} = live(conn, Paths.media(book.uuid))
     assert has_element?(view, "#book-tabs a.tab-active", "Media")
+    assert has_element?(view, "#book-header #book-summary", "0 chapters")
+    assert has_element?(view, ~s|a#book-properties[href="#{Paths.properties(book.uuid)}"]|)
     assert has_element?(view, "#book-media [phx-value-file-uuid='#{mine.uuid}']")
     refute render(view) =~ foreign.uuid
   end

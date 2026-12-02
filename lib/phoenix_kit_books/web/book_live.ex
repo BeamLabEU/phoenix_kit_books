@@ -12,7 +12,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
   use PhoenixKitWeb, :live_view
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  import PhoenixKitBooks.Web.BookTabs
+  import PhoenixKitBooks.Web.BookHeader
 
   alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
@@ -281,7 +281,14 @@ defmodule PhoenixKitBooks.Web.BookLive do
   end
 
   defp put_book(socket, book) do
-    assign(socket, book: book, page_title: Book.title_in(book, socket.assigns.viewing))
+    # The header reads the same on every tab of a book: the book, then the tab.
+    assign(socket,
+      book: book,
+      page_title: gettext("Book outline"),
+      page_crumbs: [
+        %{label: Book.title_in(book, socket.assigns.viewing), path: Paths.book(book.uuid)}
+      ]
+    )
   end
 
   defp load_chapters(socket) do
@@ -350,29 +357,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
     ~H"""
     <div :if={@book} class="flex flex-col px-4 py-6 gap-6">
-      <div id="book-summary" class="flex flex-col gap-1">
-        <p :if={subtitle = Book.text_in(@book, :subtitle, @viewing)} class="text-lg">
-          {subtitle}
-        </p>
-        <p :if={(authors = authors(@book, @viewing)) != ""} class="text-base-content/80">
-          {authors}
-        </p>
-        <div class="flex flex-wrap items-center gap-3 text-sm text-base-content/70">
-          <span class="badge badge-ghost badge-sm">{@book.language}</span>
-          <span>{ngettext("%{count} chapter", "%{count} chapters", map_size(@numbers))}</span>
-          <span>{ngettext("%{count} word", "%{count} words", total_words(@chapters))}</span>
-          <.link
-            :if={Books.can?(@book.role, :manage)}
-            id="book-properties"
-            navigate={Paths.properties(@book.uuid)}
-            class="btn btn-ghost btn-xs"
-          >
-            <.icon name="hero-adjustments-horizontal" class="w-4 h-4" /> {gettext("Properties")}
-          </.link>
-        </div>
-      </div>
-
-      <.book_tabs book={@book} active={:outline} />
+      <.book_header book={@book} chapters={@chapters} active={:outline} />
       <section
         :if={@selected}
         id="outline-preview"
@@ -665,6 +650,4 @@ defmodule PhoenixKitBooks.Web.BookLive do
     |> Enum.filter(&(&1.role == "author"))
     |> Enum.map_join(", ", & &1.name)
   end
-
-  defp total_words(chapters), do: Enum.reduce(chapters, 0, &(&1.word_count + &2))
 end

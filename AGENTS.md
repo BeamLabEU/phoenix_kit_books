@@ -120,7 +120,7 @@ lib/phoenix_kit_books/
     ├── books_live.ex                 # Landing page: the books list and its trash
     ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
     ├── book_media_live.ex            # One book's media: core's media browser over its private library
-    ├── book_tabs.ex                  # The tabs a book's pages share (outline, media)
+    ├── book_header.ex                # The row a book's pages share: tabs, language, size, Properties
     ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
     ├── gallery_live.ex               # Dedicated gallery editor: core's image picker, draggable images, paginated preview
     ├── csp.ex                        # Feature-detecting door to core's CSP nonces

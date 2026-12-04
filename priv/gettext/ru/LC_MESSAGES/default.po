@@ -11,7 +11,8 @@ msgstr ""
 "Language: ru\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
 
-#: lib/phoenix_kit_books.ex:229
+#: lib/phoenix_kit_books.ex:242
+#: lib/phoenix_kit_books/web/book_formats_live.ex:27
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
 #: lib/phoenix_kit_books/web/book_properties_live.ex:50
@@ -27,7 +28,7 @@ msgstr "Книги"
 msgid "Books you create will be listed here."
 msgstr "Созданные вами книги появятся здесь."
 
-#: lib/phoenix_kit_books.ex:235
+#: lib/phoenix_kit_books.ex:249
 #, elixir-autogen, elixir-format
 msgid "Manage books"
 msgstr "Управление книгами"
@@ -37,42 +38,42 @@ msgstr "Управление книгами"
 msgid "No books yet"
 msgstr "Книг пока нет"
 
-#: lib/phoenix_kit_books/errors.ex:65
+#: lib/phoenix_kit_books/errors.ex:69
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr "Что-то пошло не так. Попробуйте ещё раз."
 
-#: lib/phoenix_kit_books/errors.ex:36
+#: lib/phoenix_kit_books/errors.ex:40
 #, elixir-autogen, elixir-format
 msgid "That no longer exists."
 msgstr "Этого больше не существует."
 
-#: lib/phoenix_kit_books/errors.ex:55
+#: lib/phoenix_kit_books/errors.ex:59
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr "Список глав изменился, пока вы меняли порядок. Обновите страницу и попробуйте ещё раз."
 
-#: lib/phoenix_kit_books/errors.ex:52
+#: lib/phoenix_kit_books/errors.ex:56
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr "Эта глава слишком длинная для сохранения. Разделите её на две главы."
 
-#: lib/phoenix_kit_books/errors.ex:39
+#: lib/phoenix_kit_books/errors.ex:43
 #, elixir-autogen, elixir-format
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr "Кто-то другой сохранил эту главу после того, как вы её открыли. Обновите её, чтобы увидеть его версию."
 
-#: lib/phoenix_kit_books/errors.ex:48
+#: lib/phoenix_kit_books/errors.ex:52
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr "В тексте есть символ, который глава не может содержать. Удалите его и сохраните снова."
 
-#: lib/phoenix_kit_books/errors.ex:35
+#: lib/phoenix_kit_books/errors.ex:39
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to do that."
 msgstr "У вас нет прав для этого действия."
 
-#: lib/phoenix_kit_books/web/book_header.ex:60
+#: lib/phoenix_kit_books/web/book_header.ex:61
 #, elixir-autogen, elixir-format
 msgid "%{count} chapter"
 msgid_plural "%{count} chapters"
@@ -88,7 +89,7 @@ msgstr[0] "%{count} редакция"
 msgstr[1] "%{count} редакции"
 msgstr[2] "%{count} редакций"
 
-#: lib/phoenix_kit_books/web/book_header.ex:61
+#: lib/phoenix_kit_books/web/book_header.ex:62
 #: lib/phoenix_kit_books/web/book_live.ex:641
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
@@ -102,12 +103,13 @@ msgstr[2] "%{count} слов"
 msgid "All books"
 msgstr "Все книги"
 
-#: lib/phoenix_kit_books.ex:230
+#: lib/phoenix_kit_books.ex:243
 #: lib/phoenix_kit_books/web/book_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Book"
 msgstr "Книга"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:556
 #: lib/phoenix_kit_books/web/book_live.ex:611
 #: lib/phoenix_kit_books/web/book_properties_live.ex:623
 #: lib/phoenix_kit_books/web/chapter_live.ex:688
@@ -186,6 +188,7 @@ msgstr "Владелец"
 msgid "Restore"
 msgstr "Восстановить"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:554
 #: lib/phoenix_kit_books/web/book_live.ex:543
 #: lib/phoenix_kit_books/web/book_properties_live.ex:620
 #: lib/phoenix_kit_books/web/chapter_live.ex:800
@@ -240,7 +243,7 @@ msgstr "«%{title}» перемещена в корзину."
 msgid "“%{title}” was restored."
 msgstr "«%{title}» восстановлена."
 
-#: lib/phoenix_kit_books.ex:233
+#: lib/phoenix_kit_books.ex:247
 #: lib/phoenix_kit_books/schemas/chapter.ex:76
 #: lib/phoenix_kit_books/web/chapter_live.ex:26
 #, elixir-autogen, elixir-format
@@ -329,7 +332,7 @@ msgstr "Авторы и другие участники"
 msgid "BISAC or Thema codes, separated by commas. The same in every language."
 msgstr "Коды BISAC или Thema через запятую. Одинаковы для всех языков."
 
-#: lib/phoenix_kit_books.ex:231
+#: lib/phoenix_kit_books.ex:244
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Book properties"
@@ -457,7 +460,7 @@ msgstr "Фотограф"
 msgid "Place of publication"
 msgstr "Место издания"
 
-#: lib/phoenix_kit_books/web/book_header.ex:68
+#: lib/phoenix_kit_books/web/book_header.ex:69
 #: lib/phoenix_kit_books/web/book_properties_live.ex:296
 #: lib/phoenix_kit_books/web/books_live.ex:169
 #: lib/phoenix_kit_books/web/books_live.ex:170
@@ -470,6 +473,8 @@ msgstr "Свойства"
 msgid "Publisher"
 msgstr "Издательство"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:457
+#: lib/phoenix_kit_books/web/book_formats_live.ex:458
 #: lib/phoenix_kit_books/web/book_properties_live.ex:755
 #: lib/phoenix_kit_books/web/book_properties_live.ex:756
 #, elixir-autogen, elixir-format
@@ -605,7 +610,7 @@ msgstr "Посмотреть изменения"
 msgid "Save draft"
 msgstr "Сохранить черновик"
 
-#: lib/phoenix_kit_books/errors.ex:45
+#: lib/phoenix_kit_books/errors.ex:49
 #, elixir-autogen, elixir-format
 msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
 msgstr "Ваш черновик изменился в другой вкладке. Скопируйте несохранённые изменения перед перезагрузкой."
@@ -712,6 +717,7 @@ msgid "Section"
 msgstr "Раздел"
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:82
+#: lib/phoenix_kit_books/web/book_formats_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "Table of contents"
 msgstr "Оглавление"
@@ -726,7 +732,7 @@ msgstr "Структура книги пуста"
 msgid "This generated page already exists in the outline."
 msgstr "Такая автоматически создаваемая страница уже есть в структуре книги."
 
-#: lib/phoenix_kit_books/errors.ex:33
+#: lib/phoenix_kit_books/errors.ex:37
 #, elixir-autogen, elixir-format
 msgid "This page is generated from the book outline or properties."
 msgstr "Эта страница формируется из структуры или свойств книги."
@@ -822,6 +828,7 @@ msgstr "Шрифт"
 msgid "Line spacing"
 msgstr "Межстрочный интервал"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:252
 #: lib/phoenix_kit_books/web/writing_appearance.ex:118
 #, elixir-autogen, elixir-format
 msgid "Medium"
@@ -832,6 +839,7 @@ msgstr "Средняя"
 msgid "Monospace"
 msgstr "Моноширинный"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:251
 #: lib/phoenix_kit_books/web/writing_appearance.ex:117
 #, elixir-autogen, elixir-format
 msgid "Narrow"
@@ -857,6 +865,7 @@ msgstr "С засечками"
 msgid "Text size"
 msgstr "Размер текста"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:253
 #: lib/phoenix_kit_books/web/writing_appearance.ex:119
 #, elixir-autogen, elixir-format
 msgid "Wide"
@@ -883,6 +892,7 @@ msgstr "Добавить изображения"
 msgid "Alt text"
 msgstr "Альтернативный текст"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:277
 #: lib/phoenix_kit_books/web/gallery_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "Bottom"
@@ -930,7 +940,7 @@ msgstr "Вписать изображение целиком"
 msgid "Four in a grid"
 msgstr "Четыре в сетке"
 
-#: lib/phoenix_kit_books.ex:234
+#: lib/phoenix_kit_books.ex:248
 #: lib/phoenix_kit_books/schemas/chapter.ex:81
 #: lib/phoenix_kit_books/web/gallery_live.ex:29
 #, elixir-autogen, elixir-format
@@ -949,6 +959,7 @@ msgstr "Масштабирование"
 msgid "Image unavailable"
 msgstr "Изображение недоступно"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:274
 #: lib/phoenix_kit_books/web/gallery_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Left"
@@ -974,6 +985,7 @@ msgstr "Макет страницы"
 msgid "Remove from gallery"
 msgstr "Убрать из галереи"
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:275
 #: lib/phoenix_kit_books/web/gallery_live.ex:403
 #, elixir-autogen, elixir-format
 msgid "Right"
@@ -984,7 +996,7 @@ msgstr "По правому краю"
 msgid "Show captions"
 msgstr "Показывать подписи"
 
-#: lib/phoenix_kit_books/errors.ex:30
+#: lib/phoenix_kit_books/errors.ex:34
 #, elixir-autogen, elixir-format
 msgid "The gallery changed. Review the current order and try again."
 msgstr "Галерея изменилась. Проверьте текущий порядок и повторите попытку."
@@ -994,6 +1006,7 @@ msgstr "Галерея изменилась. Проверьте текущий �
 msgid "This gallery has no images yet."
 msgstr "В этой галерее пока нет изображений."
 
+#: lib/phoenix_kit_books/web/book_formats_live.ex:276
 #: lib/phoenix_kit_books/web/gallery_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Top"
@@ -1041,7 +1054,7 @@ msgstr "Просмотр изображения"
 msgid "Add images from the book's media"
 msgstr "Добавить изображения из медиатеки книги"
 
-#: lib/phoenix_kit_books.ex:232
+#: lib/phoenix_kit_books.ex:245
 #, elixir-autogen, elixir-format
 msgid "Book media"
 msgstr "Медиатека книги"
@@ -1138,3 +1151,312 @@ msgstr "Размещение"
 #, elixir-autogen, elixir-format
 msgid "The text changed while the figure was open. Select the place and try again."
 msgstr "Текст изменился, пока иллюстрация была открыта. Выберите место и повторите."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:422
+#, elixir-autogen, elixir-format
+msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
+msgstr "Добавьте PDF для каждого формата страницы, в котором выходит книга, а также EPUB или веб-издание."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:554
+#, elixir-autogen, elixir-format
+msgid "Add format"
+msgstr "Добавить формат"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:248
+#, elixir-autogen, elixir-format
+msgid "Aligned left"
+msgstr "По левому краю"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:245
+#, elixir-autogen, elixir-format
+msgid "At most %{size} px on the long side"
+msgstr "Не более %{size} px по длинной стороне"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:533
+#, elixir-autogen, elixir-format
+msgid "Bleed"
+msgstr "Вылеты"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:312
+#, elixir-autogen, elixir-format
+msgid "Bleed: %{edges} %{unit}"
+msgstr "Вылеты: %{edges} %{unit}"
+
+#: lib/phoenix_kit_books.ex:246
+#, elixir-autogen, elixir-format
+msgid "Book formats"
+msgstr "Форматы книги"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:240
+#, elixir-autogen, elixir-format
+msgid "Chapters and sections"
+msgstr "Главы и разделы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:239
+#, elixir-autogen, elixir-format
+msgid "Chapters only"
+msgstr "Только главы"
+
+#: lib/phoenix_kit_books/errors.ex:29
+#, elixir-autogen, elixir-format
+msgid "Check the format's settings."
+msgstr "Проверьте настройки формата."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:340
+#, elixir-autogen, elixir-format
+msgid "Check this value."
+msgstr "Проверьте это значение."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:263
+#, elixir-autogen, elixir-format
+msgid "Colours"
+msgstr "Цвета"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:225
+#, elixir-autogen, elixir-format
+msgid "Custom"
+msgstr "Свой размер"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:256
+#, elixir-autogen, elixir-format
+msgid "Dark"
+msgstr "Тёмная"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:397
+#, elixir-autogen, elixir-format
+msgid "Document units"
+msgstr "Единицы измерения"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:209
+#, elixir-autogen, elixir-format
+msgid "EPUB"
+msgstr "EPUB"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:449
+#, elixir-autogen, elixir-format
+msgid "Edit"
+msgstr "Изменить"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:264
+#, elixir-autogen, elixir-format
+msgid "Embed the book's fonts"
+msgstr "Встроить шрифты книги"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:302
+#: lib/phoenix_kit_books/web/book_formats_live.ex:525
+#, elixir-autogen, elixir-format
+msgid "Facing pages"
+msgstr "Развороты"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:26
+#: lib/phoenix_kit_books/web/book_header.ex:45
+#, elixir-autogen, elixir-format
+msgid "Formats"
+msgstr "Форматы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:222
+#, elixir-autogen, elixir-format
+msgid "Half Letter"
+msgstr "Half Letter"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:515
+#, elixir-autogen, elixir-format
+msgid "Height"
+msgstr "Высота"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:265
+#, elixir-autogen, elixir-format
+msgid "Hyphenate words"
+msgstr "Переносить слова"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:259
+#, elixir-autogen, elixir-format
+msgid "Image size"
+msgstr "Размер изображений"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:272
+#, elixir-autogen, elixir-format
+msgid "Inner"
+msgstr "Внутреннее"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:247
+#, elixir-autogen, elixir-format
+msgid "Justified"
+msgstr "По ширине"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:299
+#: lib/phoenix_kit_books/web/book_formats_live.ex:510
+#, elixir-autogen, elixir-format
+msgid "Landscape"
+msgstr "Альбомная"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:266
+#, elixir-autogen, elixir-format
+msgid "Let the reader change text size and colours"
+msgstr "Разрешить читателю менять размер текста и цвета"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:255
+#, elixir-autogen, elixir-format
+msgid "Light"
+msgstr "Светлая"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:526
+#, elixir-autogen, elixir-format
+msgid "Margins"
+msgstr "Поля"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:305
+#, elixir-autogen, elixir-format
+msgid "Margins: %{edges} %{unit}"
+msgstr "Поля: %{edges} %{unit}"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:236
+#, elixir-autogen, elixir-format
+msgid "Metric (millimetres)"
+msgstr "Метрическая (миллиметры)"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:490
+#, elixir-autogen, elixir-format
+msgid "Name (optional)"
+msgstr "Название (необязательно)"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:476
+#, elixir-autogen, elixir-format
+msgid "New format: %{kind}"
+msgstr "Новый формат: %{kind}"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:309
+#, elixir-autogen, elixir-format
+msgid "No margins"
+msgstr "Без полей"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:249
+#, elixir-autogen, elixir-format
+msgid "One page per chapter"
+msgstr "Каждая глава на отдельной странице"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:508
+#, elixir-autogen, elixir-format
+msgid "Orientation"
+msgstr "Ориентация"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:242
+#, elixir-autogen, elixir-format
+msgid "Original size"
+msgstr "Исходный размер"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:273
+#, elixir-autogen, elixir-format
+msgid "Outer"
+msgstr "Внешнее"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:208
+#, elixir-autogen, elixir-format
+msgid "PDF"
+msgstr "PDF"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:501
+#, elixir-autogen, elixir-format
+msgid "Page size"
+msgstr "Формат страницы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:261
+#, elixir-autogen, elixir-format
+msgid "Pages"
+msgstr "Страницы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:224
+#, elixir-autogen, elixir-format
+msgid "Pocket"
+msgstr "Карманный"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:300
+#: lib/phoenix_kit_books/web/book_formats_live.ex:510
+#, elixir-autogen, elixir-format
+msgid "Portrait"
+msgstr "Книжная"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:455
+#, elixir-autogen, elixir-format
+msgid "Remove this format from the book?"
+msgstr "Удалить этот формат из книги?"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:267
+#, elixir-autogen, elixir-format
+msgid "Show interactive media"
+msgstr "Показывать интерактивные материалы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:302
+#, elixir-autogen, elixir-format
+msgid "Single pages"
+msgstr "Отдельные страницы"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:260
+#, elixir-autogen, elixir-format
+msgid "Text alignment"
+msgstr "Выравнивание текста"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:262
+#, elixir-autogen, elixir-format
+msgid "Text column"
+msgstr "Колонка текста"
+
+#: lib/phoenix_kit_books/errors.ex:30
+#, elixir-autogen, elixir-format
+msgid "The book already has this format."
+msgstr "У книги уже есть этот формат."
+
+#: lib/phoenix_kit_books/errors.ex:31
+#, elixir-autogen, elixir-format
+msgid "The book has as many formats as it can take."
+msgstr "У книги уже максимальное число форматов."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:254
+#, elixir-autogen, elixir-format
+msgid "The reader's device decides"
+msgstr "По настройкам устройства читателя"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:250
+#, elixir-autogen, elixir-format
+msgid "The whole book on one page"
+msgstr "Вся книга на одной странице"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:420
+#, elixir-autogen, elixir-format
+msgid "This book has no formats yet"
+msgstr "У этой книги пока нет форматов"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:241
+#, elixir-autogen, elixir-format
+msgid "Three levels of headings"
+msgstr "Три уровня заголовков"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:237
+#, elixir-autogen, elixir-format
+msgid "US (inches)"
+msgstr "США (дюймы)"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:221
+#, elixir-autogen, elixir-format
+msgid "US Legal"
+msgstr "US Legal"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:220
+#, elixir-autogen, elixir-format
+msgid "US Letter"
+msgstr "US Letter"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:223
+#, elixir-autogen, elixir-format
+msgid "US Trade"
+msgstr "US Trade"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:210
+#, elixir-autogen, elixir-format
+msgid "Web edition"
+msgstr "Веб-издание"
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:515
+#, elixir-autogen, elixir-format
+msgid "Width"
+msgstr "Ширина"

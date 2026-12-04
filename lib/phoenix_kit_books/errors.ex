@@ -26,6 +26,10 @@ defmodule PhoenixKitBooks.Errors do
   def message(:figure_moved),
     do: gettext("The text changed while the figure was open. Select the place and try again.")
 
+  def message({:format_fields, _fields}), do: gettext("Check the format's settings.")
+  def message(:format_exists), do: gettext("The book already has this format.")
+  def message(:format_limit), do: gettext("The book has as many formats as it can take.")
+
   def message(:gallery_changed),
     do: gettext("The gallery changed. Review the current order and try again.")
 

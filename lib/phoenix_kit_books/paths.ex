@@ -52,6 +52,10 @@ defmodule PhoenixKitBooks.Paths do
   @spec media(String.t()) :: String.t()
   def media(uuid), do: Routes.path("#{@base}/#{uuid}/media")
 
+  @doc "A book's formats: the outputs it is made in and their settings."
+  @spec formats(String.t()) :: String.t()
+  def formats(uuid), do: Routes.path("#{@base}/#{uuid}/formats")
+
   @doc "One gallery, its layout and its ordered images."
   def gallery(book_uuid, uuid), do: Routes.path("#{@base}/#{book_uuid}/galleries/#{uuid}")
 

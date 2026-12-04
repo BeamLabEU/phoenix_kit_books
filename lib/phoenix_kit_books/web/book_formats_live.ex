@@ -1,0 +1,563 @@
+defmodule PhoenixKitBooks.Web.BookFormatsLive do
+  @moduledoc """
+  A book's formats (`/admin/books/:uuid/formats`): the unit system its
+  lengths are shown in, and the outputs it is made in, each with its own
+  settings. Every member sees them; the owner changes them.
+
+  The form in the dialog is kept as the text the browser sent, so a value
+  that was refused stays as it was typed, and a section that is switched off
+  (margins, a custom page size) is simply not in the form: `Formats` keeps
+  what the format had for a field it was not sent.
+  """
+
+  use PhoenixKitWeb, :live_view
+  use Gettext, backend: PhoenixKitBooks.Gettext
+
+  import PhoenixKitBooks.Web.BookHeader
+
+  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Paths, Units}
+  alias PhoenixKitBooks.Schemas.Book
+  alias PhoenixKitBooks.Web.{Activity, BookForm}
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     assign(socket,
+       page_title: gettext("Formats"),
+       page_section: gettext("Books"),
+       page_section_path: Paths.index(),
+       book: nil,
+       chapters: [],
+       formats: [],
+       units: "metric",
+       editing: nil,
+       subscribed: false
+     )}
+  end
+
+  @impl true
+  def handle_params(%{"uuid" => uuid}, _uri, socket), do: {:noreply, load(socket, uuid)}
+
+  @impl true
+  def handle_info({event, _payload}, socket)
+      when event in [:books_chapter_saved, :books_book_changed] do
+    {:noreply, load(socket, socket.assigns.book.uuid)}
+  end
+
+  defp load(socket, uuid) do
+    case Books.fetch_book(scope(socket), uuid) do
+      {:ok, book} ->
+        if connected?(socket) and not socket.assigns.subscribed, do: Events.subscribe(book.uuid)
+
+        assign(socket,
+          book: book,
+          chapters: Chapters.list_chapters(book),
+          formats: Formats.list(book),
+          units: Formats.units(book),
+          can_manage: Books.can?(book.role, :manage),
+          subscribed: connected?(socket),
+          page_crumbs: [
+            %{
+              label: Book.title_in(book, BookForm.viewing_language()),
+              path: Paths.book(book.uuid)
+            }
+          ]
+        )
+
+      {:error, _} ->
+        socket
+        |> put_flash(:error, Errors.message(:not_found))
+        |> push_navigate(to: Paths.index())
+    end
+  end
+
+  defp scope(socket), do: socket.assigns[:phoenix_kit_current_scope]
+
+  # ── Events ─────────────────────────────────────────────────────────
+
+  @impl true
+  def handle_event("units", %{"units" => system}, socket) do
+    case Formats.set_units(scope(socket), socket.assigns.book, system) do
+      {:ok, book} ->
+        Activity.log(socket, "book.units_changed", "book", book.uuid, %{units: system})
+        Events.book_changed(book.uuid)
+        {:noreply, socket |> assign(:editing, nil) |> load(book.uuid)}
+
+      {:error, reason} ->
+        {:noreply, failed(socket, reason)}
+    end
+  end
+
+  def handle_event("add", %{"kind" => kind}, %{assigns: %{can_manage: true}} = socket) do
+    if kind in Formats.kinds() do
+      values =
+        Formats.form(kind, Formats.defaults(kind, socket.assigns.units), socket.assigns.units)
+
+      {:noreply, assign(socket, :editing, editing(kind, nil, Map.put(values, "name", "")))}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("edit", %{"id" => id}, %{assigns: %{can_manage: true}} = socket) do
+    case Formats.fetch(socket.assigns.book, id) do
+      {:ok, format} ->
+        values = Formats.form(format.kind, Formats.settings(format), socket.assigns.units)
+
+        {:noreply,
+         assign(
+           socket,
+           :editing,
+           editing(format.kind, format.uuid, Map.put(values, "name", format.name))
+         )}
+
+      {:error, reason} ->
+        {:noreply, failed(socket, reason)}
+    end
+  end
+
+  def handle_event("change", %{"format" => params}, %{assigns: %{editing: %{}}} = socket)
+      when is_map(params) do
+    {:noreply, update(socket, :editing, &changed(&1, params, socket.assigns.units))}
+  end
+
+  def handle_event("save", %{"format" => params}, %{assigns: %{editing: %{} = editing}} = socket)
+      when is_map(params) do
+    %{book: book} = socket.assigns
+    editing = changed(editing, params, socket.assigns.units)
+
+    result =
+      if editing.uuid,
+        do: Formats.update(scope(socket), book, editing.uuid, params),
+        else: Formats.create(scope(socket), book, editing.kind, params)
+
+    case result do
+      {:ok, format} ->
+        action = if editing.uuid, do: "format.updated", else: "format.created"
+
+        Activity.log(socket, action, "format", format.uuid, %{
+          book_uuid: book.uuid,
+          kind: format.kind
+        })
+
+        Events.book_changed(book.uuid)
+        {:noreply, socket |> assign(:editing, nil) |> load(book.uuid)}
+
+      {:error, {:format_fields, bad}} ->
+        {:noreply, assign(socket, :editing, %{editing | bad: bad})}
+
+      {:error, reason} ->
+        {:noreply, failed(socket, reason)}
+    end
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    %{book: book} = socket.assigns
+
+    case Formats.delete(scope(socket), book, id) do
+      {:ok, format} ->
+        Activity.log(socket, "format.deleted", "format", format.uuid, %{
+          book_uuid: book.uuid,
+          kind: format.kind
+        })
+
+        Events.book_changed(book.uuid)
+        {:noreply, load(socket, book.uuid)}
+
+      {:error, reason} ->
+        {:noreply, failed(socket, reason)}
+    end
+  end
+
+  def handle_event("close", _params, socket), do: {:noreply, assign(socket, :editing, nil)}
+  def handle_event(_event, _params, socket), do: {:noreply, socket}
+
+  defp failed(socket, reason) do
+    socket
+    |> assign(:editing, nil)
+    |> put_flash(:error, Errors.message(reason))
+    |> load(socket.assigns.book.uuid)
+  end
+
+  defp editing(kind, uuid, values), do: %{kind: kind, uuid: uuid, values: values, bad: []}
+
+  # Choosing Custom starts from the page the format had, so the author
+  # adjusts a size instead of typing one from nothing.
+  defp changed(editing, params, units) do
+    params = Map.take(params, Map.keys(editing.values))
+    values = Map.merge(editing.values, params)
+
+    values =
+      if editing.kind == "pdf" and values["size"] == "custom" and
+           editing.values["size"] != "custom" do
+        {_key, {width, height}} = List.keyfind(Formats.sizes(), editing.values["size"], 0)
+
+        Map.merge(values, %{
+          "width" => Units.show(width, units),
+          "height" => Units.show(height, units)
+        })
+      else
+        values
+      end
+
+    %{editing | values: values, bad: []}
+  end
+
+  # ── Words ──────────────────────────────────────────────────────────
+
+  defp kind_label("pdf"), do: gettext("PDF")
+  defp kind_label("epub"), do: gettext("EPUB")
+  defp kind_label("web"), do: gettext("Web edition")
+
+  defp kind_icon("pdf"), do: "hero-document"
+  defp kind_icon("epub"), do: "hero-book-open"
+  defp kind_icon("web"), do: "hero-globe-alt"
+
+  defp size_label("a4"), do: "A4"
+  defp size_label("a5"), do: "A5"
+  defp size_label("a6"), do: "A6"
+  defp size_label("b5"), do: "B5"
+  defp size_label("letter"), do: gettext("US Letter")
+  defp size_label("legal"), do: gettext("US Legal")
+  defp size_label("half_letter"), do: gettext("Half Letter")
+  defp size_label("trade"), do: gettext("US Trade")
+  defp size_label("pocket"), do: gettext("Pocket")
+  defp size_label("custom"), do: gettext("Custom")
+
+  defp dimensions({width, height}, units),
+    do: "#{Units.show(width, units)} × #{Units.show(height, units)} #{Units.abbreviation(units)}"
+
+  defp size_options(units) do
+    Enum.map(Formats.sizes(), fn {key, size} ->
+      {"#{size_label(key)} (#{dimensions(size, units)})", key}
+    end) ++ [{size_label("custom"), "custom"}]
+  end
+
+  defp units_label("metric"), do: gettext("Metric (millimetres)")
+  defp units_label("us"), do: gettext("US (inches)")
+
+  defp choice_label("toc_depth", "1"), do: gettext("Chapters only")
+  defp choice_label("toc_depth", "2"), do: gettext("Chapters and sections")
+  defp choice_label("toc_depth", "3"), do: gettext("Three levels of headings")
+  defp choice_label("images", "original"), do: gettext("Original size")
+
+  defp choice_label("images", size),
+    do: gettext("At most %{size} px on the long side", size: size)
+
+  defp choice_label("align", "justify"), do: gettext("Justified")
+  defp choice_label("align", "left"), do: gettext("Aligned left")
+  defp choice_label("pages", "chapter"), do: gettext("One page per chapter")
+  defp choice_label("pages", "single"), do: gettext("The whole book on one page")
+  defp choice_label("width", "narrow"), do: gettext("Narrow")
+  defp choice_label("width", "medium"), do: gettext("Medium")
+  defp choice_label("width", "wide"), do: gettext("Wide")
+  defp choice_label("theme", "auto"), do: gettext("The reader's device decides")
+  defp choice_label("theme", "light"), do: gettext("Light")
+  defp choice_label("theme", "dark"), do: gettext("Dark")
+
+  defp option_label("toc_depth"), do: gettext("Table of contents")
+  defp option_label("images"), do: gettext("Image size")
+  defp option_label("align"), do: gettext("Text alignment")
+  defp option_label("pages"), do: gettext("Pages")
+  defp option_label("width"), do: gettext("Text column")
+  defp option_label("theme"), do: gettext("Colours")
+  defp option_label("embed_fonts"), do: gettext("Embed the book's fonts")
+  defp option_label("hyphenate"), do: gettext("Hyphenate words")
+  defp option_label("reader_controls"), do: gettext("Let the reader change text size and colours")
+  defp option_label("interactive"), do: gettext("Show interactive media")
+
+  defp options(kind, option),
+    do: Enum.map(Formats.choices(kind, option), &{choice_label(option, &1), &1})
+
+  defp edge_label("inside", true), do: gettext("Inner")
+  defp edge_label("outside", true), do: gettext("Outer")
+  defp edge_label("inside", false), do: gettext("Left")
+  defp edge_label("outside", false), do: gettext("Right")
+  defp edge_label("top", _facing), do: gettext("Top")
+  defp edge_label("bottom", _facing), do: gettext("Bottom")
+
+  defp title(%{name: name}) when name != "", do: name
+  defp title(%{kind: "pdf"} = format), do: size_label(Formats.settings(format)["size"])
+  defp title(%{kind: kind}), do: kind_label(kind)
+
+  # One line saying what the format is set to.
+  defp summary(%{kind: "pdf"} = format, units) do
+    settings = Formats.settings(format)
+    facing = settings["facing"]
+
+    edges = fn group ->
+      Enum.map_join(~w(inside outside top bottom), " · ", fn edge ->
+        "#{edge_label(edge, facing)} #{Units.show(settings["#{group}_#{edge}"], units)}"
+      end)
+    end
+
+    bleed? = Enum.any?(~w(inside outside top bottom), &(settings["bleed_#{&1}"] > 0))
+
+    [
+      dimensions(Formats.page_size(settings), units),
+      if(settings["orientation"] == "landscape",
+        do: gettext("Landscape"),
+        else: gettext("Portrait")
+      ),
+      if(facing, do: gettext("Facing pages"), else: gettext("Single pages")),
+      if(settings["margins"],
+        do:
+          gettext("Margins: %{edges} %{unit}",
+            edges: edges.("margin"),
+            unit: Units.abbreviation(units)
+          ),
+        else: gettext("No margins")
+      ),
+      bleed? &&
+        gettext("Bleed: %{edges} %{unit}",
+          edges: edges.("bleed"),
+          unit: Units.abbreviation(units)
+        )
+    ]
+    |> Enum.filter(& &1)
+  end
+
+  defp summary(%{kind: kind} = format, _units) do
+    settings = Formats.settings(format)
+
+    choices =
+      for {option, _} <- options_of(kind, :choices),
+          do: "#{option_label(option)}: #{choice_label(option, settings[option])}"
+
+    switches =
+      for {option, _} <- options_of(kind, :switches), settings[option], do: option_label(option)
+
+    choices ++ switches
+  end
+
+  # A kind's options in the order its form shows them.
+  defp options_of("epub", :choices), do: [{"toc_depth", nil}, {"images", nil}, {"align", nil}]
+  defp options_of("web", :choices), do: [{"pages", nil}, {"width", nil}, {"theme", nil}]
+  defp options_of("epub", :switches), do: [{"embed_fonts", nil}, {"hyphenate", nil}]
+  defp options_of("web", :switches), do: [{"reader_controls", nil}, {"interactive", nil}]
+
+  defp errors(editing, key),
+    do: if(key in editing.bad, do: [gettext("Check this value.")], else: [])
+
+  # ── Page ───────────────────────────────────────────────────────────
+
+  attr(:editing, :map, required: true)
+  attr(:key, :string, required: true)
+  attr(:label, :string, required: true)
+
+  defp switch(assigns) do
+    ~H"""
+    <label class="flex items-center gap-2">
+      <input type="hidden" name={"format[#{@key}]"} value="false" />
+      <input
+        id={"format-#{@key}"}
+        class="checkbox checkbox-sm"
+        type="checkbox"
+        name={"format[#{@key}]"}
+        value="true"
+        checked={@editing.values[@key] == "true"}
+      />
+      {@label}
+    </label>
+    """
+  end
+
+  attr(:editing, :map, required: true)
+  attr(:group, :string, required: true)
+  attr(:units, :string, required: true)
+
+  defp edges(assigns) do
+    ~H"""
+    <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <.input
+        :for={edge <- ~w(inside outside top bottom)}
+        type="text"
+        inputmode="decimal"
+        id={"format-#{@group}-#{edge}"}
+        name={"format[#{@group}_#{edge}]"}
+        label={"#{edge_label(edge, @editing.values["facing"] == "true")} (#{Units.abbreviation(@units)})"}
+        value={@editing.values["#{@group}_#{edge}"]}
+        errors={errors(@editing, "#{@group}_#{edge}")}
+      />
+    </div>
+    """
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div :if={@book} class="flex flex-col px-4 py-6 gap-6">
+      <.book_header book={@book} chapters={@chapters} active={:formats} />
+
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <form id="book-units" phx-change="units">
+          <.select
+            id="book-units-select"
+            name="units"
+            label={gettext("Document units")}
+            value={@units}
+            options={Enum.map(Units.systems(), &{units_label(&1), &1})}
+            disabled={!@can_manage}
+          />
+        </form>
+        <div :if={@can_manage} id="add-format" class="flex flex-wrap gap-2">
+          <button
+            :for={kind <- Formats.kinds()}
+            type="button"
+            phx-click="add"
+            phx-value-kind={kind}
+            disabled={kind != "pdf" and Enum.any?(@formats, &(&1.kind == kind))}
+            class="btn btn-sm"
+          >
+            <.icon name="hero-plus" class="w-4 h-4" /> {kind_label(kind)}
+          </button>
+        </div>
+      </div>
+
+      <.empty_state
+        :if={@formats == []}
+        icon="hero-rectangle-stack"
+        title={gettext("This book has no formats yet")}
+        description={
+          gettext("Add a PDF for each page size the book is made in, and an EPUB or a web edition.")
+        }
+      />
+
+      <ul :if={@formats != []} id="formats" class="flex flex-col gap-3">
+        <li
+          :for={format <- @formats}
+          id={"format-#{format.uuid}"}
+          class="flex flex-wrap items-start gap-3 rounded-box border border-base-300 p-4"
+        >
+          <.icon name={kind_icon(format.kind)} class="mt-1 w-5 h-5 text-base-content/60" />
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <strong>{title(format)}</strong>
+              <span class="badge badge-ghost badge-sm">{kind_label(format.kind)}</span>
+            </div>
+            <p class="mt-1 text-sm text-base-content/70">
+              {Enum.join(summary(format, @units), " · ")}
+            </p>
+          </div>
+          <div :if={@can_manage} class="flex gap-1">
+            <button
+              type="button"
+              phx-click="edit"
+              phx-value-id={format.uuid}
+              class="btn btn-ghost btn-sm"
+            >
+              <.icon name="hero-pencil" class="w-4 h-4" /> {gettext("Edit")}
+            </button>
+            <button
+              type="button"
+              phx-click="delete"
+              phx-value-id={format.uuid}
+              data-confirm={gettext("Remove this format from the book?")}
+              class="btn btn-ghost btn-sm"
+              aria-label={gettext("Remove")}
+              title={gettext("Remove")}
+            >
+              <.icon name="hero-trash" class="w-4 h-4" />
+            </button>
+          </div>
+        </li>
+      </ul>
+
+      <.modal
+        :if={@can_manage && @editing}
+        id="format-modal"
+        show
+        on_close="close"
+        max_width="2xl"
+      >
+        <:title>
+          {if @editing.uuid,
+            do: kind_label(@editing.kind),
+            else: gettext("New format: %{kind}", kind: kind_label(@editing.kind))}
+        </:title>
+        <.form
+          for={%{}}
+          as={:format}
+          id="format-form"
+          phx-change="change"
+          phx-submit="save"
+          class="mt-3 grid gap-3"
+        >
+          <.input
+            type="text"
+            id="format-name"
+            name="format[name]"
+            label={gettext("Name (optional)")}
+            value={@editing.values["name"]}
+            maxlength="80"
+            errors={errors(@editing, "name")}
+          />
+
+          <%= if @editing.kind == "pdf" do %>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <.select
+                id="format-size"
+                name="format[size]"
+                label={gettext("Page size")}
+                value={@editing.values["size"]}
+                options={size_options(@units)}
+              />
+              <.select
+                id="format-orientation"
+                name="format[orientation]"
+                label={gettext("Orientation")}
+                value={@editing.values["orientation"]}
+                options={[{gettext("Portrait"), "portrait"}, {gettext("Landscape"), "landscape"}]}
+              />
+            </div>
+            <div :if={@editing.values["size"] == "custom"} class="grid grid-cols-2 gap-3">
+              <.input
+                :for={{key, label} <- [{"width", gettext("Width")}, {"height", gettext("Height")}]}
+                type="text"
+                inputmode="decimal"
+                id={"format-#{key}"}
+                name={"format[#{key}]"}
+                label={"#{label} (#{Units.abbreviation(@units)})"}
+                value={@editing.values[key]}
+                errors={errors(@editing, key)}
+              />
+            </div>
+            <.switch editing={@editing} key="facing" label={gettext("Facing pages")} />
+            <.switch editing={@editing} key="margins" label={gettext("Margins")} />
+            <.edges
+              :if={@editing.values["margins"] == "true"}
+              editing={@editing}
+              group="margin"
+              units={@units}
+            />
+            <span class="text-sm font-medium">{gettext("Bleed")}</span>
+            <.edges editing={@editing} group="bleed" units={@units} />
+          <% else %>
+            <.select
+              :for={{option, _} <- options_of(@editing.kind, :choices)}
+              id={"format-#{option}"}
+              name={"format[#{option}]"}
+              label={option_label(option)}
+              value={@editing.values[option]}
+              options={options(@editing.kind, option)}
+            />
+            <.switch
+              :for={{option, _} <- options_of(@editing.kind, :switches)}
+              editing={@editing}
+              key={option}
+              label={option_label(option)}
+            />
+          <% end %>
+
+          <div class="mt-2 flex gap-2">
+            <button id="format-save" type="submit" class="btn btn-primary btn-sm">
+              {if @editing.uuid, do: gettext("Save"), else: gettext("Add format")}
+            </button>
+            <button type="button" phx-click="close" class="btn btn-sm">{gettext("Cancel")}</button>
+          </div>
+        </.form>
+      </.modal>
+    </div>
+    """
+  end
+end

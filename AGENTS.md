@@ -4,11 +4,11 @@ Guidance for AI agents working on `phoenix_kit_books`.
 
 ## Overview
 
-A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and six pages: the books list, a book's outline, the book's media, the book's properties (also the form a new book is made with), a dedicated gallery editor and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
+A PhoenixKit plugin module for writing and publishing books: each book is a set of Markdown chapters stored in Postgres with full revision history, edited in the admin and typeset to PDF. Today it has the storage layer (books with private membership, an outline of chapters and generated pages, private drafts, revisions, block IDs, prose diffs) and seven pages: the books list, a book's outline, the book's media, the book's formats, the book's properties (also the form a new book is made with), a dedicated gallery editor and the chapter editor (Leaf, with a review of the draft's changes before a revision is made). History and PDF pages do not exist yet. The design it grows into is `dev_docs/2026-11-28-design.md`; read it before adding a feature, and treat it as a plan, not as a description of the code.
 
 - **Depends on:** `phoenix_kit` `>= 3.10.0 and < 4.0.0` (Hex), `leaf` `>= 0.13.7 and < 1.0.0` (the chapter editor; core loads its browser half), `phoenix_live_view` `~> 1.1` and `gettext` `~> 1.0` (the module's own backend). No sibling `phoenix_kit_*` deps. `rustler` is an optional dep so MDEx's Rust NIF can build from source where no precompiled NIF fits (the same escape hatch core carries).
 - **Consumed by:** nothing.
-- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and five hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/media`, `/admin/books/:uuid/properties`, `/admin/books/:uuid/chapters/:chapter` and `/admin/books/:uuid/galleries/:gallery`.
+- **Admin surface:** one sidebar tab, `/admin/books`, in the `:admin_modules` group at priority 660, and six hidden sub-pages: `/admin/books/:uuid`, `/admin/books/:uuid/media`, `/admin/books/:uuid/formats`, `/admin/books/:uuid/properties`, `/admin/books/:uuid/chapters/:chapter` and `/admin/books/:uuid/galleries/:gallery`.
 - **Module key** `"books"`; settings prefix `books_` (one key today: `books_enabled`).
 
 ## What this module does NOT do
@@ -18,6 +18,7 @@ A PhoenixKit plugin module for writing and publishing books: each book is a set 
 - **The book outline** supports chapters, prefaces, appendices, glossaries, sections and generated pages. Title and copyright items use book properties. Gallery items preview an ordered set of images in one of four page layouts. The contents preview uses committed headings and per-item inclusion. Parts, print pagination and editions are planned.
 - **A book's media** is one hidden PhoenixKit Storage library per book (slug `books-<uuid>`), made the first time a member who may write opens the Media tab or a gallery's picker. Both are core's `MediaBrowser` with `library_uuid`: the Media tab the whole browser (`readonly` for a viewer), the gallery's Add images a `picker` locked to images. Core checks nobody's book role for a hidden library, so the page decides who gets a browser and whether it is `readonly`. Each gallery holds its own ordered file references, captions, credits, alt text and layout. Removing an image from a gallery keeps it in the library. A file a live gallery uses is not trashed or deleted from either browser: both name `Galleries.RemovalGuard` in `removal_guard`, and core lists the galleries instead (it replaces a guard the host configured, for these browsers only). The guard stands in the browser's events alone; core's trash pruning and anything outside the browser do not ask it. Leaf's image and video buttons insert by URL only.
 - **An image in a chapter is a figure block**: a `<Figure file="…" place="…" alt="…" credit="…">caption</Figure>` tag standing as a block of the text, so its caption, image and placement belong to that revision of the chapter. The editor's Figure button adds one from the book's library and edits a selected one. Nothing renders a placement yet, galleries do not use the block, and the removal guard does not read chapter text. The design is `dev_docs/2026-12-03-figures.md`.
+- **A book's formats are settings only.** The Formats tab keeps the unit system the book's lengths are shown in and a list of outputs: any number of PDFs (page size, orientation, facing pages, margins, bleed), one EPUB and one web edition. Nothing is exported or laid out from them yet, and a figure's placement does not read them.
 - **No route module, no supervised processes, no Oban queue, no JS bundle.** `route_module/0`, `children/0`, `oban_queues/0` and `js_sources/0` stay at their defaults until a feature needs them.
 - **No invitations.** The only membership row ever written is the creator's `owner` row.
 - **The `books.manage` sub-permission is checked in one place**, `Books.manager?/1`. It makes its holder owner of every book.
@@ -71,6 +72,8 @@ Repo-local aliases:
 - **Access is decided in the contexts.** `Books` and `Chapters` take the caller's scope and check the role against the database on every write; a LiveView never trusts a role it cached. A book the caller may not open is `{:error, :not_found}`, never `:unauthorized`, so its existence does not leak.
 - **Text enters a chapter only through `Chapters.save_chapter/5` or `restore_revision/5`**; the editor reaches the first through `Drafts.commit/6`. `content`, `revision` and `word_count` are never cast. A save carries the revision the editor loaded; the check is in the `UPDATE`'s `WHERE`, and a mismatch is `{:error, :stale}`.
 - **A figure is written and read only through `PhoenixKitBooks.Figures`.** Its attributes are escaped by `build/1`, an attribute or placement it does not know is kept, and a new placement is a name in `places/0` with a label in the editor: no migration. A file UUID from a tag or from the picker is client input, checked against the book's library (`Galleries.library_images/3`) before it gets a signed address or goes into a figure.
+- **A length is whole micrometres**, shown and typed through `PhoenixKitBooks.Units` in the book's unit system (`settings["units"]`, `metric` or `us`). A form parses with `Units.parse/3`, which keeps the stored value when the text is what that value is shown as, so a length shown rounded in the other system does not drift on every save.
+- **A format's options live in its `settings` map and are read through `Formats.settings/1`**, the stored ones over the kind's defaults. A new option is a default and a cast in `Formats`, with a label on the page: no migration. A field a form did not send keeps what the format had, so a section switched off in the form is not rendered.
 - **A generated page holds no text.** `contents`, `title_page` and `copyright_page` items are built from the outline and the book's properties; `Chapter.writable/1` refuses them (`{:error, :generated_page}`) in `Drafts` and in `save_chapter/5`, and an item never changes between a written and a generated kind.
 - **Whatever changes the outline's order or membership runs under the book's order lock.** Create, trash, restore, reorder and move go through `with_order_lock/3` in `Chapters` (a transaction-scoped Postgres advisory lock) and read the order inside it. Saving text does not take it.
 - **List functions leave out text.** `list_chapters/2` and `list_revisions/2` return structs whose `content` is `nil`; fetch one row to read it.
@@ -110,12 +113,14 @@ lib/phoenix_kit_books/
 ├── drafts.ex                         # Context: one private working copy per author and chapter
 ├── galleries.ex                      # The book's private Storage library, gallery placements and page layouts
 ├── galleries/removal_guard.ex        # Tells core's media browser which galleries use a file
+├── formats.ex                        # Context: the outputs a book is made in and its unit system
+├── units.ex                          # Lengths: micrometres ↔ millimetres or inches
 ├── figures.ex                        # The figure block: build, parse and check a <Figure> tag
 ├── errors.ex                         # Error reason → translated sentence
 ├── events.ex                         # PubSub: one topic per book
 ├── gettext.ex                        # The module's own Gettext backend
-├── migrations.ex                     # Versioned migration coordinator (V7)
-├── schemas/                          # Book, Member, Chapter, Draft, ChapterRevision
+├── migrations.ex                     # Versioned migration coordinator (V8)
+├── schemas/                          # Book, Member, Chapter, Draft, ChapterRevision, Format
 ├── paths.ex                          # Path helpers over PhoenixKit.Utils.Routes.path/1
 └── web/
     ├── activity.ex                   # Activity entry for what a person did on a page
@@ -124,6 +129,7 @@ lib/phoenix_kit_books/
     ├── books_live.ex                 # Landing page: the books list and its trash
     ├── book_live.ex                  # One book: its outline (add, edit, reorder, trash) and generated-page previews
     ├── book_media_live.ex            # One book's media: core's media browser over its private library
+    ├── book_formats_live.ex          # One book's formats: units, PDFs, EPUB and web edition settings
     ├── book_header.ex                # The row a book's pages share: tabs, language, size, Properties
     ├── chapter_live.ex               # The chapter editor: Leaf, the autosaved draft and the revision review
     ├── gallery_live.ex               # Dedicated gallery editor: core's image picker, draggable images, paginated preview
@@ -141,12 +147,15 @@ dev_docs/                             # Design document and guides
 - **`PhoenixKitBooks.Errors`** — `message/1`, `for_log/1`.
 - **`PhoenixKitBooks.Blocks`** — `parse/1` (stored Markdown → blocks, IDs read from `<!--b:uuid-->` marker lines), `to_markdown/1` (what the editor gets), `attach/3` (edited Markdown → blocks carrying the old IDs), `dump/1` (blocks → stored Markdown), `character_count/1`, `similarity/2`. Block text is sliced from the source by line, never re-rendered.
 - **`PhoenixKitBooks.Figures`** — `tag/0`, `places/0`, `parse/1` (text that is exactly one figure → `%Figures{}`), `build/1`, `cast/2` (a details form's fields), `files/1` (the files a text's figures use), `prose/1` (a text without the tags, captions kept). No database.
+- **`PhoenixKitBooks.Formats`** — `kinds/0`, `sizes/0`, `choices/2`, `list/1`, `fetch/2`, `units/1`, `set_units/3`, `defaults/2`, `settings/1`, `page_size/1` (a PDF's page, turned by its orientation), `form/3` (settings as a form shows them), `create/4`, `update/4`, `delete/3`. Writes are owner only and answer `{:error, {:format_fields, [field]}}` for what they refuse.
+- **`PhoenixKitBooks.Units`** — `systems/0`, `cast/1`, `abbreviation/1`, `show/2`, `parse/2`, `parse/3`.
 - **`PhoenixKitBooks.Diff`** — `chapters/2` (two Markdown strings → `[%Change{}]`), `words/2`, `changed?/1`.
-- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `outline_item/2`, `properties/2`, `property_section/2`, `new_book/0`, `media/1`, `gallery/2`, `chapter/2`.
+- **`PhoenixKitBooks.Paths`** — `index/0`, `book/1`, `outline_item/2`, `properties/2`, `property_section/2`, `new_book/0`, `media/1`, `formats/1`, `gallery/2`, `chapter/2`.
 - **`PhoenixKitBooks.Events`** — `subscribe/1`, `chapter_saved/3`, `book_changed/1`, `own?/1`.
 - **`Web.BooksLive`** — the caller's books (every book for a manager who asks) and the trash view.
 - **`PhoenixKitBooks.Galleries`** — `library/3` (the book's library; `create: true` makes it for a writer), `library_images/3`, `settings/1`, `pages/1`, `update/4` (every gallery change, checked against the book's library and the gallery the page holds).
 - **`Web.BookMediaLive`** — the Media tab: the browser with URL sync (`?folder=` …), read-only for a viewer, an empty state while the book has no library.
+- **`Web.BookFormatsLive`** — the Formats tab: the units select and the list of formats, added and edited in one dialog whose form is kept as the text the browser sent. Members see it; only the owner gets controls, and every event is checked again in `Formats`.
 - **`Web.BookPropertiesLive`** — one form in three sections (title page, copyright page, discovery), all always in the page with two hidden, so one Save sends every field; `?section=` opens one of them. The contributors being edited are an assign of their own, merged with what the form sends. Translation languages are picked with core's `SearchPicker` and stored in `settings["translation_languages"]`. Owner only.
 - **`Web.BookLive`** — a book's outline; items are added and edited in a modal, `?item=` previews a generated page (contents, title page, copyright page), and only items of kind `chapter` are numbered and counted. Every event fetches the book again with the caller's scope, and a book the caller may no longer open sends them back to the list.
 - **`Web.ChapterLive`** — Leaf autosaves private Markdown via `Drafts.save/5`. Save draft and Review changes require a matching flush. Only explicit confirmation of the reviewed draft creates a revision. Draft writes check the user's current book role and draft version. Viewers see committed text. After each stored draft the page sends Leaf `:mark_saved` with the Markdown it stored (never without `content:`), so text typed during the write still counts as unsaved in the browser. A generated page opened here is sent to its preview on the book page. Leaf keeps `<Figure>` tags (`preserve_tags`) and draws them through `media_url`, which answers only for files in the book's library; the toolbar's Figure button opens the image picker and then a details panel, and the tag is written with Leaf's `:apply_bookmark` on the selection the button reported.
@@ -158,9 +167,10 @@ dev_docs/                             # Design document and guides
 
 | Table | Schema | Holds |
 |---|---|---|
-| `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB, including translation target codes), `created_by_uuid`, `trashed_at` |
+| `phoenix_kit_books` | `Schemas.Book` | Title, `language` (the book's primary language), the title-page, copyright and discovery texts, two years, `contributors` (array of maps), `data` (JSONB: the texts' translations), `settings` (JSONB: translation target codes, `units`), `created_by_uuid`, `trashed_at` |
 | `phoenix_kit_books_members` | `Schemas.Member` | `(book_uuid, user_uuid)` unique, `role` in `owner`/`editor`/`viewer` |
 | `phoenix_kit_books_chapters` | `Schemas.Chapter` | Title, `kind` (`chapter`, `preface`, `appendix`, `glossary`, `section`; generated: `contents`, `title_page`, `copyright_page`), `include_in_contents` (`nil` = the kind's default), `heading_depth` (contents page only), gallery layout and placements, `position`, `content` (Markdown with block markers), `revision`, `word_count`, `character_count`, `trashed_at` |
+| `phoenix_kit_books_formats` | `Schemas.Format` | `book_uuid`, `kind` (`pdf`, `epub`, `web`), `name`, `position`, `settings` (JSONB: the kind's options, lengths in micrometres) |
 | `phoenix_kit_books_drafts` | `Schemas.Draft` | V4 private working copies keyed by author and chapter, with UUID, base revision and optimistic version |
 | `phoenix_kit_books_chapter_revisions` | `Schemas.ChapterRevision` | `(chapter_uuid, number)` unique, full `content`, `note`, `author_uuid` |
 
@@ -179,7 +189,7 @@ The module owns its DDL: `PhoenixKitBooks.Migrations` is a versioned coordinator
 - **Timestamps are `:utc_datetime_usec`** in both the migration and the schema.
 - **`created_by_uuid`, `updated_by_uuid` and `author_uuid` carry no foreign key**, so deleting a user never deletes a book or its history. `members.user_uuid` does, with `ON DELETE CASCADE`.
 - **V1** creates books, members, chapters and chapter revisions. **V2** adds `data` to books. **V3** adds the properties: thirteen text columns, two years and `contributors`. **V4** creates the drafts table. **V5** adds `character_count` to chapters and backfills it. **V6** adds `kind`, `include_in_contents` and `heading_depth` to chapters, with a partial unique index (`books_unique_generated_page`) allowing one live generated page of each kind per book.
-- **V7** adds the per-item JSONB gallery settings and placements.
+- **V7** adds the per-item JSONB gallery settings and placements. **V8** creates the formats table, with a partial unique index (`books_one_reflowing_format`) allowing one EPUB and one web edition per book; a format is deleted with its book.
 - **`drafts.user_uuid` and `drafts.chapter_uuid` carry foreign keys** with `ON DELETE CASCADE`: a draft is nobody's history. The reference for a larger coordinator is `phoenix_kit_knowledge_base`'s `migrations.ex`.
 
 ## Testing

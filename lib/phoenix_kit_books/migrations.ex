@@ -36,7 +36,7 @@ defmodule PhoenixKitBooks.Migrations do
   alias PhoenixKitBooks.Blocks
 
   @initial_version 1
-  @current_version 7
+  @current_version 8
   @default_prefix "public"
   @version_table "phoenix_kit_books"
 
@@ -387,6 +387,29 @@ defmodule PhoenixKitBooks.Migrations do
     end
   end
 
+  # One EPUB and one web edition per book; as many PDFs as it has page sizes.
+  defp up_v8(prefix) do
+    create_if_not_exists table(:phoenix_kit_books_formats, primary_key: false, prefix: prefix) do
+      uuid_primary_key(prefix)
+      add(:book_uuid, book_reference(prefix), null: false)
+      add(:kind, :string, null: false)
+      add(:name, :string, null: false, default: "")
+      add(:position, :integer, null: false, default: 0)
+      add(:settings, :map, null: false, default: %{})
+      timestamps(type: :utc_datetime_usec)
+    end
+
+    create_if_not_exists(index(:phoenix_kit_books_formats, [:book_uuid], prefix: prefix))
+
+    create_if_not_exists(
+      unique_index(:phoenix_kit_books_formats, [:book_uuid, :kind],
+        where: "kind <> 'pdf'",
+        name: :books_one_reflowing_format,
+        prefix: prefix
+      )
+    )
+  end
+
   defp down_v1(prefix) do
     drop_if_exists(table(:phoenix_kit_books_chapter_revisions, prefix: prefix))
     drop_if_exists(table(:phoenix_kit_books_chapters, prefix: prefix))
@@ -442,6 +465,11 @@ defmodule PhoenixKitBooks.Migrations do
 
   defp apply_step(7, :up, prefix), do: up_v7(prefix)
   defp apply_step(7, :down, prefix), do: down_v7(prefix)
+
+  defp apply_step(8, :up, prefix), do: up_v8(prefix)
+
+  defp apply_step(8, :down, prefix),
+    do: drop_if_exists(table(:phoenix_kit_books_formats, prefix: prefix))
 
   defp record_version(_opts, 0), do: :ok
 

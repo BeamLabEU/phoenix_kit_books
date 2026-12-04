@@ -21,6 +21,11 @@ defmodule PhoenixKitBooks.Errors do
   def message(:gallery_image), do: gettext("Choose an image from this book's media.")
   def message(:gallery_details), do: gettext("Check the gallery settings and image details.")
 
+  def message(:figure_details), do: gettext("Check the figure's caption, texts and placement.")
+
+  def message(:figure_moved),
+    do: gettext("The text changed while the figure was open. Select the place and try again.")
+
   def message(:gallery_changed),
     do: gettext("The gallery changed. Review the current order and try again.")
 

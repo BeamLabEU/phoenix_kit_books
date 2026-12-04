@@ -4,11 +4,17 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   """
 
   use PhoenixKitWeb, :live_view
+  use PhoenixKitWeb.Components.MediaBrowser.Embed
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  alias PhoenixKitBooks.{Blocks, Books, Chapters, Diff, Drafts, Errors, Events, Paths}
+  alias PhoenixKitBooks.{Blocks, Books, Chapters, Diff, Drafts, Errors, Events, Figures}
+  alias PhoenixKitBooks.{Galleries, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.{Activity, BookForm, CSP, WritingAppearance}
+  alias PhoenixKitWeb.Components.MediaBrowser
+
+  # The figure picker's component id: its messages to this page carry it.
+  @picker "figure-picker"
 
   # How long Save waits for Leaf's answer before allowing a retry.
   @flush_timeout 3_000
@@ -33,6 +39,11 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
        save_form: save_form(""),
        appearance: WritingAppearance.load(scope(socket)),
        appearance_open: false,
+       figure: nil,
+       figure_urls: %{},
+       media_url: nil,
+       library: nil,
+       uploading: false,
        subscribed: nil
      )}
   end
@@ -112,6 +123,41 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   def handle_event("cancel_review", _, socket), do: {:noreply, assign(socket, :review, nil)}
 
+  # ── Figures ────────────────────────────────────────────────────────
+
+  # Closing the dialog while a file is on its way would drop the upload.
+  def handle_event("figure_close", _, %{assigns: %{uploading: true}} = socket),
+    do: {:noreply, socket}
+
+  def handle_event("figure_close", _, socket), do: {:noreply, close_figure(socket)}
+
+  def handle_event("figure_change", %{"figure" => params}, %{assigns: %{figure: %{}}} = socket) do
+    case Figures.cast(socket.assigns.figure.figure, params) do
+      {:ok, figure} -> {:noreply, update(socket, :figure, &%{&1 | figure: figure})}
+      {:error, _} -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("figure_pick", _, %{assigns: %{figure: %{step: :details}}} = socket),
+    do: {:noreply, update(socket, :figure, &%{&1 | step: :pick})}
+
+  def handle_event(
+        "figure_save",
+        %{"figure" => params},
+        %{assigns: %{figure: %{step: :details, figure: %{file: file}}}} = socket
+      )
+      when is_binary(file) do
+    with true <- can_write?(socket),
+         {:ok, figure} <- Figures.cast(socket.assigns.figure.figure, params) do
+      {:noreply, socket |> place_figure(figure) |> assign(:figure, nil)}
+    else
+      false -> {:noreply, put_flash(socket, :error, Errors.message(:unauthorized))}
+      {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
+    end
+  end
+
+  def handle_event("figure_" <> _, _, socket), do: {:noreply, socket}
+
   def handle_event(action, _params, socket) when action in ["save", "review"] do
     cond do
       not can_write?(socket) ->
@@ -184,10 +230,187 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   def handle_info({:books_book_changed, _payload}, socket), do: {:noreply, socket}
 
+  # The toolbar's Figure button. With a figure selected it opens that one's
+  # details; otherwise it asks which image to put where the caret is.
+  def handle_info({:leaf_toolbar_action, %{id: "figure", selection: selection} = payload}, socket) do
+    if current_editor?(payload, socket),
+      do: {:noreply, open_figure(socket, selection)},
+      else: {:noreply, socket}
+  end
+
+  # The text under a figure being placed was edited meanwhile: nothing was
+  # changed, and the author is told to do it again.
+  def handle_info({:leaf_bookmark, %{status: status} = payload}, socket)
+      when status != :applied do
+    if current_editor?(payload, socket),
+      do: {:noreply, put_flash(socket, :error, Errors.message(:figure_moved))},
+      else: {:noreply, socket}
+  end
+
+  def handle_info({MediaBrowser, @picker, {:picked, ids}}, socket),
+    do: {:noreply, picked(socket, ids)}
+
+  def handle_info({MediaBrowser, @picker, :pick_cancelled}, socket) do
+    case socket.assigns.figure do
+      %{step: :pick, figure: %{file: file}} when is_binary(file) ->
+        {:noreply, socket |> stop_picker() |> update(:figure, &%{&1 | step: :details})}
+
+      _ ->
+        {:noreply, close_figure(socket)}
+    end
+  end
+
+  def handle_info({MediaBrowser, @picker, {:picker_uploading, busy}}, socket),
+    do: {:noreply, assign(socket, uploading: busy == true)}
+
   # Every other message of Leaf's (a mode switch, an answered flush that is
   # no longer awaited): nothing to do, and an unmatched message would take
   # the page down with the author's text in it.
   def handle_info({event, %{editor_id: _}}, socket) when is_atom(event), do: {:noreply, socket}
+
+  # ── Figures ────────────────────────────────────────────────────────
+
+  defp open_figure(socket, selection) do
+    scope = scope(socket)
+    selected = selection[:markdown] || ""
+
+    with {:ok, book} <- Books.fetch_book(scope, socket.assigns.book.uuid),
+         :ok <- Books.authorize(scope, book, :write),
+         {:ok, library} <- Galleries.library(scope, book, create: true) do
+      {figure, editing} =
+        case Figures.parse(selected) do
+          {:ok, figure} -> {figure, true}
+          :error -> {%Figures{}, false}
+        end
+
+      socket
+      |> put_book(book)
+      |> assign(
+        library: library,
+        uploading: false,
+        figure: %{
+          step: if(figure.file, do: :details, else: :pick),
+          figure: figure,
+          editing: editing,
+          selected: selected,
+          bookmark: selection[:bookmark]
+        }
+      )
+      |> put_figure_urls(List.wrap(figure.file))
+    else
+      {:error, :not_found} -> gone(socket)
+      {:error, reason} -> put_flash(socket, :error, Errors.message(reason))
+    end
+  end
+
+  # What the picker answers is client input: the file must be an image in
+  # this book's library before a figure may point at it.
+  defp picked(%{assigns: %{figure: %{step: :pick} = state}} = socket, [id]) when is_binary(id) do
+    socket = socket |> stop_picker() |> put_figure_urls([id])
+
+    if is_map_key(socket.assigns.figure_urls, id) do
+      assign(socket, :figure, %{state | step: :details, figure: %{state.figure | file: id}})
+    else
+      socket |> close_figure() |> put_flash(:error, Errors.message(:gallery_image))
+    end
+  end
+
+  defp picked(socket, _ids), do: close_figure(socket)
+
+  # The tag goes in through the bookmark Leaf made when the button was
+  # pressed: over the selected figure, or at the caret as a block of its own.
+  defp place_figure(socket, figure) do
+    %{selected: selected, editing: editing, bookmark: bookmark} = socket.assigns.figure
+    tag = Figures.build(figure)
+    id = editor_id(socket.assigns.chapter)
+
+    cond do
+      is_nil(bookmark) ->
+        send_update(Leaf, id: id, action: :insert_markdown, text: tag <> "\n\n")
+
+      editing ->
+        send_update(Leaf, id: id, action: :apply_bookmark, bookmark: bookmark, markdown: tag)
+
+      true ->
+        send_update(Leaf,
+          id: id,
+          action: :apply_bookmark,
+          bookmark: bookmark,
+          markdown: selected <> "\n\n" <> tag <> "\n\n"
+        )
+    end
+
+    socket
+  end
+
+  defp close_figure(%{assigns: %{figure: %{bookmark: bookmark}}} = socket) do
+    if bookmark do
+      send_update(Leaf,
+        id: editor_id(socket.assigns.chapter),
+        action: :discard_bookmark,
+        bookmark: bookmark
+      )
+    end
+
+    socket |> stop_picker() |> assign(figure: nil)
+  end
+
+  defp close_figure(socket), do: socket
+
+  # A browser that is no longer rendered must not be sent uploads.
+  defp stop_picker(%{assigns: %{figure: %{step: :pick}}} = socket) do
+    MediaBrowser.unregister_browser(@picker)
+    assign(socket, uploading: false)
+  end
+
+  defp stop_picker(socket), do: socket
+
+  # The pictures Leaf draws figures with. Only a file in this book's library
+  # gets an address: a tag may name any UUID, and an address is a signed one.
+  defp put_figure_urls(socket, ids) do
+    case Enum.reject(ids, &is_map_key(socket.assigns.figure_urls, &1)) do
+      [] ->
+        socket
+
+      missing ->
+        urls =
+          scope(socket)
+          |> Galleries.library_images(socket.assigns.book, missing)
+          |> Map.new(&{&1.uuid, &1.thumb})
+          |> Map.merge(socket.assigns.figure_urls)
+
+        tag = Figures.tag()
+
+        assign(socket,
+          figure_urls: urls,
+          media_url: fn
+            ^tag, attrs -> Map.get(urls, attrs["file"])
+            _tag, _attrs -> nil
+          end
+        )
+    end
+  end
+
+  defp place_label("inline"), do: gettext("In the text column")
+  defp place_label("wide"), do: gettext("Full width of the page")
+  defp place_label("page"), do: gettext("A page of its own")
+  defp place_label("side"), do: gettext("Beside the text")
+  defp place_label(other), do: other
+
+  defp place_options(place) do
+    Enum.map(Enum.uniq(Figures.places() ++ [place]), &{place_label(&1), &1})
+  end
+
+  defp toolbar_extra do
+    [
+      %{
+        id: "figure",
+        label: gettext("Figure"),
+        title: gettext("Add an image, or edit the selected figure"),
+        collapse: false
+      }
+    ]
+  end
 
   # ── Saving ─────────────────────────────────────────────────────────
 
@@ -313,7 +536,9 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   defp load(socket, chapter, draft) do
     markdown = if draft, do: draft.content, else: Chapters.markdown(chapter)
 
-    assign(socket,
+    socket
+    |> close_figure()
+    |> assign(
       chapter: chapter,
       draft: draft,
       review: nil,
@@ -324,6 +549,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
       pending: nil,
       conflict: draft && draft.base_revision < chapter.revision
     )
+    |> put_figure_urls(Figures.files(markdown))
   end
 
   defp gone(socket) do
@@ -347,7 +573,9 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   @impl true
   def render(assigns) do
     assigns =
-      assign(assigns, :can_write, Books.can?(assigns.book && assigns.book.role, :write))
+      assigns
+      |> assign(:can_write, Books.can?(assigns.book && assigns.book.role, :write))
+      |> assign(:picker, @picker)
 
     ~H"""
     <div :if={@chapter} class="flex flex-col px-4 py-6 gap-4">
@@ -473,10 +701,111 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         readonly={not @can_write}
         protect_navigation={@can_write}
         save_status={save_status(assigns)}
+        preserve_tags={[Figures.tag()]}
+        media_url={@media_url}
+        toolbar_extra={if @can_write, do: toolbar_extra(), else: []}
         appearance={WritingAppearance.to_leaf(@appearance)}
         script_nonce={CSP.nonce(:script) || ""}
         style_nonce={CSP.nonce(:style)}
       />
+
+      <.modal
+        :if={@can_write && @figure && @figure.step == :pick && @library}
+        id="figure-picker-modal"
+        show
+        on_close="figure_close"
+        max_width="7xl"
+        max_height="85vh"
+      >
+        <:title>{gettext("Choose an image from the book's media")}</:title>
+        <.live_component
+          module={MediaBrowser}
+          id={@picker}
+          picker
+          pick_mode={:single}
+          only_file_type="image"
+          library_uuid={@library.uuid}
+          removal_guard={PhoenixKitBooks.Galleries.RemovalGuard}
+          phoenix_kit_current_user={assigns[:phoenix_kit_current_user]}
+          phoenix_kit_current_scope={assigns[:phoenix_kit_current_scope]}
+          parent_uploads={@uploads}
+        />
+      </.modal>
+
+      <.modal
+        :if={@can_write && @figure && @figure.step == :details}
+        id="figure-details-modal"
+        show
+        on_close="figure_close"
+        max_width="3xl"
+      >
+        <:title>{if @figure.editing, do: gettext("Figure"), else: gettext("New figure")}</:title>
+        <div class="mt-3 grid gap-4 sm:grid-cols-[14rem_1fr]">
+          <div class="flex flex-col items-start gap-2">
+            <img
+              :if={url = @figure_urls[@figure.figure.file]}
+              id="figure-image"
+              src={url}
+              alt={@figure.figure.alt}
+              class="max-h-56 w-full rounded-box bg-base-200 object-contain"
+            />
+            <span :if={!@figure_urls[@figure.figure.file]} class="text-sm text-base-content/70">
+              {gettext("Image unavailable")}
+            </span>
+            <button id="figure-change-image" type="button" phx-click="figure_pick" class="btn btn-sm">
+              {gettext("Change image")}
+            </button>
+          </div>
+          <.form
+            for={%{}}
+            as={:figure}
+            id="figure-form"
+            phx-change="figure_change"
+            phx-submit="figure_save"
+            class="grid gap-2"
+          >
+            <.textarea
+              id="figure-caption"
+              name="figure[caption]"
+              label={gettext("Caption")}
+              value={@figure.figure.caption}
+              rows="3"
+              maxlength="2000"
+            />
+            <.input
+              type="text"
+              id="figure-alt"
+              name="figure[alt]"
+              label={gettext("Alt text")}
+              value={@figure.figure.alt}
+              maxlength="2000"
+            />
+            <.input
+              type="text"
+              id="figure-credit"
+              name="figure[credit]"
+              label={gettext("Credit")}
+              value={@figure.figure.credit}
+              maxlength="2000"
+            />
+            <.select
+              id="figure-place"
+              name="figure[place]"
+              label={gettext("Placement")}
+              value={@figure.figure.place}
+              options={place_options(@figure.figure.place)}
+            />
+            <div class="mt-2 flex gap-2">
+              <button id="figure-save" type="submit" class="btn btn-primary btn-sm">
+                {if @figure.editing, do: gettext("Save"), else: gettext("Add figure")}
+              </button>
+              <button type="button" phx-click="figure_close" class="btn btn-sm">
+                {gettext("Cancel")}
+              </button>
+            </div>
+          </.form>
+        </div>
+      </.modal>
     </div>
     """
   end

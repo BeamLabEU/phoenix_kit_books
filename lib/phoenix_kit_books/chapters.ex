@@ -433,8 +433,12 @@ defmodule PhoenixKitBooks.Chapters do
   end
 
   # Markdown syntax standing alone (`#`, `-`, `>`, `***`) is not a word.
+  # Nor is a figure's tag; its caption is.
   defp count_words(text) do
-    text |> String.split() |> Enum.count(&String.match?(&1, ~r/[\p{L}\p{N}]/u))
+    text
+    |> PhoenixKitBooks.Figures.prose()
+    |> String.split()
+    |> Enum.count(&String.match?(&1, ~r/[\p{L}\p{N}]/u))
   end
 
   defp set_trashed(scope, %Book{} = book, %Chapter{} = chapter, value) do

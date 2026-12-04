@@ -380,4 +380,201 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
       assert stored(book, chapter).revision == 0
     end
   end
+
+  describe "figures" do
+    alias PhoenixKit.Modules.Storage.File
+    alias PhoenixKitBooks.{Figures, Galleries}
+
+    # The media browser reads the person's preferences, so the scope carries
+    # a real user row.
+    setup %{conn: conn} do
+      user = user_fixture()
+      scope = fake_scope(user: user)
+      {:ok, book} = Books.create_book(scope, %{"title" => "Presses"})
+      {:ok, chapter} = Chapters.create_chapter(scope, book, %{"title" => "Mainz"})
+      %{conn: put_test_scope(conn, scope), scope: scope, book: book, chapter: chapter}
+    end
+
+    defp image(book, scope, name) do
+      {:ok, library} = Galleries.library(scope, book, create: true)
+
+      Repo.insert!(%File{
+        library_uuid: library.uuid,
+        original_file_name: name,
+        file_name: name,
+        mime_type: "image/png",
+        file_type: "image",
+        ext: "png",
+        file_checksum: String.duplicate("a", 64),
+        user_file_checksum: Ecto.UUID.generate(),
+        size: 130,
+        user_uuid: Books.user_uuid(scope),
+        status: "active"
+      })
+    end
+
+    defp press_figure(view, chapter, selection) do
+      send(
+        view.pid,
+        {:leaf_toolbar_action,
+         %{
+           editor_id: ChapterLive.editor_id(chapter),
+           id: "figure",
+           selection:
+             Map.merge(%{text: "", range: nil, markdown: "", bookmark: "bm-1"}, selection)
+         }}
+      )
+
+      render(view)
+    end
+
+    test "a writer's editor has the Figure button; a viewer's does not", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      {:ok, view, _html} = live(conn, path(book, chapter))
+      assert has_element?(view, "[data-host-action=figure]")
+
+      {:ok, view, _html} = live(viewer(conn, book), path(book, chapter))
+      refute has_element?(view, "[data-host-action=figure]")
+    end
+
+    test "a figure in the text is drawn with its image, and only from this book", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      mine = image(book, scope, "Press.png")
+      {:ok, other} = Books.create_book(scope, %{"title" => "Another"})
+      foreign = image(other, scope, "Harbour.png")
+
+      text =
+        "Text.\n\n" <>
+          Figures.build(%Figures{file: mine.uuid, caption: "The press"}) <>
+          "\n\n" <> Figures.build(%Figures{file: foreign.uuid}) <> "\n"
+
+      {:ok, _} = Chapters.save_chapter(scope, book, chapter, text)
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      assert has_element?(view, "[data-leaf-tag=Figure] img[src*='#{mine.uuid}']")
+      refute render(view) =~ ~r/<img[^>]+src="[^"]*#{foreign.uuid}/
+    end
+
+    test "picking an image and filling the details puts a figure at the caret", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      photo = image(book, scope, "Press.png")
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      press_figure(view, chapter, %{})
+
+      view
+      |> element("#figure-picker [phx-click=click_file][phx-value-file-uuid='#{photo.uuid}']")
+      |> render_click()
+
+      view |> element("#figure-picker [phx-click=pick_confirm]") |> render_click()
+      refute has_element?(view, "#figure-picker")
+      assert has_element?(view, "#figure-image[src*='#{photo.uuid}']")
+
+      view
+      |> form("#figure-form",
+        figure: %{caption: "The first press", alt: "A press", credit: "", place: "wide"}
+      )
+      |> render_submit()
+
+      refute has_element?(view, "#figure-form")
+      command = "leaf-command:" <> ChapterLive.editor_id(chapter)
+
+      assert_push_event(view, ^command, %{
+        action: "apply_bookmark",
+        bookmark: "bm-1",
+        markdown: markdown
+      })
+
+      assert {:ok, %Figures{caption: "The first press", alt: "A press", place: "wide"} = figure} =
+               Figures.parse(markdown)
+
+      assert figure.file == photo.uuid
+      assert markdown =~ ~r/\A\n\n<Figure.*\n\n\z/s
+    end
+
+    test "the button on a selected figure edits that figure in place", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      photo = image(book, scope, "Press.png")
+      tag = Figures.build(%Figures{file: photo.uuid, caption: "Old", place: "spread"})
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      press_figure(view, chapter, %{markdown: tag, bookmark: "bm-2"})
+      refute has_element?(view, "#figure-picker")
+      assert has_element?(view, "#figure-caption", "Old")
+      assert has_element?(view, "#figure-place option[value=spread][selected]")
+
+      view
+      |> form("#figure-form", figure: %{caption: "New", alt: "", credit: "", place: "spread"})
+      |> render_submit()
+
+      command = "leaf-command:" <> ChapterLive.editor_id(chapter)
+      expected = Figures.build(%Figures{file: photo.uuid, caption: "New", place: "spread"})
+
+      assert_push_event(view, ^command, %{
+        action: "apply_bookmark",
+        bookmark: "bm-2",
+        markdown: ^expected
+      })
+    end
+
+    test "a file from another book cannot become a figure", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, other} = Books.create_book(scope, %{"title" => "Another"})
+      foreign = image(other, scope, "Harbour.png")
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      press_figure(view, chapter, %{})
+
+      send(
+        view.pid,
+        {PhoenixKitWeb.Components.MediaBrowser, "figure-picker", {:picked, [foreign.uuid]}}
+      )
+
+      assert render(view) =~ "Choose an image from this book&#39;s media."
+      refute has_element?(view, "#figure-form")
+    end
+
+    test "a viewer who sends the button's message gets no dialog", ctx do
+      %{conn: conn, book: book, chapter: chapter} = ctx
+      user = user_fixture()
+      Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: user.uuid, role: "viewer"})
+      {:ok, view, _html} = live(put_test_scope(conn, fake_scope(user: user)), path(book, chapter))
+
+      press_figure(view, chapter, %{})
+      refute has_element?(view, "#figure-picker")
+      refute has_element?(view, "#figure-form")
+    end
+
+    test "cancelling forgets the bookmark; a text that moved on is reported", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      image(book, scope, "Press.png")
+      {:ok, view, _html} = live(conn, path(book, chapter))
+      command = "leaf-command:" <> ChapterLive.editor_id(chapter)
+
+      press_figure(view, chapter, %{bookmark: "bm-3"})
+      render_click(view, "figure_close")
+      refute has_element?(view, "#figure-picker")
+      assert_push_event(view, ^command, %{action: "discard_bookmark", bookmark: "bm-3"})
+
+      send(
+        view.pid,
+        {:leaf_bookmark,
+         %{editor_id: ChapterLive.editor_id(chapter), bookmark: "bm-4", status: :conflict}}
+      )
+
+      assert render(view) =~ "The text changed while the figure was open"
+    end
+
+    test "a figure's tag is not counted as words; its caption is", ctx do
+      %{scope: scope, book: book, chapter: chapter} = ctx
+
+      text =
+        "One two.\n\n" <>
+          Figures.build(%Figures{file: Ecto.UUID.generate(), alt: "x y z", caption: "three four"}) <>
+          "\n"
+
+      {:ok, saved} = Chapters.save_chapter(scope, book, chapter, text)
+      assert saved.word_count == 4
+    end
+  end
 end

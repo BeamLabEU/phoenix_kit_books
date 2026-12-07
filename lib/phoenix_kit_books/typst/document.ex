@@ -10,8 +10,9 @@ defmodule PhoenixKitBooks.Typst.Document do
   The document has three parts:
 
     1. the page, from the format's settings: size, margins, facing pages;
-    2. the book's look, which is the same for every book until a book has a
-       layout of its own: type, paragraphs, chapter openings, running heads;
+    2. the book's look: its page templates (`PhoenixKitBooks.Layout`), which
+       say what stands in the header and footer of a page, and the type,
+       paragraphs and chapter openings, which are built in;
     3. the outline in reading order. A written item is its opening and its
        text (`PhoenixKitBooks.Typst.Emitter`); a title page, a copyright page
        and the contents are made from the book's properties and outline.
@@ -25,7 +26,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   is set narrow and centred: text does not run around it.
   """
 
-  alias PhoenixKitBooks.{Blocks, Formats, Galleries}
+  alias PhoenixKitBooks.{Blocks, Formats, Galleries, Layout}
   alias PhoenixKitBooks.Schemas.{Book, Chapter, Format}
   alias PhoenixKitBooks.Typst.Emitter
 
@@ -85,6 +86,7 @@ defmodule PhoenixKitBooks.Typst.Document do
     #let pkb-marks = #{marks}
     #let pkb-block(id, body) = if pkb-marks { link(#{Emitter.string(@mark_prefix)} + id, body) } else { body }
     #let pkb-title = [#{title}]
+    #let pkb-author = [#{Emitter.text(authors(book))}]
 
     #let pkb-break() = align(center, block(above: 1.4em, below: 1.4em, text(tracking: 0.6em)[∗∗∗]))
 
@@ -128,28 +130,25 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     #let pkb-front(body) = page(header: none, footer: none, body)
 
-    #let pkb-header = context {
+    #let pkb-masters = #{masters(Layout.read(book))}
+
+    #let pkb-furniture(area) = context {
       let here-page = here().page()
       let openings = query(heading.where(level: 1))
       let opens = openings.any(it => it.location().page() == here-page)
-      if not opens {
-        let before = openings.filter(it => it.location().page() < here-page)
-        set text(size: 0.8em, fill: luma(70))
-        if #{settings["facing"]} and calc.even(here-page) {
-          smallcaps(pkb-title)
-        } else if before.len() > 0 {
-          align(right, emph(before.last().body))
-        }
-      }
+      let before = openings.filter(it => it.location().page() <= here-page)
+      let chapter = if before.len() > 0 { before.last().body } else { [] }
+      let side = if #{settings["facing"]} and calc.even(here-page) { "verso" } else { "recto" }
+      let slots = pkb-masters.at(if opens { "opening" } else { "body" }).at(area).at(side)
+      set text(size: if area == "header" { 0.8em } else { 0.85em }, fill: if area == "header" { luma(70) } else { black })
+      grid(columns: (1fr, auto, 1fr), column-gutter: 1em, align: (left, center, right), ..slots.map(slot => slot(chapter)))
     }
-
-    #let pkb-footer = context align(center, text(size: 0.85em, counter(page).display()))
 
     #set document(title: pkb-title)
     #set page(
       width: #{mm(width)}, height: #{mm(height)},
       margin: #{margins(settings)},
-      header: pkb-header, footer: pkb-footer,
+      header: pkb-furniture("header"), footer: pkb-furniture("footer"),
     )
     #set text(size: 10.5pt, lang: #{Emitter.string(language(book))})
     #set par(justify: true, leading: 0.68em, spacing: 0.68em, first-line-indent: 1.2em)
@@ -172,6 +171,33 @@ defmodule PhoenixKitBooks.Typst.Document do
     #set footnote.entry(indent: 0pt)
     #show outline.entry.where(level: 1): set block(above: 0.9em)
     """
+  end
+
+  # The templates as a Typst dictionary: master → area → side → three
+  # functions from the current item's title to what the slot shows.
+  defp masters(%{"masters" => masters}) do
+    side = fn slots -> "(" <> Enum.map_join(Layout.slots(), ", ", &slot(slots[&1])) <> ",)" end
+    area = &dictionary(&1, side)
+    master = &dictionary(&1, area)
+    dictionary(masters, master)
+  end
+
+  defp dictionary(map, value) do
+    "(" <> Enum.map_join(map, ", ", fn {key, inner} -> "#{key}: #{value.(inner)}" end) <> ")"
+  end
+
+  defp slot(%{"kind" => "page"}), do: "(chapter) => counter(page).display()"
+  defp slot(%{"kind" => "title"}), do: "(chapter) => smallcaps(pkb-title)"
+  defp slot(%{"kind" => "chapter"}), do: "(chapter) => emph(chapter)"
+  defp slot(%{"kind" => "author"}), do: "(chapter) => pkb-author"
+  defp slot(%{"kind" => "text", "text" => text}), do: "(chapter) => [#{Emitter.text(text)}]"
+  defp slot(_slot), do: "(chapter) => []"
+
+  defp authors(book) do
+    book
+    |> Book.contributors_in(nil)
+    |> Enum.filter(&(&1.role == "author"))
+    |> Enum.map_join(", ", & &1.name)
   end
 
   defp margins(%{"margins" => false}), do: "0mm"
@@ -202,12 +228,6 @@ defmodule PhoenixKitBooks.Typst.Document do
 
   # `{source, ids}`: the item's Typst source and every ID it marks.
   defp item(%Chapter{kind: "title_page"} = item, book, _numbers, _images) do
-    authors =
-      book
-      |> Book.contributors_in(nil)
-      |> Enum.filter(&(&1.role == "author"))
-      |> Enum.map_join(", ", & &1.name)
-
     body = """
     #v(22%)
     #align(center)[
@@ -215,7 +235,7 @@ defmodule PhoenixKitBooks.Typst.Document do
       #v(0.6em)
       #text(size: 1.2em, style: "italic")[#{field(book, :subtitle)}]
       #v(2.4em)
-      #text(size: 1.1em)[#{Emitter.text(authors)}]
+      #text(size: 1.1em)[#{Emitter.text(authors(book))}]
       #v(1fr)
       #{field(book, :publisher)} \\
       #{field(book, :publisher_place)}

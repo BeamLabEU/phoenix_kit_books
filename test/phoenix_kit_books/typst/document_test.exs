@@ -209,6 +209,83 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     end
   end
 
+  describe "page templates" do
+    alias PhoenixKitBooks.Layout
+
+    test "the built-in ones: title and item title in the header, the number below" do
+      {source, _} = Document.source(book(), pdf(), [])
+
+      assert source =~
+               "body: (footer: (recto: ((chapter) => [], (chapter) => counter(page).display(), (chapter) => [],), " <>
+                 "verso: ((chapter) => [], (chapter) => counter(page).display(), (chapter) => [],)), " <>
+                 "header: (recto: ((chapter) => [], (chapter) => [], (chapter) => emph(chapter),), " <>
+                 "verso: ((chapter) => smallcaps(pkb-title), (chapter) => [], (chapter) => [],)))"
+
+      assert source =~ ~s|header: pkb-furniture("header"), footer: pkb-furniture("footer")|
+    end
+
+    test "the book's own are written as code, and its text as text" do
+      {:ok, layout} =
+        Layout.cast(Layout.defaults(), "opening", %{
+          "header" => %{
+            "recto" => %{
+              "left" => %{"kind" => "text", "text" => "#panic(1) *draft*"},
+              "center" => %{"kind" => "author"}
+            }
+          }
+        })
+
+      items = [item("chapter", "One", %{content: text("Text.\n")})]
+      {source, _} = Document.source(book(%{settings: %{"layout" => layout}}), pdf(), items)
+
+      assert source =~
+               "(chapter) => [\\#panic(1) \\*draft\\*], (chapter) => pkb-author, (chapter) => [],"
+
+      assert source =~ "#let pkb-author = [Ann Author]"
+      assert {:ok, [_]} = Typesetter.svg(source)
+    end
+
+    test "every kind typesets on facing and on single pages" do
+      slots = fn kinds ->
+        for {slot, kind} <- Enum.zip(Layout.slots(), kinds), into: %{} do
+          {slot, %{"kind" => kind, "text" => "Own text"}}
+        end
+      end
+
+      params = %{
+        "header" => %{
+          "verso" => slots.(~w(page title chapter)),
+          "recto" => slots.(~w(author text none))
+        },
+        "footer" => %{
+          "verso" => slots.(~w(text text text)),
+          "recto" => slots.(~w(chapter page title))
+        }
+      }
+
+      layout =
+        Enum.reduce(Layout.masters(), Layout.defaults(), fn master, layout ->
+          {:ok, layout} = Layout.cast(layout, master, params)
+          layout
+        end)
+
+      long = String.duplicate("Type was cast in lead and set by hand. ", 300)
+      items = [item("title_page", "T"), item("chapter", "One", %{content: text(long <> "\n")})]
+
+      for facing <- [true, false] do
+        {source, _} =
+          Document.source(
+            book(%{settings: %{"layout" => layout}}),
+            pdf(%{"facing" => facing}),
+            items
+          )
+
+        assert {:ok, pages} = Typesetter.svg(source)
+        assert length(pages) >= 3
+      end
+    end
+  end
+
   test "a book with no properties and an empty outline still typesets" do
     {source, targets} = Document.source(%Book{uuid: Ecto.UUID.generate(), title: nil}, pdf(), [])
     assert targets == %{}

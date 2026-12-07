@@ -20,8 +20,9 @@ In **Book properties → Title page**, owners can select the languages they plan
 
 The **Pages** tab typesets the book for one of its PDF formats and shows it a spread at a time: how the text
 flows, where each chapter opens and how many pages a size comes to. Choose a format to see another size; click a
-block to open the chapter it is in. Figures and galleries show the book's own images. The look is built in for now, and the PDF cannot be downloaded
-yet.
+block to open the chapter it is in. Figures and galleries show the book's own images. The book's owner sets its **page templates** beside the spread:
+what stands in the header and footer of a text page and of an opening page (page number, book title, chapter title,
+authors or a text of their own). Type and chapter openings are built in for now, and the PDF cannot be downloaded yet.
 
 History and diff pages and exports are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).

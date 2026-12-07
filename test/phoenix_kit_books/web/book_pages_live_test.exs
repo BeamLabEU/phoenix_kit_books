@@ -114,7 +114,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
     assert has_element?(view, "#pages-format option[selected][value='#{a5.uuid}']", "Paperback")
     assert has_element?(view, "#pages-format option", "Large · 215 × 279 mm")
     # An EPUB has no pages.
-    assert length(Regex.scan(~r/<option/, html)) == 2
+    formats = view |> element("#pages-format-select") |> render()
+    assert length(Regex.scan(~r/<option/, formats)) == 2
     assert html =~ ~s|viewBox="0 0 419.5|
 
     view |> form("#pages-format", %{"format" => letter.uuid}) |> render_change()
@@ -189,6 +190,104 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
     stranger = put_test_scope(conn, fake_scope(user: user_fixture()))
     assert {:error, {:live_redirect, %{to: to}}} = live(stranger, Paths.pages(book.uuid))
     assert to == Paths.index()
+  end
+
+  describe "page templates" do
+    alias PhoenixKitBooks.Layout
+
+    setup %{scope: scope, book: book} do
+      {:ok, format} = Formats.create(scope, book, "pdf", %{})
+      chapter(scope, book, "One", long(700))
+      %{format: format}
+    end
+
+    test "the owner sees them beside the spread, a page of text first", %{conn: conn, book: book} do
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+      typeset(view)
+
+      assert has_element?(view, "#layout-masters [role=tab][aria-selected=true]", "Text pages")
+      assert has_element?(view, "#layout-body-header-verso-left option[selected][value=title]")
+      assert has_element?(view, "#layout-body-header-recto-right option[selected][value=chapter]")
+      assert has_element?(view, "#layout-body-footer-recto-center option[selected][value=page]")
+      refute has_element?(view, "#layout-form input[type=text]")
+
+      view |> element("#layout-masters [role=tab]", "Opening pages") |> render_click()
+      assert has_element?(view, "#layout-opening-header-recto-right option[selected][value=none]")
+    end
+
+    test "a change is stored, logged and typeset", %{conn: conn, scope: scope, book: book} do
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid, page: 2))
+      before = typeset(view)
+
+      render_hook(view, "layout", %{
+        "master" => "body",
+        "layout" => %{
+          "header" => %{"verso" => %{"left" => %{"kind" => "text", "text" => "Proof"}}}
+        }
+      })
+
+      changed = typeset(view)
+      assert has_element?(view, "#layout-body-header-verso-left-text[value=Proof]")
+      assert has_element?(view, "#page-2")
+      refute changed == before
+
+      {:ok, stored} = Books.fetch_book(scope, book.uuid)
+
+      assert Layout.read(stored)["masters"]["body"]["header"]["verso"]["left"] ==
+               %{"kind" => "text", "text" => "Proof"}
+
+      assert_activity_logged("book.layout_changed", resource_uuid: book.uuid)
+    end
+
+    test "what the form cannot send is refused and nothing is stored", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+      typeset(view)
+
+      html =
+        render_hook(view, "layout", %{
+          "master" => "body",
+          "layout" => %{"footer" => %{"recto" => %{"center" => %{"kind" => "script"}}}}
+        })
+
+      assert html =~ "Check the page template"
+      assert render_hook(view, "layout", %{"master" => "cover"}) =~ "Check the page template"
+      assert render_hook(view, "master", %{"master" => "cover"}) =~ "layout-body-header"
+
+      {:ok, stored} = Books.fetch_book(scope, book.uuid)
+      assert Layout.read(stored) == Layout.defaults()
+    end
+
+    test "pages that do not face have one page to set", %{conn: conn, scope: scope, book: book} do
+      {:ok, single} = Formats.create(scope, book, "pdf", %{"facing" => "false"})
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid, format: single.uuid))
+      typeset(view)
+
+      assert has_element?(view, "#layout-body-header-recto-right")
+      refute has_element?(view, "#layout-body-header-verso-left")
+    end
+
+    test "an editor and a viewer see the pages without the templates", ctx do
+      %{conn: conn, book: book} = ctx
+
+      for role <- ["editor", "viewer"] do
+        user = user_fixture()
+        Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: user.uuid, role: role})
+
+        {:ok, view, _} =
+          live(put_test_scope(conn, fake_scope(user: user)), Paths.pages(book.uuid))
+
+        typeset(view)
+
+        assert has_element?(view, "#page-1")
+        refute has_element?(view, "#pages-layout")
+
+        assert render_hook(view, "layout", %{
+                 "master" => "body",
+                 "layout" => %{"footer" => %{"recto" => %{"center" => %{"kind" => "none"}}}}
+               }) =~ "You do not have permission"
+      end
+    end
   end
 
   test "a book that cannot be typeset says so and keeps the page up", ctx do

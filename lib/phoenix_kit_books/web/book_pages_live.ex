@@ -4,8 +4,13 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
   its PDF formats and shown a spread at a time.
 
   The page is for looking: how the text flows, where a chapter opens, how
-  many pages a size comes to. Nothing is edited here. A block on a page
-  leads to the outline item it belongs to.
+  many pages a size comes to. A block on a page leads to the outline item it
+  belongs to. The text is not edited here.
+
+  The book's owner also gets its page templates beside the spread
+  (`PhoenixKitBooks.Layout`): what stands in the header and footer of a page
+  of text and of an opening page. A change is stored at once and the book
+  typeset again, so the spread shows what it did.
 
   The book is typeset in a task (`PhoenixKitBooks.Pages.typeset/2`) when the
   page opens, when another format is chosen, and when anyone changes the
@@ -18,9 +23,9 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
 
   import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Pages, Paths}
+  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Layout, Pages, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
-  alias PhoenixKitBooks.Web.BookForm
+  alias PhoenixKitBooks.Web.{Activity, BookForm}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -38,6 +43,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
        error: nil,
        number: 1,
        spread: [],
+       templates: Layout.defaults(),
+       master: "body",
        subscribed: nil
      )}
   end
@@ -72,6 +79,26 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
       {"previous", [%{number: first} | _]} -> {:noreply, turn(socket, first - 1)}
       {"next", [_ | _] = spread} -> {:noreply, turn(socket, List.last(spread).number + 1)}
       _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("master", %{"master" => master}, socket) do
+    if master in Layout.masters(),
+      do: {:noreply, assign(socket, master: master)},
+      else: {:noreply, socket}
+  end
+
+  def handle_event("layout", %{"master" => master} = params, socket) do
+    %{book: book, templates: layout} = socket.assigns
+    scope = socket.assigns[:phoenix_kit_current_scope]
+
+    with {:ok, layout} <- Layout.cast(layout, master, Map.get(params, "layout", %{})),
+         {:ok, book} <- Layout.put(scope, book, layout) do
+      Activity.log(socket, "book.layout_changed", "book", book.uuid, %{master: master})
+      Events.book_changed(book.uuid)
+      {:noreply, socket |> assign(book: book, templates: Layout.read(book)) |> typeset()}
+    else
+      {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
     end
   end
 
@@ -141,6 +168,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
 
         assign(socket,
           book: book,
+          templates: Layout.read(book),
           chapters: Chapters.list_chapters(book),
           formats: book |> Formats.list() |> Enum.filter(&(&1.kind == "pdf")),
           subscribed: subscribed,
@@ -165,7 +193,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
   defp put_format(%{assigns: %{book: nil}} = socket, _uuid), do: socket
 
   defp put_format(socket, uuid) do
-    %{formats: formats, format: current, book: book} = socket.assigns
+    %{formats: formats, format: current} = socket.assigns
     format = Enum.find(formats, &(&1.uuid == uuid)) || List.first(formats)
 
     cond do
@@ -179,11 +207,19 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
         assign(socket, format: format, typesetting: true)
 
       true ->
-        socket
-        |> assign(format: format, typesetting: true, error: nil)
-        |> start_async(:typeset, fn -> {format.uuid, Pages.typeset(book, format)} end)
+        socket |> assign(format: format) |> typeset()
     end
   end
+
+  # A task started while another runs replaces it: the earlier result is
+  # dropped by LiveView.
+  defp typeset(%{assigns: %{book: book, format: format}} = socket) when not is_nil(format) do
+    socket
+    |> assign(typesetting: true, error: nil)
+    |> start_async(:typeset, fn -> {format.uuid, Pages.typeset(book, format)} end)
+  end
+
+  defp typeset(socket), do: socket
 
   # `nil` keeps the page the reader is on, as far as the book still has it.
   defp put_number(%{assigns: %{pages: nil}} = socket, text) do
@@ -258,6 +294,30 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
       item -> item.title
     end
   end
+
+  defp master_label("body"), do: gettext("Text pages")
+  defp master_label("opening"), do: gettext("Opening pages")
+
+  defp area_label("header"), do: gettext("Header")
+  defp area_label("footer"), do: gettext("Footer")
+
+  defp side_label("verso"), do: gettext("Left page")
+  defp side_label("recto"), do: gettext("Right page")
+
+  defp slot_label("left"), do: gettext("Left")
+  defp slot_label("center"), do: gettext("Centre")
+  defp slot_label("right"), do: gettext("Right")
+
+  defp kind_label("none"), do: gettext("Nothing")
+  defp kind_label("page"), do: gettext("Page number")
+  defp kind_label("title"), do: gettext("Book title")
+  defp kind_label("chapter"), do: gettext("Chapter title")
+  defp kind_label("author"), do: gettext("Authors")
+  defp kind_label("text"), do: gettext("Your own text")
+
+  # A format whose pages do not face sets every page as a right-hand page.
+  defp sides(%{facing: true}), do: Layout.sides()
+  defp sides(_pages), do: ["recto"]
 
   # With facing pages the first page is a right-hand page: an empty left
   # half keeps it where it will be in the book.
@@ -343,42 +403,118 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
 
       <p :if={@error} id="pages-error" role="alert" class="alert alert-error">{@error}</p>
 
-      <section
-        :if={@pages && @spread != []}
-        id="pages-spread"
-        aria-label={spread_label(@spread)}
-        class="flex justify-center rounded-box bg-base-200 p-4 sm:p-8"
-      >
-        <div :if={lone_right?(@pages, @spread)} class="w-full max-w-xl" aria-hidden="true"></div>
-        <div
-          :for={page <- @spread}
-          id={"page-#{page.number}"}
-          class="relative w-full max-w-xl bg-white shadow-lg ring-1 ring-black/10 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
+      <div class="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <section
+          :if={@pages && @spread != []}
+          id="pages-spread"
+          aria-label={spread_label(@spread)}
+          class="flex min-w-0 flex-1 justify-center rounded-box bg-base-200 p-4 sm:p-8"
         >
-          {Phoenix.HTML.raw(page.svg)}
-          <svg
-            viewBox={"0 0 #{@pages.width} #{@pages.height}"}
-            class="absolute inset-0"
-            role="group"
-            aria-label={gettext("Blocks on page %{number}", number: page.number)}
+          <div :if={lone_right?(@pages, @spread)} class="w-full max-w-xl" aria-hidden="true"></div>
+          <div
+            :for={page <- @spread}
+            id={"page-#{page.number}"}
+            class="relative w-full max-w-xl bg-white shadow-lg ring-1 ring-black/10 [&>svg]:block [&>svg]:h-auto [&>svg]:w-full"
           >
-            <rect
-              :for={mark <- page.marks}
-              id={"mark-#{page.number}-#{mark.id}"}
-              x={mark.x - 3}
-              y={mark.y - 2}
-              width={mark.width + 6}
-              height={mark.height + 4}
-              rx="2"
-              class="cursor-pointer fill-transparent hover:fill-primary/15"
-              phx-click="open"
-              phx-value-id={mark.id}
+            {Phoenix.HTML.raw(page.svg)}
+            <svg
+              viewBox={"0 0 #{@pages.width} #{@pages.height}"}
+              class="absolute inset-0"
+              role="group"
+              aria-label={gettext("Blocks on page %{number}", number: page.number)}
             >
-              <title>{item_title(@chapters, mark.item)}</title>
-            </rect>
-          </svg>
-        </div>
-      </section>
+              <rect
+                :for={mark <- page.marks}
+                id={"mark-#{page.number}-#{mark.id}"}
+                x={mark.x - 3}
+                y={mark.y - 2}
+                width={mark.width + 6}
+                height={mark.height + 4}
+                rx="2"
+                class="cursor-pointer fill-transparent hover:fill-primary/15"
+                phx-click="open"
+                phx-value-id={mark.id}
+              >
+                <title>{item_title(@chapters, mark.item)}</title>
+              </rect>
+            </svg>
+          </div>
+        </section>
+
+        <aside
+          :if={@pages && Books.can?(@book.role, :manage)}
+          id="pages-layout"
+          class="flex w-full shrink-0 flex-col gap-4 xl:w-80"
+        >
+          <div>
+            <h2 class="font-semibold">{gettext("Page templates")}</h2>
+            <p class="text-sm text-base-content/70">
+              {gettext("What stands at the top and bottom of a page, in every PDF of this book.")}
+            </p>
+          </div>
+
+          <div id="layout-masters" role="tablist" class="tabs tabs-box tabs-sm">
+            <button
+              :for={master <- Layout.masters()}
+              type="button"
+              role="tab"
+              aria-selected={to_string(master == @master)}
+              class={["tab", master == @master && "tab-active"]}
+              phx-click="master"
+              phx-value-master={master}
+            >
+              {master_label(master)}
+            </button>
+          </div>
+
+          <form id="layout-form" phx-change="layout" phx-submit="layout" class="flex flex-col gap-4">
+            <input type="hidden" name="master" value={@master} />
+            <fieldset :for={area <- Layout.areas()} class="flex flex-col gap-3">
+              <legend class="text-sm font-medium">{area_label(area)}</legend>
+              <div :for={side <- sides(@pages)} class="flex flex-col gap-1">
+                <span :if={@pages.facing} class="text-xs text-base-content/60">
+                  {side_label(side)}
+                </span>
+                <div
+                  :for={
+                    {slot, value} <-
+                      Enum.map(Layout.slots(), &{&1, @templates["masters"][@master][area][side][&1]})
+                  }
+                  class="flex flex-col gap-1"
+                >
+                  <label class="flex items-center gap-2 text-sm">
+                    <span class="w-14 shrink-0 text-base-content/70">{slot_label(slot)}</span>
+                    <select
+                      id={"layout-#{@master}-#{area}-#{side}-#{slot}"}
+                      name={"layout[#{area}][#{side}][#{slot}][kind]"}
+                      class="select select-sm min-w-0 flex-1"
+                    >
+                      <option
+                        :for={kind <- Layout.kinds()}
+                        value={kind}
+                        selected={kind == value["kind"]}
+                      >
+                        {kind_label(kind)}
+                      </option>
+                    </select>
+                  </label>
+                  <input
+                    :if={value["kind"] == "text"}
+                    id={"layout-#{@master}-#{area}-#{side}-#{slot}-text"}
+                    type="text"
+                    name={"layout[#{area}][#{side}][#{slot}][text]"}
+                    value={value["text"]}
+                    maxlength="200"
+                    phx-debounce="600"
+                    aria-label={gettext("Text")}
+                    class="input input-sm ml-16"
+                  />
+                </div>
+              </div>
+            </fieldset>
+          </form>
+        </aside>
+      </div>
     </div>
     """
   end

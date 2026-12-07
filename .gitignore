@@ -20,3 +20,6 @@ erl_crash.dump
 phoenix_kit_books-*.tar
 
 *.log
+
+# Core's default local bucket, should a test or a dev session store a file here.
+/priv/media/

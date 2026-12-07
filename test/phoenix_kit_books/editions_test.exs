@@ -24,6 +24,10 @@ defmodule PhoenixKitBooks.EditionsTest do
       Path.join(System.tmp_dir!(), "books-editions-test-#{System.unique_integer([:positive])}")
 
     Elixir.File.mkdir_p!(root)
+    # Core's migration seeds a local bucket at priv/media of the working
+    # directory, and a library's profile stores into it: it is pointed at the
+    # test's own directory, so no file lands in this repository.
+    Repo.update_all(Bucket, set: [endpoint: root])
     Repo.insert!(%Bucket{name: "Test", provider: "local", endpoint: root, enabled: true})
     # Core remembers the enabled buckets for a while.
     :persistent_term.erase(:phoenix_kit_buckets_cache)

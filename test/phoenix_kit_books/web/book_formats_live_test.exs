@@ -216,6 +216,10 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
         Path.join(System.tmp_dir!(), "books-lv-editions-#{System.unique_integer([:positive])}")
 
       File.mkdir_p!(root)
+      # Core's migration seeds a local bucket at priv/media of the working
+      # directory, and a library's profile stores into it: it is pointed at the
+      # test's own directory, so no file lands in this repository.
+      Repo.update_all(PhoenixKit.Modules.Storage.Bucket, set: [endpoint: root])
 
       Repo.insert!(%PhoenixKit.Modules.Storage.Bucket{
         name: "Test",

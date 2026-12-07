@@ -129,6 +129,86 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     assert {:ok, "%PDF" <> _} = Typesetter.pdf(source)
   end
 
+  # A 1 × 1 PNG.
+  @png Base.decode64!(
+         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+       )
+
+  describe "images" do
+    @file_uuid "0193a7c2-5d1e-7b3a-9c41-2f6e8a1b0d57"
+
+    test "a figure whose file the document can read is that image; any other is a box" do
+      known =
+        item("chapter", "One", %{content: text(~s|<Figure file="#{@file_uuid}">Seen</Figure>\n|)})
+
+      images = %{@file_uuid => @file_uuid <> ".png"}
+
+      {with_image, _} = Document.source(book(), pdf(), [known], images: images)
+
+      assert with_image =~
+               ~s|#pkb-figure(file: "#{@file_uuid}.png", place: "inline", credit: [])[Seen];|
+
+      assert {:ok, [_ | _]} = Typesetter.svg(with_image, %{(@file_uuid <> ".png") => @png})
+
+      {without, _} = Document.source(book(), pdf(), [known])
+      assert without =~ ~s|#pkb-figure(place: "inline", credit: [])[Seen];|
+      assert {:ok, [_ | _]} = Typesetter.svg(without)
+    end
+
+    test "an image the document was not given cannot be read" do
+      {source, _} =
+        Document.source(
+          book(),
+          pdf(),
+          [
+            item("chapter", "One", %{content: text(~s|<Figure file="#{@file_uuid}"/>\n|)})
+          ],
+          images: %{@file_uuid => "/etc/hostname"}
+        )
+
+      assert {:error, {:typeset, _}} = Typesetter.svg(source)
+    end
+
+    test "a gallery is set a page of its layout at a time, with captions when it shows them" do
+      image = fn n ->
+        %{"id" => "i#{n}", "file" => @file_uuid, "caption" => "Plate #{n}", "credit" => "A*B"}
+      end
+
+      gallery = fn settings ->
+        item("gallery", "Plates", %{
+          gallery: Map.merge(%{"images" => Enum.map(1..3, image)}, settings)
+        })
+      end
+
+      images = %{@file_uuid => "plate.png"}
+
+      {source, targets} =
+        Document.source(book(), pdf(), [gallery.(%{"layout" => "side", "fit" => "cover"})],
+          images: images
+        )
+
+      assert source =~
+               ~s|pkb-gallery(layout: "side", fit: "cover", (file: "plate.png", caption: [Plate 1], credit: [A\\*B]), (file: "plate.png", caption: [Plate 2]|
+
+      # Three images, two to a page: two pages of the gallery.
+      assert length(String.split(source, ", pkb-gallery(layout:")) == 3
+      assert map_size(targets) == 1
+      assert {:ok, pages} = Typesetter.svg(source, %{"plate.png" => @png})
+      assert length(pages) >= 2
+
+      {silent, _} =
+        Document.source(book(), pdf(), [gallery.(%{"captions" => false})], images: images)
+
+      assert silent =~ ~s|(file: "plate.png", caption: [], credit: [])|
+
+      for layout <- ~w(single stacked side grid) do
+        {source, _} = Document.source(book(), pdf(), [gallery.(%{"layout" => layout})])
+        assert source =~ "(file: none, caption: [Plate 1]"
+        assert {:ok, _} = Typesetter.svg(source)
+      end
+    end
+  end
+
   test "a book with no properties and an empty outline still typesets" do
     {source, targets} = Document.source(%Book{uuid: Ecto.UUID.generate(), title: nil}, pdf(), [])
     assert targets == %{}

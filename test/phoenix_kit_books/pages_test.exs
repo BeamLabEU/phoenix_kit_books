@@ -127,6 +127,127 @@ defmodule PhoenixKitBooks.PagesTest do
     end
   end
 
+  describe "images" do
+    alias PhoenixKit.Modules.Storage.{Bucket, File, FileInstance}
+    alias PhoenixKitBooks.Galleries
+    alias PhoenixKitBooks.Test.Repo
+
+    # A 1 × 1 PNG.
+    @png Base.decode64!(
+           "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+         )
+
+    setup do
+      root =
+        Path.join(System.tmp_dir!(), "books-pages-test-#{System.unique_integer([:positive])}")
+
+      Elixir.File.mkdir_p!(root)
+      Repo.insert!(%Bucket{name: "Test", provider: "local", endpoint: root, enabled: true})
+      # Core remembers the enabled buckets for a while.
+      :persistent_term.erase(:phoenix_kit_buckets_cache)
+
+      on_exit(fn ->
+        :persistent_term.erase(:phoenix_kit_buckets_cache)
+        Elixir.File.rm_rf!(root)
+      end)
+
+      %{root: root}
+    end
+
+    # One image of the book's library with the variants given, each
+    # `{variant, ext, bytes}`, stored in the test bucket.
+    defp image(ctx, book, variants) do
+      {:ok, library} = Galleries.library(ctx.scope, book, create: true)
+
+      file =
+        Repo.insert!(%File{
+          library_uuid: library.uuid,
+          original_file_name: "plate.png",
+          file_name: "plate.png",
+          mime_type: "image/png",
+          file_type: "image",
+          ext: "png",
+          file_checksum: String.duplicate("a", 64),
+          user_file_checksum: Ecto.UUID.generate(),
+          size: 70,
+          user_uuid: Books.user_uuid(ctx.scope),
+          status: "active"
+        })
+
+      for {variant, ext, bytes} <- variants do
+        path = "#{file.uuid}/#{variant}.#{ext}"
+        Elixir.File.mkdir_p!(Path.join(ctx.root, file.uuid))
+        Elixir.File.write!(Path.join(ctx.root, path), bytes)
+
+        Repo.insert!(%FileInstance{
+          file_uuid: file.uuid,
+          variant_name: variant,
+          file_name: path,
+          mime_type: "image/#{ext}",
+          ext: ext,
+          checksum: String.duplicate("b", 64),
+          size: byte_size(bytes),
+          processing_status: "completed"
+        })
+      end
+
+      file
+    end
+
+    test "read_images/3 takes the most wanted variant Typst reads, of this book only", ctx do
+      %{scope: scope, book: book} = ctx
+      mine = image(ctx, book, [{"original", "png", @png <> "x"}, {"medium", "png", @png}])
+      heic = image(ctx, book, [{"original", "heic", "not for typst"}])
+      {:ok, other} = Books.create_book(scope, %{"title" => "Another"})
+      foreign = image(ctx, other, [{"original", "png", @png}])
+
+      ids = [mine.uuid, heic.uuid, foreign.uuid, "not a uuid", nil]
+
+      assert Galleries.read_images(book, ids, ~w(medium original)) ==
+               %{mine.uuid => %{name: mine.uuid <> ".png", data: @png}}
+
+      assert %{data: original} = Galleries.read_images(book, ids, ~w(original medium))[mine.uuid]
+      assert original == @png <> "x"
+
+      assert Galleries.read_images(book, ids, ~w(large)) == %{}
+      assert Galleries.read_images(book, [], ~w(original)) == %{}
+    end
+
+    test "a file storage cannot hand over is left out", ctx do
+      file = image(ctx, ctx.book, [{"medium", "png", @png}])
+      Elixir.File.rm_rf!(Path.join(ctx.root, file.uuid))
+
+      assert Galleries.read_images(ctx.book, [file.uuid], ~w(medium)) == %{}
+    end
+
+    test "a figure's image is in the page; one that is gone is a box", ctx do
+      %{scope: scope, book: book, format: format} = ctx
+      file = image(ctx, book, [{"medium", "png", @png}])
+      chapter(scope, book, "One", ~s|<Figure file="#{file.uuid}">Seen</Figure>\n|)
+
+      {:ok, pages} = Pages.typeset(book, format)
+      {:ok, %{svg: with_image}} = Pages.page(pages, 1)
+      assert with_image =~ "<image"
+
+      Elixir.File.rm_rf!(Path.join(ctx.root, file.uuid))
+      {:ok, pages} = Pages.typeset(book, format)
+      {:ok, %{svg: without}} = Pages.page(pages, 1)
+      refute without =~ "<image"
+    end
+
+    test "an image Typst cannot read costs the images, not the pages", ctx do
+      %{scope: scope, book: book, format: format} = ctx
+      file = image(ctx, book, [{"medium", "png", "these bytes are no image"}])
+      chapter(scope, book, "One", ~s|<Figure file="#{file.uuid}">Seen</Figure>\n\nText.\n|)
+
+      assert {:ok, pages} = Pages.typeset(book, format)
+      {:ok, %{svg: svg, marks: marks}} = Pages.page(pages, 1)
+      refute svg =~ "<image"
+      assert length(marks) == 3
+      assert {:ok, "%PDF" <> _} = Pages.pdf(book, format)
+    end
+  end
+
   test "pdf/2 is the book as a PDF file", %{scope: scope, book: book, format: format} do
     chapter(scope, book, "One", "Text.\n")
     assert {:ok, "%PDF" <> _} = Pages.pdf(book, format)

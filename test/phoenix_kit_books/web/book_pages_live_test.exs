@@ -197,8 +197,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
 
     defmodule Failing do
       @behaviour PhoenixKitBooks.Typesetter
-      def svg(_source), do: {:error, {:typeset, "unknown variable: x"}}
-      def pdf(_source), do: {:error, {:typeset, "unknown variable: x"}}
+      def svg(_source, _assets), do: {:error, {:typeset, "unknown variable: x"}}
+      def pdf(_source, _assets), do: {:error, {:typeset, "unknown variable: x"}}
     end
 
     Application.put_env(:phoenix_kit_books, :typesetter, Failing)

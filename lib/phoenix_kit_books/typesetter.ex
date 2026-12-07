@@ -16,19 +16,27 @@ defmodule PhoenixKitBooks.Typesetter do
   @typedoc "What the engine said about source it could not typeset."
   @type error :: {:typeset, String.t()}
 
+  @typedoc """
+  The files the document may read, by the name it reads them under. They are
+  the only files it can read.
+  """
+  @type assets :: %{optional(String.t()) => binary()}
+
   @doc "The document's pages, one SVG image each, in order."
-  @callback svg(source :: String.t()) :: {:ok, [String.t()]} | {:error, error()}
+  @callback svg(source :: String.t(), assets()) :: {:ok, [String.t()]} | {:error, error()}
 
   @doc "The document as one PDF file."
-  @callback pdf(source :: String.t()) :: {:ok, binary()} | {:error, error()}
+  @callback pdf(source :: String.t(), assets()) :: {:ok, binary()} | {:error, error()}
 
   @doc "The document's pages as SVG images, through the configured adapter."
-  @spec svg(String.t()) :: {:ok, [String.t()]} | {:error, error()}
-  def svg(source) when is_binary(source), do: adapter().svg(source)
+  @spec svg(String.t(), assets()) :: {:ok, [String.t()]} | {:error, error()}
+  def svg(source, assets \\ %{}) when is_binary(source) and is_map(assets),
+    do: adapter().svg(source, assets)
 
   @doc "The document as a PDF file, through the configured adapter."
-  @spec pdf(String.t()) :: {:ok, binary()} | {:error, error()}
-  def pdf(source) when is_binary(source), do: adapter().pdf(source)
+  @spec pdf(String.t(), assets()) :: {:ok, binary()} | {:error, error()}
+  def pdf(source, assets \\ %{}) when is_binary(source) and is_map(assets),
+    do: adapter().pdf(source, assets)
 
   defp adapter,
     do: Application.get_env(:phoenix_kit_books, :typesetter, PhoenixKitBooks.Typesetter.Nif)

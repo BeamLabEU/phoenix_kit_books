@@ -10,25 +10,25 @@ defmodule PhoenixKitBooks.Typesetter.Nif do
       escape for it.
     * Typst resolves file paths against a root directory. The root given is
       an empty directory of this module's own, so a document can read no file
-      of the host.
+      of the host: only the assets it was given, which the package holds in
+      memory.
   """
   @behaviour PhoenixKitBooks.Typesetter
 
   @impl true
-  def svg(source), do: render(:render_to_svg, source)
+  def svg(source, assets), do: render(:render_to_svg, source, assets)
 
   @impl true
-  def pdf(source), do: render(:render_to_pdf, source)
+  def pdf(source, assets), do: render(:render_to_pdf, source, assets)
 
   # Through `apply/3`: the package's NIF stubs raise until the library is
   # loaded, from which Dialyzer concludes that a direct call never returns.
-  defp render(function, source) do
-    Typst |> apply(function, [plain(source), [], options()]) |> result()
+  defp render(function, source, assets) do
+    options = [root_dir: root(), assets: Map.to_list(assets)]
+    Typst |> apply(function, [plain(source), [], options]) |> result()
   end
 
   defp plain(source), do: String.replace(source, "<%", "<%%")
-
-  defp options, do: [root_dir: root()]
 
   defp root do
     path = Path.join(System.tmp_dir!(), "phoenix_kit_books_typst_root")

@@ -19,10 +19,13 @@ defmodule PhoenixKitBooks.Typst.Emitter do
   Straight quotes, `--`, `---` and `...` are left alone on purpose: Typst
   turns them into typographic quotes, dashes and an ellipsis.
 
-  ## Not drawn yet
+  ## Images
 
-  A figure and a Markdown image are drawn as a placeholder box
-  (`#pkb-figure`): no image file is read. Raw HTML is left out.
+  A figure is `#pkb-figure`. With `images:`, a map from a file's UUID to the
+  name the document can read it under, a figure whose file is in the map
+  carries that name; any other figure, and a Markdown image, which names an
+  address and not a file of the book, is drawn as a placeholder box. Raw HTML
+  is left out.
   """
 
   alias PhoenixKitBooks.{Blocks, Figures}
@@ -38,6 +41,7 @@ defmodule PhoenixKitBooks.Typst.Emitter do
 
   A Markdown heading of level *n* becomes a Typst heading of level
   *n* + `:heading_offset` (default 1: level 1 is the chapter's own title).
+  `:images` names the image files the document can read (see Images above).
   """
   @spec chapter([Block.t()], keyword()) :: String.t()
   def chapter(blocks, opts \\ []) when is_list(blocks) do
@@ -45,6 +49,7 @@ defmodule PhoenixKitBooks.Typst.Emitter do
 
     context = %{
       offset: Keyword.get(opts, :heading_offset, 1),
+      images: Keyword.get(opts, :images, %{}),
       footnotes:
         for(%MDEx.FootnoteDefinition{name: name} = note <- nodes, into: %{}, do: {name, note}),
       depth: 0
@@ -128,7 +133,7 @@ defmodule PhoenixKitBooks.Typst.Emitter do
 
   defp body(%Block{text: text}, nodes, context) do
     case Figures.parse(text) do
-      {:ok, figure} -> figure(figure)
+      {:ok, figure} -> figure(figure, context.images)
       :error -> nodes |> Enum.map(&block(&1, context)) |> join_blocks()
     end
   end
@@ -252,8 +257,14 @@ defmodule PhoenixKitBooks.Typst.Emitter do
 
   # ── Figures ────────────────────────────────────────────────────────
 
-  defp figure(%Figures{} = figure) do
-    "#pkb-figure(place: #{string(figure.place)}, credit: [#{text(figure.credit)}])" <>
+  defp figure(%Figures{} = figure, images) do
+    file =
+      case Map.get(images, figure.file) do
+        name when is_binary(name) -> "file: #{string(name)}, "
+        _ -> ""
+      end
+
+    "#pkb-figure(#{file}place: #{string(figure.place)}, credit: [#{text(figure.credit)}])" <>
       "[#{text(figure.caption)}];"
   end
 

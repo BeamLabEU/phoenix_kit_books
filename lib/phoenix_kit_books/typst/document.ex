@@ -21,7 +21,8 @@ defmodule PhoenixKitBooks.Typst.Document do
   covers, which is how `PhoenixKitBooks.Pages` learns where each block stands
   on a page. A document for print is made without marks.
 
-  Bleed is not drawn: the page is the trimmed page.
+  Bleed is not drawn: the page is the trimmed page. A figure placed `side`
+  is set narrow and centred: text does not run around it.
   """
 
   alias PhoenixKitBooks.{Blocks, Formats, Galleries}
@@ -41,7 +42,13 @@ defmodule PhoenixKitBooks.Typst.Document do
   The book as Typst source for `format`, and the document's targets.
 
   `items` are the live outline items in reading order with their text.
-  Options: `marks:` (default `false`).
+
+  Options:
+
+    * `:marks` - mark every block (default `false`)
+    * `:images` - a map from an image file's UUID to the name the typesetter
+      can read it under. A figure or gallery image whose file is not in it is
+      drawn as a grey box.
   """
   @spec source(Book.t(), Format.t(), [Chapter.t()], keyword()) :: {String.t(), targets()}
   def source(%Book{} = book, %Format{kind: "pdf"} = format, items, opts \\ []) do
@@ -53,9 +60,11 @@ defmodule PhoenixKitBooks.Typst.Document do
       |> Enum.with_index(1)
       |> Map.new(fn {item, number} -> {item.uuid, number} end)
 
+    images = Keyword.get(opts, :images, %{})
+
     {parts, targets} =
       Enum.map_reduce(items, %{}, fn item, targets ->
-        {source, ids} = item(item, book, numbers)
+        {source, ids} = item(item, book, numbers, images)
         {source, Enum.reduce(ids, targets, &Map.put(&2, &1, item.uuid))}
       end)
 
@@ -79,13 +88,33 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     #let pkb-break() = align(center, block(above: 1.4em, below: 1.4em, text(tracking: 0.6em)[∗∗∗]))
 
-    #let pkb-figure(place: "inline", credit: [], caption) = {
+    #let pkb-missing(width, height) = rect(width: width, height: height, fill: luma(238), stroke: 0.5pt + luma(170))
+
+    #let pkb-caption(caption, credit) = {
+      let parts = ()
+      if caption != [] and caption != none { parts.push(caption) }
+      if credit != [] and credit != none { parts.push(text(size: 0.9em, style: "normal", fill: luma(90), credit)) }
+      if parts.len() == 0 { none } else { parts.join(h(0.6em)) }
+    }
+
+    #let pkb-figure(file: none, place: "inline", credit: [], caption) = {
       let width = if place == "side" { 45% } else if place == "inline" { 75% } else { 100% }
-      let height = if place == "page" { 80% } else { 9em }
-      let box = rect(width: width, height: height, fill: luma(238), stroke: 0.5pt + luma(170),
-        align(center + horizon, text(size: 0.8em, fill: luma(110), credit)))
-      let has-caption = caption != [] and caption != none
-      figure(box, caption: if has-caption { caption } else { none }, numbering: none)
+      let picture = if file == none {
+        pkb-missing(width, if place == "page" { 80% } else { 9em })
+      } else if place == "page" {
+        image(file, width: 100%, height: 80%, fit: "contain")
+      } else {
+        image(file, width: width)
+      }
+      figure(picture, caption: pkb-caption(caption, credit), numbering: none)
+    }
+
+    #let pkb-gallery(layout: "single", fit: "contain", ..items) = {
+      let (columns, height) = if layout == "side" { (2, 55%) } else if layout == "grid" { (2, 32%) } else if layout == "stacked" { (1, 34%) } else { (1, 70%) }
+      grid(columns: (1fr,) * columns, gutter: 1em, ..items.pos().map(item => {
+        let picture = if item.file == none { pkb-missing(100%, height) } else { image(item.file, width: 100%, height: height, fit: fit) }
+        figure(picture, caption: pkb-caption(item.caption, item.credit), numbering: none)
+      }))
     }
 
     #let pkb-opening(id, number: none, outlined: true, title) = {
@@ -172,7 +201,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   # ── Outline items ──────────────────────────────────────────────────
 
   # `{source, ids}`: the item's Typst source and every ID it marks.
-  defp item(%Chapter{kind: "title_page"} = item, book, _numbers) do
+  defp item(%Chapter{kind: "title_page"} = item, book, _numbers, _images) do
     authors =
       book
       |> Book.contributors_in(nil)
@@ -196,7 +225,7 @@ defmodule PhoenixKitBooks.Typst.Document do
     {front(item, body), [item.uuid]}
   end
 
-  defp item(%Chapter{kind: "copyright_page"} = item, book, _numbers) do
+  defp item(%Chapter{kind: "copyright_page"} = item, book, _numbers, _images) do
     year = if book.copyright_year, do: "#{book.copyright_year} ", else: ""
 
     lines =
@@ -219,7 +248,7 @@ defmodule PhoenixKitBooks.Typst.Document do
     {front(item, body), [item.uuid]}
   end
 
-  defp item(%Chapter{kind: "contents"} = item, _book, _numbers) do
+  defp item(%Chapter{kind: "contents"} = item, _book, _numbers, _images) do
     source = """
     #pkb-opening(#{Emitter.string(item.uuid)}, outlined: false)[#{Emitter.text(item.title || "")}]
     #outline(title: none, depth: #{1 + (item.heading_depth || 0)})
@@ -228,24 +257,47 @@ defmodule PhoenixKitBooks.Typst.Document do
     {source, [item.uuid]}
   end
 
-  defp item(%Chapter{kind: "gallery"} = item, _book, _numbers) do
-    figures =
-      item
-      |> Galleries.settings()
-      |> Map.get("images", [])
-      |> Enum.map_join("\n\n", fn image ->
-        caption = if is_map(image), do: image["caption"], else: nil
-        "#pkb-figure(place: \"wide\", credit: [])[#{Emitter.text(to_string(caption || ""))}];"
+  # A gallery's pages follow its opening, each as the gallery's layout
+  # arranges it. An image is the book's file when the document can read it.
+  defp item(%Chapter{kind: "gallery"} = item, _book, _numbers, images) do
+    gallery = Galleries.settings(item)
+    fit = if gallery["fit"] == "cover", do: "cover", else: "contain"
+
+    pages =
+      gallery
+      |> Galleries.pages()
+      |> Enum.map_join("\n#pagebreak(weak: true)\n", fn page ->
+        items = Enum.map_join(page, ", ", &plate(&1, images, gallery["captions"]))
+
+        "#pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
+          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{items}))"
       end)
 
-    {opening(item, nil) <> figures <> "\n", [item.uuid]}
+    {opening(item, nil) <> pages <> "\n", [item.uuid]}
   end
 
-  defp item(%Chapter{} = item, _book, numbers) do
+  defp item(%Chapter{} = item, _book, numbers, images) do
     blocks = Blocks.parse(item.content || "")
     ids = for %{id: id} <- blocks, is_binary(id), do: id
-    {opening(item, numbers[item.uuid]) <> Emitter.chapter(blocks), [item.uuid | ids]}
+    text = Emitter.chapter(blocks, images: images)
+    {opening(item, numbers[item.uuid]) <> text, [item.uuid | ids]}
   end
+
+  defp plate(image, images, captions) when is_map(image) do
+    file =
+      case Map.get(images, image["file"]) do
+        name when is_binary(name) -> Emitter.string(name)
+        _ -> "none"
+      end
+
+    text = fn key ->
+      if captions, do: Emitter.text(to_string(image[key] || "")), else: ""
+    end
+
+    "(file: #{file}, caption: [#{text.("caption")}], credit: [#{text.("credit")}])"
+  end
+
+  defp plate(_image, _images, _captions), do: "(file: none, caption: [], credit: [])"
 
   defp opening(item, number) do
     number = if number, do: "number: [#{number}], ", else: ""

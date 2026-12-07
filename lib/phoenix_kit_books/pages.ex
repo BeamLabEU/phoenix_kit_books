@@ -9,6 +9,10 @@ defmodule PhoenixKitBooks.Pages do
   in it. The whole book is typeset every time: nothing is reused from an
   earlier run.
 
+  A figure's and a gallery's images are the book's own files, read from its
+  media library (`PhoenixKitBooks.Galleries.read_images/3`). One that cannot
+  be read is a grey box, and so is every image if Typst refuses one of them.
+
   A page is kept as a compressed SVG image and opened by `page/2`, which
   also answers the page's **marks**: for every block that has text on the
   page, the rectangle it covers. They are read out of the image, where the
@@ -20,7 +24,7 @@ defmodule PhoenixKitBooks.Pages do
   Lengths are in points, the unit of the image's own coordinates.
   """
 
-  alias PhoenixKitBooks.{Chapters, Typesetter}
+  alias PhoenixKitBooks.{Chapters, Figures, Galleries, Typesetter}
   alias PhoenixKitBooks.Schemas.{Book, Format}
   alias PhoenixKitBooks.Typst.Document
 
@@ -51,15 +55,22 @@ defmodule PhoenixKitBooks.Pages do
 
   @identity {1.0, 0.0, 0.0, 1.0, 0.0, 0.0}
 
+  # An image goes into a page's SVG whole, so the screen gets a small
+  # variant; a PDF gets the file as it was uploaded.
+  @screen_variants ~w(medium large small original)
+  @print_variants ~w(original large medium)
+
   @doc """
   The book as it stands, typeset for `format`. The caller has already
   fetched the book with the reader's scope.
   """
   @spec typeset(Book.t(), Format.t()) :: {:ok, t()} | {:error, Typesetter.error()}
   def typeset(%Book{} = book, %Format{kind: "pdf"} = format) do
-    {source, targets} = Document.source(book, format, Chapters.read_outline(book), marks: true)
+    items = Chapters.read_outline(book)
+    targets = book |> Document.source(format, items, marks: true) |> elem(1)
 
-    with {:ok, images} <- Typesetter.svg(source) do
+    with {:ok, images} <-
+           draw(book, format, items, @screen_variants, &Typesetter.svg/2, marks: true) do
       {width, height} = images |> List.first("") |> size()
 
       {:ok,
@@ -77,8 +88,40 @@ defmodule PhoenixKitBooks.Pages do
   @doc "The book as a PDF file for `format`, without marks."
   @spec pdf(Book.t(), Format.t()) :: {:ok, binary()} | {:error, Typesetter.error()}
   def pdf(%Book{} = book, %Format{kind: "pdf"} = format) do
-    {source, _targets} = Document.source(book, format, Chapters.read_outline(book))
-    Typesetter.pdf(source)
+    draw(book, format, Chapters.read_outline(book), @print_variants, &Typesetter.pdf/2, [])
+  end
+
+  # The book with its images. An image Typst cannot read fails the whole
+  # document, so a failure is tried once more without any: the pages then
+  # show grey boxes where the images go.
+  defp draw(book, format, items, variants, typesetter, opts) do
+    files = Galleries.read_images(book, image_files(items), variants)
+    names = Map.new(files, fn {uuid, %{name: name}} -> {uuid, name} end)
+    assets = Map.new(files, fn {_uuid, %{name: name, data: data}} -> {name, data} end)
+
+    {source, _targets} = Document.source(book, format, items, [images: names] ++ opts)
+
+    case typesetter.(source, assets) do
+      {:error, _reason} when assets != %{} ->
+        {source, _targets} = Document.source(book, format, items, opts)
+        typesetter.(source, %{})
+
+      result ->
+        result
+    end
+  end
+
+  defp image_files(items) do
+    Enum.flat_map(items, fn
+      %{kind: "gallery"} = item ->
+        for %{"file" => file} <- Galleries.settings(item)["images"], is_binary(file), do: file
+
+      %{content: content} when is_binary(content) ->
+        Figures.files(content)
+
+      _ ->
+        []
+    end)
   end
 
   @doc """

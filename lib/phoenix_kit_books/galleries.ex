@@ -3,6 +3,7 @@ defmodule PhoenixKitBooks.Galleries do
   import Ecto.Query
 
   alias PhoenixKit.Modules.Storage.{File, FileInstance, Libraries, Library, URLSigner}
+  alias PhoenixKit.Modules.Storage.Manager
   alias PhoenixKitBooks.Books
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitWeb.Components.Core.MediaThumbnail
@@ -71,6 +72,90 @@ defmodule PhoenixKitBooks.Galleries do
 
       Map.merge(file, %{url: original, thumb: thumb})
     end)
+  end
+
+  # What Typst reads. An SVG is left out: it can name other files.
+  @typeset_formats ~w(png jpg jpeg gif webp)
+  @max_typeset_image 25_000_000
+  @max_typeset_images 200_000_000
+
+  @doc """
+  The bytes of the book's own images, for typesetting: a map from file UUID
+  to `%{name: name, data: bytes}`, where `name` is the UUID and the format's
+  extension.
+
+  `variants` are the variant names to take, most wanted first: a page drawn
+  for the screen asks for a small one, a PDF for the original. A file of
+  another book, a file with no variant in a format Typst reads, one that is
+  too large and one storage cannot hand over are left out, as is everything
+  past the total size limit. The caller has fetched the book with the
+  reader's scope.
+  """
+  @spec read_images(Book.t(), [term()], [String.t()]) ::
+          %{optional(String.t()) => %{name: String.t(), data: binary()}}
+  def read_images(%Book{} = book, ids, variants) when is_list(ids) and is_list(variants) do
+    case for(id <- ids, {:ok, uuid} <- [Books.cast_uuid(id)], uniq: true, do: uuid) do
+      [] ->
+        %{}
+
+      uuids ->
+        book
+        |> typeset_instances(uuids, variants)
+        |> Enum.reduce({%{}, 0}, &read_image/2)
+        |> elem(0)
+    end
+  end
+
+  # For each file, its most wanted variant in a format Typst reads.
+  defp typeset_instances(book, uuids, variants) do
+    from(i in FileInstance,
+      join: f in subquery(file_query(book)),
+      on: f.uuid == i.file_uuid,
+      where:
+        i.file_uuid in ^uuids and i.processing_status == "completed" and
+          i.variant_name in ^variants and i.ext in ^@typeset_formats and
+          i.size <= ^@max_typeset_image,
+      select: %{
+        file: i.file_uuid,
+        variant: i.variant_name,
+        ext: i.ext,
+        path: i.file_name,
+        size: i.size
+      }
+    )
+    |> repo().all()
+    |> Enum.group_by(& &1.file)
+    |> Enum.map(fn {_file, instances} ->
+      Enum.min_by(instances, fn i -> Enum.find_index(variants, &(&1 == i.variant)) end)
+    end)
+    |> Enum.sort_by(& &1.file)
+  end
+
+  defp read_image(instance, {images, total}) do
+    with true <- total + instance.size <= @max_typeset_images,
+         {:ok, data} <- stored_bytes(instance.path) do
+      name = instance.file <> "." <> instance.ext
+      {Map.put(images, instance.file, %{name: name, data: data}), total + byte_size(data)}
+    else
+      _ -> {images, total}
+    end
+  end
+
+  # Storage hands a file over as a temporary copy on disk.
+  defp stored_bytes(path) do
+    case Manager.retrieve_file(path) do
+      {:ok, copy} ->
+        result = Elixir.File.read(copy)
+        _ = Elixir.File.rm(copy)
+        result
+
+      _ ->
+        :error
+    end
+  rescue
+    _ -> :error
+  catch
+    :exit, _ -> :error
   end
 
   defp thumbnails([]), do: %{}

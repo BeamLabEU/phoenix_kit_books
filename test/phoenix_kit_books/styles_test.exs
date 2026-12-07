@@ -32,6 +32,46 @@ defmodule PhoenixKitBooks.StylesTest do
     assert Styles.choices("unknown") == []
   end
 
+  describe "typefaces" do
+    alias PhoenixKitBooks.Typesetter
+
+    defp sample(font) do
+      Typesetter.svg("""
+      #set page(width: 12cm, height: 6cm)
+      #set text(font: #{inspect(font)})
+      Hamburgefonstiv *bold* _italic_ *_both_* Õö šž Привет, *мир* и _курсив_
+      """)
+    end
+
+    test "the choices are the families listed, the headings' with one more" do
+      fonts = Styles.fonts() |> Keyword.values() |> List.flatten()
+      assert Styles.choices("font") == fonts
+      assert Styles.choices("heading_font") == ["same" | fonts]
+      assert fonts == Enum.uniq(fonts)
+    end
+
+    # Typst sets a family it does not have in its own, without an error.
+    test "every family is one the typesetter has" do
+      {:ok, fallback} = sample("No Such Family")
+      assert {:ok, fallback} == sample("Libertinus Serif")
+
+      for font <- Styles.choices("font"), font != "Libertinus Serif" do
+        assert {:ok, set} = sample(font)
+        refute set == fallback, "#{font} is not a family the typesetter has"
+      end
+    end
+
+    test "every family shipped comes with its licence" do
+      fonts = Application.app_dir(:phoenix_kit_books, "priv/fonts")
+
+      for family <- File.ls!(fonts) do
+        files = File.ls!(Path.join(fonts, family))
+        assert "OFL.txt" in files, "#{family} has no licence"
+        assert Enum.any?(files, &String.ends_with?(&1, ".ttf"))
+      end
+    end
+  end
+
   describe "read/1" do
     test "a book that changed nothing has the built-in styles", %{book: book} do
       assert Styles.read(book) == Styles.defaults()

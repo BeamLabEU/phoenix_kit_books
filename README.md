@@ -22,7 +22,7 @@ The **Pages** tab typesets the book for one of its PDF formats and shows it a sp
 flows, where each chapter opens and how many pages a size comes to. Choose a format to see another size; click a
 block to open the chapter it is in. Figures and galleries show the book's own images. The book's owner sets its **page templates** beside the spread:
 what stands in the header and footer of a text page and of an opening page (page number, book title, chapter title,
-authors or a text of their own), and its **text styles**: typeface, size, line spacing, alignment, paragraphs,
+authors or a text of their own), and its **text styles**: typeface (eight families, see below), size, line spacing, alignment, paragraphs,
 hyphenation and how a chapter opens. The PDF cannot be downloaded yet.
 
 History and diff pages and exports are not built yet. The design for what comes next is in
@@ -75,3 +75,21 @@ See [`AGENTS.md`](AGENTS.md) for conventions.
 ## License
 
 MIT
+
+## Fonts
+
+A book is typeset in one of the families the module ships in `priv/fonts`, or one of the two Typst carries
+(Libertinus Serif, New Computer Modern). The fonts of the server are never used, so a book looks the same wherever it
+is typeset.
+
+| Family | Kind | Licence |
+| --- | --- | --- |
+| EB Garamond | serif | SIL Open Font License 1.1 |
+| Literata | serif | SIL Open Font License 1.1 |
+| PT Serif | serif | SIL Open Font License 1.1 |
+| Source Serif 4 | serif | SIL Open Font License 1.1 |
+| PT Sans | sans-serif | SIL Open Font License 1.1 |
+| Source Sans 3 | sans-serif | SIL Open Font License 1.1 |
+
+The files are unmodified copies from [Google Fonts](https://github.com/google/fonts); each family's licence and
+copyright notice is the `OFL.txt` in its directory. The module's own MIT licence does not cover them.

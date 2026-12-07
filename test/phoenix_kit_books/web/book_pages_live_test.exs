@@ -316,7 +316,15 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
       view |> element("#layout-panels [role=tab]", "Text styles") |> render_click()
 
       refute has_element?(view, "#layout-form")
-      assert has_element?(view, "#styles-font option[selected]", "Libertinus Serif")
+
+      assert has_element?(
+               view,
+               "#styles-font optgroup[label=Serif] option[selected]",
+               "Libertinus Serif"
+             )
+
+      assert has_element?(view, "#styles-font optgroup[label='Sans-serif'] option", "PT Sans")
+      assert has_element?(view, "#styles-heading_font optgroup option", "EB Garamond")
       assert has_element?(view, "#styles-size option[selected]", "10.5 pt")
       assert has_element?(view, "#styles-heading_font option[selected]", "Same as the text")
       assert has_element?(view, "#styles-hyphenate[checked]")

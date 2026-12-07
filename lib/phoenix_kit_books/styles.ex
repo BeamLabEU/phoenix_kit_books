@@ -25,9 +25,12 @@ defmodule PhoenixKitBooks.Styles do
 
   ## Typefaces
 
-  `choices("font")` are the families Typst carries in itself, so a book is
-  set the same on every host. A family installed on one server is not
-  offered.
+  `fonts/0` are the families a book may be set in: the ones this module
+  ships in `priv/fonts` (each under the SIL Open Font License, its text
+  beside the files) and the two Typst carries in itself. A book is therefore
+  set the same on every host; a family installed on one server is not
+  offered. Every family has Latin and Cyrillic, upright and italic, regular
+  and bold. A new family is its files in `priv/fonts` and its name here.
 
   Everyone who may open the book may read its styles; only its owner changes
   them.
@@ -36,7 +39,10 @@ defmodule PhoenixKitBooks.Styles do
   alias PhoenixKitBooks.Books
   alias PhoenixKitBooks.Schemas.Book
 
-  @fonts ["Libertinus Serif", "New Computer Modern"]
+  @serif ["EB Garamond", "Libertinus Serif", "Literata", "New Computer Modern", "PT Serif"] ++
+           ["Source Serif 4"]
+  @sans ["PT Sans", "Source Sans 3"]
+  @fonts @serif ++ @sans
 
   @choices [
     {"font", @fonts},
@@ -84,6 +90,10 @@ defmodule PhoenixKitBooks.Styles do
       nil -> []
     end
   end
+
+  @doc "The typefaces a book may be set in, by kind."
+  @spec fonts() :: [{:serif | :sans, [String.t()]}]
+  def fonts, do: [serif: @serif, sans: @sans]
 
   @doc "Whether an option is a switch."
   @spec switch?(String.t()) :: boolean()

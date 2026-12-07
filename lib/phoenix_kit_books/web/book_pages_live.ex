@@ -346,6 +346,17 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
     ]
   end
 
+  # A typeface is chosen from groups; every other choice from a plain list.
+  defp font_groups(option) when option in ["font", "heading_font"], do: Styles.fonts()
+  defp font_groups(_option), do: []
+
+  defp plain_choices("font"), do: []
+  defp plain_choices("heading_font"), do: ["same"]
+  defp plain_choices(option), do: Styles.choices(option)
+
+  defp font_kind(:serif), do: gettext("Serif")
+  defp font_kind(:sans), do: gettext("Sans-serif")
+
   defp option_label("font"), do: gettext("Typeface")
   defp option_label("size"), do: gettext("Size")
   defp option_label("leading"), do: gettext("Line spacing")
@@ -564,12 +575,17 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
                     class="select select-sm min-w-0 flex-1"
                   >
                     <option
-                      :for={choice <- Styles.choices(option)}
+                      :for={choice <- plain_choices(option)}
                       value={choice}
                       selected={choice == @styles[option]}
                     >
                       {choice_label(option, choice)}
                     </option>
+                    <optgroup :for={{kind, fonts} <- font_groups(option)} label={font_kind(kind)}>
+                      <option :for={font <- fonts} value={font} selected={font == @styles[option]}>
+                        {font}
+                      </option>
+                    </optgroup>
                   </select>
                 </label>
               </div>

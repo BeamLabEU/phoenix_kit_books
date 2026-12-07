@@ -1,0 +1,214 @@
+defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
+  use PhoenixKitBooks.LiveCase
+
+  alias PhoenixKitBooks.{Books, Chapters, Events, Formats, Paths}
+  alias PhoenixKitBooks.Schemas.Member
+  alias PhoenixKitBooks.Test.Repo
+
+  setup %{conn: conn} do
+    scope = fake_scope(user: user_fixture())
+    {:ok, book} = Books.create_book(scope, %{title: "Presses"})
+    %{scope: scope, book: book, conn: put_test_scope(conn, scope)}
+  end
+
+  defp chapter(scope, book, title, markdown) do
+    {:ok, chapter} = Chapters.create_chapter(scope, book, %{"title" => title})
+    {:ok, chapter} = Chapters.save_chapter(scope, book, chapter, markdown)
+    chapter
+  end
+
+  # Typesetting is quick, but not always within render_async's default wait
+  # when the whole suite is running.
+  defp typeset(view), do: render_async(view, 10_000)
+
+  defp long(times), do: String.duplicate("Type was cast in lead and set by hand. ", times) <> "\n"
+
+  test "the book's tabs lead to its pages", %{conn: conn, book: book} do
+    {:ok, view, _} = live(conn, Paths.book(book.uuid))
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             view |> element("#book-tabs a", "Pages") |> render_click()
+
+    assert to == Paths.pages(book.uuid)
+  end
+
+  test "a book without a PDF format is sent to its Formats tab", %{conn: conn, book: book} do
+    {:ok, view, html} = live(conn, Paths.pages(book.uuid))
+
+    assert html =~ "This book has no PDF format yet"
+    assert has_element?(view, "#book-tabs a.tab-active", "Pages")
+    assert has_element?(view, ~s|a[href="#{Paths.formats(book.uuid)}"]|, "Open Formats")
+    refute has_element?(view, "#pages-bar")
+  end
+
+  test "the book is typeset and its first page shown", %{conn: conn, scope: scope, book: book} do
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+    one = chapter(scope, book, "One", "First paragraph.\n")
+
+    # The page answers at once and says what it is doing.
+    assert conn |> get(Paths.pages(book.uuid)) |> html_response(200) =~ "Typesetting…"
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    html = typeset(view)
+    refute has_element?(view, "#pages-typesetting")
+    assert has_element?(view, "#pages-count", "of 1 page")
+    assert has_element?(view, "#page-1 svg")
+    assert has_element?(view, "#page-1 rect[phx-value-id='#{one.uuid}'] title", "One")
+    refute html =~ "pkb-block"
+  end
+
+  test "pages turn a spread at a time, and the address carries the page", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, format} = Formats.create(scope, book, "pdf", %{})
+    chapter(scope, book, "One", long(700))
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    typeset(view)
+
+    # A first page stands alone on the right.
+    assert has_element?(view, "#page-1")
+    refute has_element?(view, "#page-2")
+    assert has_element?(view, "#pages-previous[disabled]")
+
+    view |> element("#pages-next") |> render_click()
+    assert_patch(view, Paths.pages(book.uuid, format: format.uuid, page: 2))
+    assert has_element?(view, "#page-2")
+    assert has_element?(view, "#page-3")
+    refute has_element?(view, "#page-1")
+
+    view |> form("#pages-number", %{"page" => "1"}) |> render_submit()
+    assert_patch(view, Paths.pages(book.uuid, format: format.uuid, page: 1))
+    assert has_element?(view, "#page-1")
+
+    # A number past the end is the last page.
+    view |> form("#pages-number", %{"page" => "9999"}) |> render_submit()
+    assert has_element?(view, "#pages-next[disabled]")
+  end
+
+  test "an address opens at its page, and a page the book lacks is the nearest", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, format} = Formats.create(scope, book, "pdf", %{"facing" => "false"})
+    chapter(scope, book, "One", long(700))
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid, format: format.uuid, page: 2))
+    typeset(view)
+    assert has_element?(view, "#page-2")
+    # Pages that do not face are shown one at a time.
+    refute has_element?(view, "#page-3")
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid, format: format.uuid, page: "x"))
+    typeset(view)
+    assert has_element?(view, "#page-1")
+  end
+
+  test "choosing another format typesets the book for it", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, a5} = Formats.create(scope, book, "pdf", %{"name" => "Paperback"})
+    {:ok, letter} = Formats.create(scope, book, "pdf", %{"name" => "Large", "size" => "letter"})
+    {:ok, _} = Formats.create(scope, book, "epub", %{})
+    chapter(scope, book, "One", "Text.\n")
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    html = typeset(view)
+
+    assert has_element?(view, "#pages-format option[selected][value='#{a5.uuid}']", "Paperback")
+    assert has_element?(view, "#pages-format option", "Large · 215 × 279 mm")
+    # An EPUB has no pages.
+    assert length(Regex.scan(~r/<option/, html)) == 2
+    assert html =~ ~s|viewBox="0 0 419.5|
+
+    view |> form("#pages-format", %{"format" => letter.uuid}) |> render_change()
+    assert_patch(view, Paths.pages(book.uuid, format: letter.uuid))
+    html = typeset(view)
+
+    assert has_element?(view, "#pages-format option[selected][value='#{letter.uuid}']")
+    assert html =~ ~s|viewBox="0 0 612|
+  end
+
+  test "a block leads to its chapter, and an ID the page did not draw leads nowhere", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+    one = chapter(scope, book, "One", "First paragraph.\n")
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    typeset(view)
+
+    assert render_hook(view, "open", %{"id" => Ecto.UUID.generate()}) =~ "page-1"
+    assert render_hook(view, "open", %{"id" => %{"not" => "an id"}}) =~ "page-1"
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             view |> element("#page-1 rect[phx-value-id='#{one.uuid}']") |> render_click()
+
+    assert to == Paths.chapter(book.uuid, one.uuid)
+  end
+
+  test "a generated page leads to what it is made from", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+
+    {:ok, title} =
+      Chapters.create_chapter(scope, book, %{"title" => "Title", "kind" => "title_page"})
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    typeset(view)
+
+    assert {:error, {:live_redirect, %{to: to}}} =
+             view |> element("#page-1 rect[phx-value-id='#{title.uuid}']") |> render_click()
+
+    assert to == Paths.property_section(book.uuid, "title")
+  end
+
+  test "the pages follow the book when someone changes it", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+    one = chapter(scope, book, "One", "Short.\n")
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    typeset(view)
+    assert has_element?(view, "#pages-count", "of 1 page")
+
+    {:ok, stored} = Chapters.fetch_chapter(book, one.uuid)
+    {:ok, _} = Chapters.save_chapter(scope, book, stored, long(700))
+    Events.book_changed(book.uuid)
+
+    typeset(view)
+    refute has_element?(view, "#pages-count", "of 1 page")
+  end
+
+  test "a viewer sees the pages; someone who is not a member does not", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+    chapter(scope, book, "One", "Text.\n")
+
+    viewer = user_fixture()
+    Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: viewer.uuid, role: "viewer"})
+    {:ok, view, _} = live(put_test_scope(conn, fake_scope(user: viewer)), Paths.pages(book.uuid))
+    typeset(view)
+    assert has_element?(view, "#page-1 svg")
+
+    stranger = put_test_scope(conn, fake_scope(user: user_fixture()))
+    assert {:error, {:live_redirect, %{to: to}}} = live(stranger, Paths.pages(book.uuid))
+    assert to == Paths.index()
+  end
+
+  test "a book that cannot be typeset says so and keeps the page up", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, _} = Formats.create(scope, book, "pdf", %{})
+
+    defmodule Failing do
+      @behaviour PhoenixKitBooks.Typesetter
+      def svg(_source), do: {:error, {:typeset, "unknown variable: x"}}
+      def pdf(_source), do: {:error, {:typeset, "unknown variable: x"}}
+    end
+
+    Application.put_env(:phoenix_kit_books, :typesetter, Failing)
+    on_exit(fn -> Application.delete_env(:phoenix_kit_books, :typesetter) end)
+
+    {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+    typeset(view)
+
+    assert has_element?(view, "#pages-error", "The book could not be typeset.")
+    refute has_element?(view, "#pages-typesetting")
+    refute has_element?(view, "#pages-spread")
+  end
+end

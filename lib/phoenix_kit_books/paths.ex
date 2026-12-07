@@ -56,6 +56,19 @@ defmodule PhoenixKitBooks.Paths do
   @spec formats(String.t()) :: String.t()
   def formats(uuid), do: Routes.path("#{@base}/#{uuid}/formats")
 
+  @doc """
+  A book's pages: the book typeset for one of its PDF formats. `format:` and
+  `page:` name the format and the page shown.
+  """
+  @spec pages(String.t(), keyword()) :: String.t()
+  def pages(uuid, opts \\ []) do
+    query =
+      for key <- [:format, :page], value = opts[key], into: %{}, do: {Atom.to_string(key), value}
+
+    path = Routes.path("#{@base}/#{uuid}/pages")
+    if query == %{}, do: path, else: path <> "?" <> URI.encode_query(query)
+  end
+
   @doc "One gallery, its layout and its ordered images."
   def gallery(book_uuid, uuid), do: Routes.path("#{@base}/#{book_uuid}/galleries/#{uuid}")
 

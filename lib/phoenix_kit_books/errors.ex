@@ -30,6 +30,11 @@ defmodule PhoenixKitBooks.Errors do
   def message(:format_exists), do: gettext("The book already has this format.")
   def message(:format_limit), do: gettext("The book has as many formats as it can take.")
 
+  def message({:typeset, detail}) do
+    Logger.warning("[books] typesetting failed: #{for_log(detail)}")
+    gettext("The book could not be typeset.")
+  end
+
   def message(:gallery_changed),
     do: gettext("The gallery changed. Review the current order and try again.")
 

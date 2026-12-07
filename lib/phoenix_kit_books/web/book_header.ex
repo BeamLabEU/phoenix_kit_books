@@ -22,7 +22,7 @@ defmodule PhoenixKitBooks.Web.BookHeader do
     doc: "the outline, as `Chapters.list_chapters/2` gives it"
   )
 
-  attr(:active, :atom, required: true, values: [:outline, :media, :formats])
+  attr(:active, :atom, required: true, values: [:outline, :media, :formats, :pages])
 
   def book_header(assigns) do
     assigns =
@@ -42,7 +42,8 @@ defmodule PhoenixKitBooks.Web.BookHeader do
             {key, label, path} <- [
               {:outline, gettext("Book outline"), Paths.book(@book.uuid)},
               {:media, gettext("Media"), Paths.media(@book.uuid)},
-              {:formats, gettext("Formats"), Paths.formats(@book.uuid)}
+              {:formats, gettext("Formats"), Paths.formats(@book.uuid)},
+              {:pages, gettext("Pages"), Paths.pages(@book.uuid)}
             ]
           }
           navigate={path}

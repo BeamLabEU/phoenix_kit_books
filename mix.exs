@@ -96,6 +96,11 @@ defmodule PhoenixKitBooks.MixProject do
       # with the Markdown that was stored.
       pk_dep(:leaf, ">= 0.13.7 and < 1.0.0"),
 
+      # The typesetter: Typst as a precompiled Rust NIF. It draws a book's
+      # pages as SVG for the Pages tab and writes its PDFs. Reached only
+      # through `PhoenixKitBooks.Typesetter`.
+      {:typst, "~> 0.4.6"},
+
       # LiveView is needed for the admin pages.
       {:phoenix_live_view, "~> 1.1"},
 

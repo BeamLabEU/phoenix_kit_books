@@ -18,7 +18,12 @@ The book outline supports chapters, prefaces, appendices, glossaries and other s
 
 In **Book properties → Title page**, owners can select the languages they plan to translate the book into. An empty selection means no translations are planned. These choices are independent of the site language tabs for title-page and catalogue text. Chapter translation editing is planned.
 
-History and diff pages, formats, media and PDF output are not built yet. The design for what comes next is in
+The **Pages** tab typesets the book for one of its PDF formats and shows it a spread at a time: how the text
+flows, where each chapter opens and how many pages a size comes to. Choose a format to see another size; click a
+block to open the chapter it is in. The look is built in for now, images are drawn as grey boxes, and the PDF cannot
+be downloaded yet.
+
+History and diff pages and exports are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).
 
 ## Installation

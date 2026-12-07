@@ -11,626 +11,627 @@ msgstr ""
 "Language: et\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: lib/phoenix_kit_books.ex:242
+#: lib/phoenix_kit_books.ex:255
 #: lib/phoenix_kit_books/web/book_formats_live.ex:27
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
+#: lib/phoenix_kit_books/web/book_pages_live.ex:30
 #: lib/phoenix_kit_books/web/book_properties_live.ex:50
 #: lib/phoenix_kit_books/web/books_live.ex:27
 #: lib/phoenix_kit_books/web/chapter_live.ex:27
-#: lib/phoenix_kit_books/web/gallery_live.ex:27
+#: lib/phoenix_kit_books/web/gallery_live.ex:28
 #, elixir-autogen, elixir-format
 msgid "Books"
 msgstr "Raamatud"
 
-#: lib/phoenix_kit_books/web/books_live.ex:131
+#: lib/phoenix_kit_books/web/books_live.ex:139
 #, elixir-autogen, elixir-format
 msgid "Books you create will be listed here."
 msgstr "Sinu loodud raamatud ilmuvad siia."
 
-#: lib/phoenix_kit_books.ex:249
+#: lib/phoenix_kit_books.ex:263
 #, elixir-autogen, elixir-format
 msgid "Manage books"
 msgstr "Raamatute haldamine"
 
-#: lib/phoenix_kit_books/web/books_live.ex:130
+#: lib/phoenix_kit_books/web/books_live.ex:138
 #, elixir-autogen, elixir-format
 msgid "No books yet"
 msgstr "Raamatuid veel pole"
 
-#: lib/phoenix_kit_books/errors.ex:69
+#: lib/phoenix_kit_books/errors.ex:74
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr "Midagi läks valesti. Proovi uuesti."
 
-#: lib/phoenix_kit_books/errors.ex:40
+#: lib/phoenix_kit_books/errors.ex:45
 #, elixir-autogen, elixir-format
 msgid "That no longer exists."
 msgstr "Seda pole enam olemas."
 
-#: lib/phoenix_kit_books/errors.ex:59
+#: lib/phoenix_kit_books/errors.ex:64
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr "Peatükkide loend muutus ümberjärjestamise ajal. Laadi leht uuesti ja proovi veel kord."
 
-#: lib/phoenix_kit_books/errors.ex:56
+#: lib/phoenix_kit_books/errors.ex:61
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr "See peatükk on salvestamiseks liiga pikk. Jaga see kaheks peatükiks."
 
-#: lib/phoenix_kit_books/errors.ex:43
+#: lib/phoenix_kit_books/errors.ex:48
 #, elixir-autogen, elixir-format
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr "Keegi teine salvestas selle peatüki pärast seda, kui sa selle avasid. Laadi see uuesti, et näha tema versiooni."
 
-#: lib/phoenix_kit_books/errors.ex:52
+#: lib/phoenix_kit_books/errors.ex:57
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr "Tekstis on märk, mida peatükk ei saa sisaldada. Eemalda see ja salvesta uuesti."
 
-#: lib/phoenix_kit_books/errors.ex:39
+#: lib/phoenix_kit_books/errors.ex:44
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to do that."
 msgstr "Sul pole selleks õigust."
 
-#: lib/phoenix_kit_books/web/book_header.ex:61
+#: lib/phoenix_kit_books/web/book_header.ex:62
 #, elixir-autogen, elixir-format
 msgid "%{count} chapter"
 msgid_plural "%{count} chapters"
 msgstr[0] "%{count} peatükk"
 msgstr[1] "%{count} peatükki"
 
-#: lib/phoenix_kit_books/web/book_live.ex:459
+#: lib/phoenix_kit_books/web/book_live.ex:477
 #, elixir-autogen, elixir-format
 msgid "%{count} revision"
 msgid_plural "%{count} revisions"
 msgstr[0] "%{count} redaktsioon"
 msgstr[1] "%{count} redaktsiooni"
 
-#: lib/phoenix_kit_books/web/book_header.ex:62
-#: lib/phoenix_kit_books/web/book_live.ex:642
+#: lib/phoenix_kit_books/web/book_header.ex:63
+#: lib/phoenix_kit_books/web/book_live.ex:660
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
 msgid_plural "%{count} words"
 msgstr[0] "%{count} sõna"
 msgstr[1] "%{count} sõna"
 
-#: lib/phoenix_kit_books/web/books_live.ex:110
+#: lib/phoenix_kit_books/web/books_live.ex:118
 #, elixir-autogen, elixir-format
 msgid "All books"
 msgstr "Kõik raamatud"
 
-#: lib/phoenix_kit_books.ex:243
+#: lib/phoenix_kit_books.ex:256
 #: lib/phoenix_kit_books/web/book_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Book"
 msgstr "Raamat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:583
-#: lib/phoenix_kit_books/web/book_live.ex:611
-#: lib/phoenix_kit_books/web/book_properties_live.ex:623
-#: lib/phoenix_kit_books/web/chapter_live.ex:706
-#: lib/phoenix_kit_books/web/chapter_live.ex:821
+#: lib/phoenix_kit_books/web/book_formats_live.ex:611
+#: lib/phoenix_kit_books/web/book_live.ex:629
+#: lib/phoenix_kit_books/web/book_properties_live.ex:635
+#: lib/phoenix_kit_books/web/chapter_live.ex:738
+#: lib/phoenix_kit_books/web/chapter_live.ex:853
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "Tühista"
 
-#: lib/phoenix_kit_books/web/books_live.ex:143
+#: lib/phoenix_kit_books/web/books_live.ex:151
 #, elixir-autogen, elixir-format
 msgid "Chapters"
 msgstr "Peatükid"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:620
+#: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "Create book"
 msgstr "Loo raamat"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:355
-#: lib/phoenix_kit_books/web/books_live.ex:210
+#: lib/phoenix_kit_books/web/book_properties_live.ex:367
+#: lib/phoenix_kit_books/web/books_live.ex:218
 #, elixir-autogen, elixir-format
 msgid "Editor"
 msgstr "Toimetaja"
 
-#: lib/phoenix_kit_books/web/books_live.ex:145
+#: lib/phoenix_kit_books/web/books_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "Last changed"
 msgstr "Viimati muudetud"
 
-#: lib/phoenix_kit_books/web/book_live.ex:493
-#: lib/phoenix_kit_books/web/book_properties_live.ex:745
-#: lib/phoenix_kit_books/web/book_properties_live.ex:746
+#: lib/phoenix_kit_books/web/book_live.ex:511
+#: lib/phoenix_kit_books/web/book_properties_live.ex:757
+#: lib/phoenix_kit_books/web/book_properties_live.ex:758
 #, elixir-autogen, elixir-format
 msgid "Move down"
 msgstr "Liiguta alla"
 
-#: lib/phoenix_kit_books/web/book_live.ex:503
-#: lib/phoenix_kit_books/web/books_live.ex:185
-#: lib/phoenix_kit_books/web/books_live.ex:186
+#: lib/phoenix_kit_books/web/book_live.ex:521
+#: lib/phoenix_kit_books/web/books_live.ex:193
+#: lib/phoenix_kit_books/web/books_live.ex:194
 #, elixir-autogen, elixir-format
 msgid "Move to trash"
 msgstr "Teisalda prügikasti"
 
-#: lib/phoenix_kit_books/web/book_live.ex:485
-#: lib/phoenix_kit_books/web/book_properties_live.ex:733
-#: lib/phoenix_kit_books/web/book_properties_live.ex:734
+#: lib/phoenix_kit_books/web/book_live.ex:503
+#: lib/phoenix_kit_books/web/book_properties_live.ex:745
+#: lib/phoenix_kit_books/web/book_properties_live.ex:746
 #, elixir-autogen, elixir-format
 msgid "Move up"
 msgstr "Liiguta üles"
 
-#: lib/phoenix_kit_books/web/book_live.ex:507
-#: lib/phoenix_kit_books/web/books_live.ex:180
+#: lib/phoenix_kit_books/web/book_live.ex:525
+#: lib/phoenix_kit_books/web/books_live.ex:188
 #, elixir-autogen, elixir-format
 msgid "Move “%{title}” to the trash? You can restore it later."
 msgstr "Kas teisaldada „%{title}“ prügikasti? Saad selle hiljem taastada."
 
-#: lib/phoenix_kit_books/web/books_live.ex:102
+#: lib/phoenix_kit_books/web/books_live.ex:110
 #, elixir-autogen, elixir-format
 msgid "My books"
 msgstr "Minu raamatud"
 
 #: lib/phoenix_kit_books/web/book_properties_live.ex:70
-#: lib/phoenix_kit_books/web/books_live.ex:123
+#: lib/phoenix_kit_books/web/books_live.ex:131
 #, elixir-autogen, elixir-format
 msgid "New book"
 msgstr "Uus raamat"
 
-#: lib/phoenix_kit_books/web/books_live.ex:209
+#: lib/phoenix_kit_books/web/books_live.ex:217
 #, elixir-autogen, elixir-format
 msgid "Owner"
 msgstr "Omanik"
 
-#: lib/phoenix_kit_books/web/book_live.ex:570
-#: lib/phoenix_kit_books/web/books_live.ex:197
+#: lib/phoenix_kit_books/web/book_live.ex:588
+#: lib/phoenix_kit_books/web/books_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr "Taasta"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:581
-#: lib/phoenix_kit_books/web/book_live.ex:543
-#: lib/phoenix_kit_books/web/book_properties_live.ex:620
-#: lib/phoenix_kit_books/web/chapter_live.ex:818
-#: lib/phoenix_kit_books/web/gallery_live.ex:235
-#: lib/phoenix_kit_books/web/gallery_live.ex:406
+#: lib/phoenix_kit_books/web/book_formats_live.ex:609
+#: lib/phoenix_kit_books/web/book_live.ex:561
+#: lib/phoenix_kit_books/web/book_properties_live.ex:632
+#: lib/phoenix_kit_books/web/chapter_live.ex:850
+#: lib/phoenix_kit_books/web/gallery_live.ex:246
+#: lib/phoenix_kit_books/web/gallery_live.ex:417
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr "Salvesta"
 
-#: lib/phoenix_kit_books/web/book_live.ex:347
+#: lib/phoenix_kit_books/web/book_live.ex:365
 #: lib/phoenix_kit_books/web/book_properties_live.ex:90
 #, elixir-autogen, elixir-format
 msgid "That book does not exist, or you may not open it."
 msgstr "Seda raamatut pole olemas või sul pole õigust seda avada."
 
-#: lib/phoenix_kit_books/web/books_live.ex:136
+#: lib/phoenix_kit_books/web/books_live.ex:144
 #, elixir-autogen, elixir-format
 msgid "The trash is empty"
 msgstr "Prügikast on tühi"
 
-#: lib/phoenix_kit_books/web/book_live.ex:608
-#: lib/phoenix_kit_books/web/book_properties_live.ex:421
-#: lib/phoenix_kit_books/web/books_live.ex:142
-#: lib/phoenix_kit_books/web/gallery_live.ex:225
+#: lib/phoenix_kit_books/web/book_live.ex:626
+#: lib/phoenix_kit_books/web/book_properties_live.ex:433
+#: lib/phoenix_kit_books/web/books_live.ex:150
+#: lib/phoenix_kit_books/web/gallery_live.ex:236
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Pealkiri"
 
-#: lib/phoenix_kit_books/web/books_live.ex:119
+#: lib/phoenix_kit_books/web/books_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "Trash"
 msgstr "Prügikast"
 
-#: lib/phoenix_kit_books/web/books_live.ex:211
+#: lib/phoenix_kit_books/web/books_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "Viewer"
 msgstr "Lugeja"
 
-#: lib/phoenix_kit_books/web/books_live.ex:144
+#: lib/phoenix_kit_books/web/books_live.ex:152
 #, elixir-autogen, elixir-format
 msgid "Your role"
 msgstr "Sinu roll"
 
-#: lib/phoenix_kit_books/web/book_live.ex:207
-#: lib/phoenix_kit_books/web/books_live.ex:59
+#: lib/phoenix_kit_books/web/book_live.ex:200
+#: lib/phoenix_kit_books/web/books_live.ex:61
 #, elixir-autogen, elixir-format
 msgid "“%{title}” was moved to the trash."
 msgstr "„%{title}“ teisaldati prügikasti."
 
-#: lib/phoenix_kit_books/web/books_live.ex:74
+#: lib/phoenix_kit_books/web/books_live.ex:81
 #, elixir-autogen, elixir-format
 msgid "“%{title}” was restored."
 msgstr "„%{title}“ taastati."
 
-#: lib/phoenix_kit_books.ex:247
+#: lib/phoenix_kit_books.ex:261
 #: lib/phoenix_kit_books/schemas/chapter.ex:76
 #: lib/phoenix_kit_books/web/chapter_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Chapter"
 msgstr "Peatükk"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:458
-#: lib/phoenix_kit_books/web/chapter_live.ex:472
-#: lib/phoenix_kit_books/web/chapter_live.ex:494
+#: lib/phoenix_kit_books/web/chapter_live.ex:482
+#: lib/phoenix_kit_books/web/chapter_live.ex:496
+#: lib/phoenix_kit_books/web/chapter_live.ex:518
 #, elixir-autogen, elixir-format
 msgid "Nothing has changed since the last save."
 msgstr "Pärast viimast salvestamist pole midagi muutunud."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:612
+#: lib/phoenix_kit_books/web/chapter_live.ex:644
 #, elixir-autogen, elixir-format
 msgid "Revision %{number}"
 msgstr "Redaktsioon %{number}"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:507
+#: lib/phoenix_kit_books/web/chapter_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "Saved as revision %{number}."
 msgstr "Salvestatud redaktsioonina %{number}."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:716
+#: lib/phoenix_kit_books/web/chapter_live.ex:748
 #, elixir-autogen, elixir-format
 msgid "Start writing."
 msgstr "Alusta kirjutamist."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:575
+#: lib/phoenix_kit_books/web/chapter_live.ex:607
 #, elixir-autogen, elixir-format
 msgid "That chapter does not exist, or you may not open it."
 msgstr "Seda peatükki pole olemas või sul pole õigust seda avada."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:614
+#: lib/phoenix_kit_books/web/chapter_live.ex:646
 #, elixir-autogen, elixir-format
 msgid "Unsaved changes"
 msgstr "Salvestamata muudatused"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:463
+#: lib/phoenix_kit_books/web/book_properties_live.ex:475
 #, elixir-autogen, elixir-format
 msgid "Primary language"
 msgstr "Põhikeel"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:470
+#: lib/phoenix_kit_books/web/book_properties_live.ex:482
 #, elixir-autogen, elixir-format
 msgid "Primary language (code)"
 msgstr "Põhikeel (kood)"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:474
+#: lib/phoenix_kit_books/web/book_properties_live.ex:486
 #, elixir-autogen, elixir-format
 msgid "The language the book is written in. Translations are made from it."
 msgstr "Keel, milles raamat on kirjutatud. Tõlked tehakse selle põhjal."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:777
+#: lib/phoenix_kit_books/web/book_properties_live.ex:789
 #, elixir-autogen, elixir-format
 msgid "Add a person"
 msgstr "Lisa isik"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:781
+#: lib/phoenix_kit_books/web/book_properties_live.ex:793
 #, elixir-autogen, elixir-format
 msgid "Add people on the main language's tab first."
 msgstr "Lisa isikud esmalt põhikeele vahekaardil."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:360
+#: lib/phoenix_kit_books/web/book_properties_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Afterword by"
 msgstr "Järelsõna"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:559
+#: lib/phoenix_kit_books/web/book_properties_live.ex:571
 #, elixir-autogen, elixir-format
 msgid "All rights reserved."
 msgstr "Kõik õigused kaitstud."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:354
+#: lib/phoenix_kit_books/web/book_properties_live.ex:366
 #, elixir-autogen, elixir-format
 msgid "Author"
 msgstr "Autor"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:695
+#: lib/phoenix_kit_books/web/book_properties_live.ex:707
 #, elixir-autogen, elixir-format
 msgid "Authors and contributors"
 msgstr "Autorid ja kaasautorid"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:607
+#: lib/phoenix_kit_books/web/book_properties_live.ex:619
 #, elixir-autogen, elixir-format
 msgid "BISAC or Thema codes, separated by commas. The same in every language."
 msgstr "BISAC- või Thema-koodid, komadega eraldatult. Kõigis keeltes samad."
 
-#: lib/phoenix_kit_books.ex:244
+#: lib/phoenix_kit_books.ex:257
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Book properties"
 msgstr "Raamatu omadused"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:361
+#: lib/phoenix_kit_books/web/book_properties_live.ex:373
 #, elixir-autogen, elixir-format
 msgid "Contributor"
 msgstr "Kaastööline"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:545
+#: lib/phoenix_kit_books/web/book_properties_live.ex:557
 #, elixir-autogen, elixir-format
 msgid "Copyright holder"
 msgstr "Autoriõiguse omaja"
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:84
-#: lib/phoenix_kit_books/web/book_properties_live.ex:636
+#: lib/phoenix_kit_books/web/book_properties_live.ex:648
 #, elixir-autogen, elixir-format
 msgid "Copyright page"
 msgstr "Tiitellehe pööre"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:552
+#: lib/phoenix_kit_books/web/book_properties_live.ex:564
 #, elixir-autogen, elixir-format
 msgid "Copyright year"
 msgstr "Autoriõiguse aasta"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:568
+#: lib/phoenix_kit_books/web/book_properties_live.ex:580
 #, elixir-autogen, elixir-format
 msgid "Cover design, typesetting, printing and other credits, one per line."
 msgstr "Kaanekujundus, küljendus, trükk ja muud tegijad, igaüks eraldi real."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:566
+#: lib/phoenix_kit_books/web/book_properties_live.ex:578
 #, elixir-autogen, elixir-format
 msgid "Credits"
 msgstr "Tegijad"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:587
+#: lib/phoenix_kit_books/web/book_properties_live.ex:599
 #, elixir-autogen, elixir-format
 msgid "Description"
 msgstr "Kirjeldus"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:637
+#: lib/phoenix_kit_books/web/book_properties_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "Discovery"
 msgstr "Leitavus"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:443
+#: lib/phoenix_kit_books/web/book_properties_live.ex:455
 #, elixir-autogen, elixir-format
 msgid "Edition"
 msgstr "Trükk"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:359
+#: lib/phoenix_kit_books/web/book_properties_live.ex:371
 #, elixir-autogen, elixir-format
 msgid "Foreword by"
 msgstr "Eessõna"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:612
+#: lib/phoenix_kit_books/web/book_properties_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "General readers"
 msgstr "Lai lugejaskond"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:573
+#: lib/phoenix_kit_books/web/book_properties_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "ISBNs are not here: each format of the book has its own, and they are entered with the formats."
 msgstr "ISBN-e siin ei ole: raamatu igal vormingul on oma ISBN ja need sisestatakse vormingute juures."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:357
+#: lib/phoenix_kit_books/web/book_properties_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "Illustrator"
 msgstr "Illustraator"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:611
+#: lib/phoenix_kit_books/web/book_properties_live.ex:623
 #, elixir-autogen, elixir-format
 msgid "Intended audience"
 msgstr "Sihtrühm"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:597
+#: lib/phoenix_kit_books/web/book_properties_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "Keywords"
 msgstr "Märksõnad"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:430
+#: lib/phoenix_kit_books/web/book_properties_live.ex:442
 #, elixir-autogen, elixir-format
 msgid "Leave empty when the book is not part of a series."
 msgstr "Jäta tühjaks, kui raamat ei kuulu sarja."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:721
-#: lib/phoenix_kit_books/web/book_properties_live.ex:722
+#: lib/phoenix_kit_books/web/book_properties_live.ex:733
+#: lib/phoenix_kit_books/web/book_properties_live.ex:734
 #, elixir-autogen, elixir-format
 msgid "Name as printed"
 msgstr "Nimi trükitud kujul"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:768
+#: lib/phoenix_kit_books/web/book_properties_live.ex:780
 #, elixir-autogen, elixir-format
 msgid "Name in this language"
 msgstr "Nimi selles keeles"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:436
+#: lib/phoenix_kit_books/web/book_properties_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "Number in series"
 msgstr "Number sarjas"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:285
+#: lib/phoenix_kit_books/web/book_properties_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "Only the book's owner can change its properties."
 msgstr "Raamatu omadusi saab muuta ainult selle omanik."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:446
+#: lib/phoenix_kit_books/web/book_properties_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "Optional. Leave empty for a first edition: nothing is printed until there is a second one."
 msgstr "Valikuline. Esmatrüki puhul jäta tühjaks: midagi ei trükita enne, kui on olemas teine trükk."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:560
+#: lib/phoenix_kit_books/web/book_properties_live.ex:572
 #, elixir-autogen, elixir-format
 msgid "Or the licence the book is published under."
 msgstr "Või litsents, mille alusel raamat avaldatakse."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:358
+#: lib/phoenix_kit_books/web/book_properties_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "Photographer"
 msgstr "Fotograaf"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:538
+#: lib/phoenix_kit_books/web/book_properties_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "Place of publication"
 msgstr "Ilmumiskoht"
 
-#: lib/phoenix_kit_books/web/book_header.ex:69
-#: lib/phoenix_kit_books/web/book_properties_live.ex:296
-#: lib/phoenix_kit_books/web/books_live.ex:169
-#: lib/phoenix_kit_books/web/books_live.ex:170
+#: lib/phoenix_kit_books/web/book_header.ex:70
+#: lib/phoenix_kit_books/web/book_properties_live.ex:308
+#: lib/phoenix_kit_books/web/books_live.ex:177
+#: lib/phoenix_kit_books/web/books_live.ex:178
 #, elixir-autogen, elixir-format
 msgid "Properties"
 msgstr "Omadused"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:535
+#: lib/phoenix_kit_books/web/book_properties_live.ex:547
 #, elixir-autogen, elixir-format
 msgid "Publisher"
 msgstr "Kirjastus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:484
-#: lib/phoenix_kit_books/web/book_formats_live.ex:485
-#: lib/phoenix_kit_books/web/book_properties_live.ex:755
-#: lib/phoenix_kit_books/web/book_properties_live.ex:756
+#: lib/phoenix_kit_books/web/book_formats_live.ex:512
+#: lib/phoenix_kit_books/web/book_formats_live.ex:513
+#: lib/phoenix_kit_books/web/book_properties_live.ex:767
+#: lib/phoenix_kit_books/web/book_properties_live.ex:768
 #, elixir-autogen, elixir-format
 msgid "Remove"
 msgstr "Eemalda"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:558
+#: lib/phoenix_kit_books/web/book_properties_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "Rights statement"
 msgstr "Õiguste märge"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:711
+#: lib/phoenix_kit_books/web/book_properties_live.ex:723
 #, elixir-autogen, elixir-format
 msgid "Role"
 msgstr "Roll"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:444
+#: lib/phoenix_kit_books/web/book_properties_live.ex:456
 #, elixir-autogen, elixir-format
 msgid "Second edition, revised"
 msgstr "Teine, parandatud trükk"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:598
+#: lib/phoenix_kit_books/web/book_properties_live.ex:610
 #, elixir-autogen, elixir-format
 msgid "Separated by commas."
 msgstr "Komadega eraldatult."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:429
+#: lib/phoenix_kit_books/web/book_properties_live.ex:441
 #, elixir-autogen, elixir-format
 msgid "Series"
 msgstr "Sari"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:604
+#: lib/phoenix_kit_books/web/book_properties_live.ex:616
 #, elixir-autogen, elixir-format
 msgid "Subject codes"
 msgstr "Teemakoodid"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:422
+#: lib/phoenix_kit_books/web/book_properties_live.ex:434
 #, elixir-autogen, elixir-format
 msgid "Subtitle"
 msgstr "Alapealkiri"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:239
+#: lib/phoenix_kit_books/web/book_properties_live.ex:251
 #, elixir-autogen, elixir-format
 msgid "The book's properties were saved."
 msgstr "Raamatu omadused salvestati."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:589
+#: lib/phoenix_kit_books/web/book_properties_live.ex:601
 #, elixir-autogen, elixir-format
 msgid "The text a reader sees before opening the book: the back cover, a catalogue, a shop."
 msgstr "Tekst, mida lugeja näeb enne raamatu avamist: tagakaas, kataloog, pood."
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:83
-#: lib/phoenix_kit_books/web/book_properties_live.ex:635
+#: lib/phoenix_kit_books/web/book_properties_live.ex:647
 #, elixir-autogen, elixir-format
 msgid "Title page"
 msgstr "Tiitelleht"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:356
+#: lib/phoenix_kit_books/web/book_properties_live.ex:368
 #, elixir-autogen, elixir-format
 msgid "Translator"
 msgstr "Tõlkija"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:546
+#: lib/phoenix_kit_books/web/book_properties_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "Usually the author. Printed as © year holder."
 msgstr "Tavaliselt autor. Trükitakse kujul © aasta omaja."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:697
+#: lib/phoenix_kit_books/web/book_properties_live.ex:709
 #, elixir-autogen, elixir-format
 msgid "Write each name as it is written in this language. An empty name uses the main one."
 msgstr "Kirjuta iga nimi nii, nagu seda selles keeles kirjutatakse. Tühja nime asemel kasutatakse põhinime."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:455
+#: lib/phoenix_kit_books/web/book_properties_live.ex:467
 #, elixir-autogen, elixir-format
 msgid "Year published"
 msgstr "Ilmumisaasta"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:216
+#: lib/phoenix_kit_books/web/chapter_live.ex:219
 #, elixir-autogen, elixir-format
 msgid "The editor did not respond in time. Please try saving again."
 msgstr "Redaktor ei vastanud õigel ajal. Proovige uuesti salvestada."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:602
+#: lib/phoenix_kit_books/web/chapter_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "A newer revision exists. Review changes against it before creating your revision."
 msgstr "Peatükil on uuem versioon. Enne oma versiooni loomist võrrelge muudatusi sellega."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:613
+#: lib/phoenix_kit_books/web/chapter_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "All changes saved"
 msgstr "Kõik muudatused on salvestatud"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:703
+#: lib/phoenix_kit_books/web/chapter_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Change summary"
 msgstr "Muudatuste kokkuvõte"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:475
+#: lib/phoenix_kit_books/web/chapter_live.ex:499
 #, elixir-autogen, elixir-format
 msgid "Changed one block in %{chapter}"
 msgid_plural "Changed %{count} blocks in %{chapter}"
 msgstr[0] "Peatükis „%{chapter}” muudeti üht plokki"
 msgstr[1] "Peatükis „%{chapter}” muudeti %{count} plokki"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:687
+#: lib/phoenix_kit_books/web/chapter_live.ex:719
 #, elixir-autogen, elixir-format
 msgid "Changes against revision %{number}"
 msgstr "Muudatused võrreldes versiooniga %{number}"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:705
+#: lib/phoenix_kit_books/web/chapter_live.ex:737
 #, elixir-autogen, elixir-format
 msgid "Create revision"
 msgstr "Loo versioon"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:689
+#: lib/phoenix_kit_books/web/chapter_live.ex:721
 #, elixir-autogen, elixir-format
 msgid "Moved"
 msgstr "Ümber tõstetud"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:609
+#: lib/phoenix_kit_books/web/chapter_live.ex:641
 #, elixir-autogen, elixir-format
 msgid "Private draft · Based on revision %{number}"
 msgstr "Isiklik mustand · Aluseks versioon %{number}"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:628
+#: lib/phoenix_kit_books/web/chapter_live.ex:660
 #, elixir-autogen, elixir-format
 msgid "Review changes"
 msgstr "Vaata muudatusi"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:621
+#: lib/phoenix_kit_books/web/chapter_live.ex:653
 #, elixir-autogen, elixir-format
 msgid "Save draft"
 msgstr "Salvesta mustand"
 
-#: lib/phoenix_kit_books/errors.ex:49
+#: lib/phoenix_kit_books/errors.ex:54
 #, elixir-autogen, elixir-format
 msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
 msgstr "Teie mustand muutus teisel vahekaardil. Enne uuesti laadimist kopeerige salvestamata muudatused."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:608
+#: lib/phoenix_kit_books/web/chapter_live.ex:640
 #, elixir-autogen, elixir-format
 msgid "Saving draft…"
 msgstr "Mustandi salvestamine…"
 
-#: lib/phoenix_kit_books/web/book_live.ex:643
+#: lib/phoenix_kit_books/web/book_live.ex:661
 #, elixir-autogen, elixir-format
 msgid "%{count} character"
 msgid_plural "%{count} characters"
 msgstr[0] "%{count} märk"
 msgstr[1] "%{count} märki"
 
-#: lib/phoenix_kit_books/web/book_live.ex:525
-#: lib/phoenix_kit_books/web/book_live.ex:532
-#: lib/phoenix_kit_books/web/book_live.ex:533
+#: lib/phoenix_kit_books/web/book_live.ex:543
+#: lib/phoenix_kit_books/web/book_live.ex:550
+#: lib/phoenix_kit_books/web/book_live.ex:551
 #, elixir-autogen, elixir-format
 msgid "Add outline item"
 msgstr "Lisa struktuurielement"
 
-#: lib/phoenix_kit_books/web/book_live.ex:420
+#: lib/phoenix_kit_books/web/book_live.ex:438
 #, elixir-autogen, elixir-format
 msgid "Add the first outline item below."
 msgstr "Lisa allpool esimene struktuurielement."
@@ -641,25 +642,25 @@ msgid "Appendix"
 msgstr "Lisa"
 
 #: lib/phoenix_kit_books/web/book_header.ex:43
-#: lib/phoenix_kit_books/web/book_live.ex:287
-#: lib/phoenix_kit_books/web/gallery_live.ex:216
+#: lib/phoenix_kit_books/web/book_live.ex:305
+#: lib/phoenix_kit_books/web/gallery_live.ex:227
 #, elixir-autogen, elixir-format
 msgid "Book outline"
 msgstr "Raamatu struktuur"
 
-#: lib/phoenix_kit_books/web/book_live.ex:368
+#: lib/phoenix_kit_books/web/book_live.ex:386
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Sulge"
 
-#: lib/phoenix_kit_books/web/book_live.ex:479
-#: lib/phoenix_kit_books/web/book_live.ex:542
+#: lib/phoenix_kit_books/web/book_live.ex:497
+#: lib/phoenix_kit_books/web/book_live.ex:560
 #, elixir-autogen, elixir-format
 msgid "Edit outline item"
 msgstr "Muuda struktuurielementi"
 
-#: lib/phoenix_kit_books/web/book_live.ex:633
-#: lib/phoenix_kit_books/web/gallery_live.ex:232
+#: lib/phoenix_kit_books/web/book_live.ex:651
+#: lib/phoenix_kit_books/web/gallery_live.ex:243
 #, elixir-autogen, elixir-format
 msgid "Exclude"
 msgstr "Jäta välja"
@@ -669,34 +670,34 @@ msgstr "Jäta välja"
 msgid "Glossary"
 msgstr "Sõnastik"
 
-#: lib/phoenix_kit_books/web/book_live.ex:632
-#: lib/phoenix_kit_books/web/gallery_live.ex:231
+#: lib/phoenix_kit_books/web/book_live.ex:650
+#: lib/phoenix_kit_books/web/gallery_live.ex:242
 #, elixir-autogen, elixir-format
 msgid "Include"
 msgstr "Kaasa"
 
-#: lib/phoenix_kit_books/web/book_live.ex:382
+#: lib/phoenix_kit_books/web/book_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Include headings"
 msgstr "Kaasatavad pealkirjad"
 
-#: lib/phoenix_kit_books/web/book_live.ex:629
-#: lib/phoenix_kit_books/web/gallery_live.ex:228
+#: lib/phoenix_kit_books/web/book_live.ex:647
+#: lib/phoenix_kit_books/web/gallery_live.ex:239
 #, elixir-autogen, elixir-format
 msgid "Include in table of contents"
 msgstr "Kuva sisukorras"
 
-#: lib/phoenix_kit_books/web/book_live.ex:623
+#: lib/phoenix_kit_books/web/book_live.ex:641
 #, elixir-autogen, elixir-format
 msgid "Item type"
 msgstr "Elemendi tüüp"
 
-#: lib/phoenix_kit_books/web/book_live.ex:389
+#: lib/phoenix_kit_books/web/book_live.ex:407
 #, elixir-autogen, elixir-format
 msgid "No entries are included in the contents yet."
 msgstr "Sisukorras ei ole veel ühtegi kirjet."
 
-#: lib/phoenix_kit_books/web/book_live.ex:384
+#: lib/phoenix_kit_books/web/book_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Outline entries only"
 msgstr "Ainult struktuurielemendid"
@@ -712,12 +713,12 @@ msgid "Section"
 msgstr "Jaotis"
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:82
-#: lib/phoenix_kit_books/web/book_formats_live.ex:285
+#: lib/phoenix_kit_books/web/book_formats_live.ex:307
 #, elixir-autogen, elixir-format
 msgid "Table of contents"
 msgstr "Sisukord"
 
-#: lib/phoenix_kit_books/web/book_live.ex:419
+#: lib/phoenix_kit_books/web/book_live.ex:437
 #, elixir-autogen, elixir-format
 msgid "The outline is empty"
 msgstr "Raamatu struktuur on tühi"
@@ -727,83 +728,83 @@ msgstr "Raamatu struktuur on tühi"
 msgid "This generated page already exists in the outline."
 msgstr "See genereeritud leht on juba raamatu struktuuris."
 
-#: lib/phoenix_kit_books/errors.ex:37
+#: lib/phoenix_kit_books/errors.ex:42
 #, elixir-autogen, elixir-format
 msgid "This page is generated from the book outline or properties."
 msgstr "See leht luuakse raamatu struktuuri või andmete põhjal."
 
-#: lib/phoenix_kit_books/web/book_live.ex:385
+#: lib/phoenix_kit_books/web/book_live.ex:403
 #, elixir-autogen, elixir-format
 msgid "Through heading level %{level}"
 msgstr "Kuni %{level}. taseme pealkirjadeni"
 
-#: lib/phoenix_kit_books/web/book_live.ex:550
+#: lib/phoenix_kit_books/web/book_live.ex:568
 #, elixir-autogen, elixir-format
 msgid "Trashed outline items"
 msgstr "Prügikastis olevad struktuurielemendid"
 
-#: lib/phoenix_kit_books/web/book_live.ex:631
-#: lib/phoenix_kit_books/web/gallery_live.ex:230
+#: lib/phoenix_kit_books/web/book_live.ex:649
+#: lib/phoenix_kit_books/web/gallery_live.ex:241
 #, elixir-autogen, elixir-format
 msgid "Use type default"
 msgstr "Kasuta tüübi vaikesätet"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:524
+#: lib/phoenix_kit_books/web/book_properties_live.ex:536
 #, elixir-autogen, elixir-format
 msgid "Choose the languages you plan to translate this book into."
 msgstr "Vali keeled, millesse kavatsed selle raamatu tõlkida."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:525
+#: lib/phoenix_kit_books/web/book_properties_live.ex:537
 #, elixir-autogen, elixir-format
 msgid "Leave empty for a single-language book."
 msgstr "Ühekeelse raamatu puhul jäta valik tühjaks."
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:480
+#: lib/phoenix_kit_books/web/book_properties_live.ex:492
 #, elixir-autogen, elixir-format
 msgid "Translation languages"
 msgstr "Tõlkekeeled"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:520
+#: lib/phoenix_kit_books/web/book_properties_live.ex:532
 #, elixir-autogen, elixir-format
 msgid "Adding…"
 msgstr "Lisamine…"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:518
+#: lib/phoenix_kit_books/web/book_properties_live.ex:530
 #, elixir-autogen, elixir-format
 msgid "Load more"
 msgstr "Laadi rohkem"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:519
+#: lib/phoenix_kit_books/web/book_properties_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "Loading…"
 msgstr "Laadimine…"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:517
+#: lib/phoenix_kit_books/web/book_properties_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "No matching languages"
 msgstr "Sobivaid keeli ei leitud"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:500
+#: lib/phoenix_kit_books/web/book_properties_live.ex:512
 #, elixir-autogen, elixir-format
 msgid "Remove %{language}"
 msgstr "Eemalda %{language}"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:515
+#: lib/phoenix_kit_books/web/book_properties_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "Search languages"
 msgstr "Otsi keelt"
 
-#: lib/phoenix_kit_books/web/book_properties_live.ex:516
+#: lib/phoenix_kit_books/web/book_properties_live.ex:528
 #, elixir-autogen, elixir-format
 msgid "Searching…"
 msgstr "Otsimine…"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:637
+#: lib/phoenix_kit_books/web/chapter_live.ex:669
 #, elixir-autogen, elixir-format
 msgid "Appearance"
 msgstr "Välimus"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:667
+#: lib/phoenix_kit_books/web/chapter_live.ex:699
 #, elixir-autogen, elixir-format
 msgid "Column width"
 msgstr "Veeru laius"
@@ -813,17 +814,17 @@ msgstr "Veeru laius"
 msgid "Default"
 msgstr "Vaikimisi"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:652
+#: lib/phoenix_kit_books/web/chapter_live.ex:684
 #, elixir-autogen, elixir-format
 msgid "Font"
 msgstr "Kirjatüüp"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:662
+#: lib/phoenix_kit_books/web/chapter_live.ex:694
 #, elixir-autogen, elixir-format
 msgid "Line spacing"
 msgstr "Reavahe"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:279
+#: lib/phoenix_kit_books/web/book_formats_live.ex:301
 #: lib/phoenix_kit_books/web/writing_appearance.ex:118
 #, elixir-autogen, elixir-format
 msgid "Medium"
@@ -834,13 +835,13 @@ msgstr "Keskmine"
 msgid "Monospace"
 msgstr "Püsisammuga"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:278
+#: lib/phoenix_kit_books/web/book_formats_live.ex:300
 #: lib/phoenix_kit_books/web/writing_appearance.ex:117
 #, elixir-autogen, elixir-format
 msgid "Narrow"
 msgstr "Kitsas"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:676
+#: lib/phoenix_kit_books/web/chapter_live.ex:708
 #, elixir-autogen, elixir-format
 msgid "Reset"
 msgstr "Lähtesta"
@@ -855,51 +856,51 @@ msgstr "Seriifideta"
 msgid "Serif"
 msgstr "Seriifidega"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:657
+#: lib/phoenix_kit_books/web/chapter_live.ex:689
 #, elixir-autogen, elixir-format
 msgid "Text size"
 msgstr "Teksti suurus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:280
+#: lib/phoenix_kit_books/web/book_formats_live.ex:302
 #: lib/phoenix_kit_books/web/writing_appearance.ex:119
 #, elixir-autogen, elixir-format
 msgid "Wide"
 msgstr "Lai"
 
-#: lib/phoenix_kit_books/web/book_live.ex:467
+#: lib/phoenix_kit_books/web/book_live.ex:485
 #, elixir-autogen, elixir-format
 msgid "Actions for %{title}"
 msgstr "Üksuse „%{title}“ toimingud"
 
-#: lib/phoenix_kit_books/web/book_live.ex:442
+#: lib/phoenix_kit_books/web/book_live.ex:460
 #, elixir-autogen, elixir-format
 msgid "Drag to reorder"
 msgstr "Järjekorra muutmiseks lohista"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:276
+#: lib/phoenix_kit_books/web/gallery_live.ex:287
 #, elixir-autogen, elixir-format
 msgid "Add images"
 msgstr "Lisa pilte"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:797
-#: lib/phoenix_kit_books/web/gallery_live.ex:383
+#: lib/phoenix_kit_books/web/chapter_live.ex:829
+#: lib/phoenix_kit_books/web/gallery_live.ex:394
 #, elixir-autogen, elixir-format
 msgid "Alt text"
 msgstr "Alternatiivtekst"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:304
-#: lib/phoenix_kit_books/web/gallery_live.ex:401
+#: lib/phoenix_kit_books/web/book_formats_live.ex:326
+#: lib/phoenix_kit_books/web/gallery_live.ex:412
 #, elixir-autogen, elixir-format
 msgid "Bottom"
 msgstr "Alla"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:788
-#: lib/phoenix_kit_books/web/gallery_live.ex:381
+#: lib/phoenix_kit_books/web/chapter_live.ex:820
+#: lib/phoenix_kit_books/web/gallery_live.ex:392
 #, elixir-autogen, elixir-format
 msgid "Caption"
 msgstr "Pildiallkiri"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:399
+#: lib/phoenix_kit_books/web/gallery_live.ex:410
 #, elixir-autogen, elixir-format
 msgid "Center"
 msgstr "Keskele"
@@ -909,147 +910,148 @@ msgstr "Keskele"
 msgid "Check the gallery settings and image details."
 msgstr "Kontrolli galerii seadeid ja pildi andmeid."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:805
-#: lib/phoenix_kit_books/web/gallery_live.ex:382
+#: lib/phoenix_kit_books/web/chapter_live.ex:837
+#: lib/phoenix_kit_books/web/gallery_live.ex:393
 #, elixir-autogen, elixir-format
 msgid "Credit"
 msgstr "Autor või allikas"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:397
+#: lib/phoenix_kit_books/web/gallery_live.ex:408
 #, elixir-autogen, elixir-format
 msgid "Crop alignment"
 msgstr "Kärpimise joondus"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:262
+#: lib/phoenix_kit_books/web/gallery_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Fill frame"
 msgstr "Täida raam"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:262
+#: lib/phoenix_kit_books/web/gallery_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Fit entire image"
 msgstr "Mahuta kogu pilt"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:254
+#: lib/phoenix_kit_books/web/gallery_live.ex:265
 #, elixir-autogen, elixir-format
 msgid "Four in a grid"
 msgstr "Neli ruudustikus"
 
-#: lib/phoenix_kit_books.ex:248
+#: lib/phoenix_kit_books.ex:262
 #: lib/phoenix_kit_books/schemas/chapter.ex:81
-#: lib/phoenix_kit_books/web/gallery_live.ex:29
+#: lib/phoenix_kit_books/web/gallery_live.ex:30
 #, elixir-autogen, elixir-format
 msgid "Gallery"
 msgstr "Galerii"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:261
+#: lib/phoenix_kit_books/web/gallery_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "Image sizing"
 msgstr "Pildi sobitamine"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:771
-#: lib/phoenix_kit_books/web/gallery_live.ex:323
-#: lib/phoenix_kit_books/web/gallery_live.ex:428
+#: lib/phoenix_kit_books/web/chapter_live.ex:803
+#: lib/phoenix_kit_books/web/gallery_live.ex:334
+#: lib/phoenix_kit_books/web/gallery_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "Image unavailable"
 msgstr "Pilt pole saadaval"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:301
-#: lib/phoenix_kit_books/web/gallery_live.ex:402
+#: lib/phoenix_kit_books/web/book_formats_live.ex:323
+#: lib/phoenix_kit_books/web/gallery_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Left"
 msgstr "Vasakule"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:251
+#: lib/phoenix_kit_books/web/gallery_live.ex:262
 #, elixir-autogen, elixir-format
 msgid "One per page"
 msgstr "Üks lehel"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:437
+#: lib/phoenix_kit_books/web/book_pages_live.ex:248
+#: lib/phoenix_kit_books/web/gallery_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr "Lehekülg %{number}"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:249
+#: lib/phoenix_kit_books/web/gallery_live.ex:260
 #, elixir-autogen, elixir-format
 msgid "Page layout"
 msgstr "Lehe paigutus"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:352
+#: lib/phoenix_kit_books/web/gallery_live.ex:363
 #, elixir-autogen, elixir-format
 msgid "Remove from gallery"
 msgstr "Eemalda galeriist"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:302
-#: lib/phoenix_kit_books/web/gallery_live.ex:403
+#: lib/phoenix_kit_books/web/book_formats_live.ex:324
+#: lib/phoenix_kit_books/web/gallery_live.ex:414
 #, elixir-autogen, elixir-format
 msgid "Right"
 msgstr "Paremale"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:274
+#: lib/phoenix_kit_books/web/gallery_live.ex:285
 #, elixir-autogen, elixir-format
 msgid "Show captions"
 msgstr "Näita pildiallkirju"
 
-#: lib/phoenix_kit_books/errors.ex:34
+#: lib/phoenix_kit_books/errors.ex:39
 #, elixir-autogen, elixir-format
 msgid "The gallery changed. Review the current order and try again."
 msgstr "Galerii on muutunud. Kontrolli praegust järjestust ja proovi uuesti."
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:301
+#: lib/phoenix_kit_books/web/gallery_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "This gallery has no images yet."
 msgstr "Selles galeriis pole veel pilte."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:303
-#: lib/phoenix_kit_books/web/gallery_live.ex:400
+#: lib/phoenix_kit_books/web/book_formats_live.ex:325
+#: lib/phoenix_kit_books/web/gallery_live.ex:411
 #, elixir-autogen, elixir-format
 msgid "Top"
 msgstr "Üles"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:253
+#: lib/phoenix_kit_books/web/gallery_live.ex:264
 #, elixir-autogen, elixir-format
 msgid "Two side by side"
 msgstr "Kaks kõrvuti"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:252
+#: lib/phoenix_kit_books/web/gallery_live.ex:263
 #, elixir-autogen, elixir-format
 msgid "Two stacked"
 msgstr "Kaks üksteise all"
 
-#: lib/phoenix_kit_books/web/book_live.ex:474
+#: lib/phoenix_kit_books/web/book_live.ex:492
 #, elixir-autogen, elixir-format
 msgid "Edit gallery"
 msgstr "Muuda galeriid"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:409
+#: lib/phoenix_kit_books/web/gallery_live.ex:420
 #, elixir-autogen, elixir-format
 msgid "Page preview"
 msgstr "Lehe eelvaade"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:337
+#: lib/phoenix_kit_books/web/gallery_live.ex:348
 #, elixir-autogen, elixir-format
 msgid "Image actions"
 msgstr "Pildi toimingud"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:346
-#: lib/phoenix_kit_books/web/gallery_live.ex:370
+#: lib/phoenix_kit_books/web/gallery_live.ex:357
+#: lib/phoenix_kit_books/web/gallery_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "Image details"
 msgstr "Pildi andmed"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:329
-#: lib/phoenix_kit_books/web/gallery_live.ex:330
+#: lib/phoenix_kit_books/web/gallery_live.ex:340
+#: lib/phoenix_kit_books/web/gallery_live.ex:341
 #, elixir-autogen, elixir-format
 msgid "Preview image"
 msgstr "Pildi eelvaade"
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:286
+#: lib/phoenix_kit_books/web/gallery_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "Add images from the book's media"
 msgstr "Lisa pilte raamatu meediakogust"
 
-#: lib/phoenix_kit_books.ex:245
+#: lib/phoenix_kit_books.ex:258
 #, elixir-autogen, elixir-format
 msgid "Book media"
 msgstr "Raamatu meedia"
@@ -1059,14 +1061,14 @@ msgstr "Raamatu meedia"
 msgid "Choose an image from this book's media."
 msgstr "Vali pilt selle raamatu meediakogust."
 
-#: lib/phoenix_kit_books/web/book_media_live.ex:95
+#: lib/phoenix_kit_books/web/book_media_live.ex:105
 #, elixir-autogen, elixir-format
 msgid "Images and files added to the book will appear here."
 msgstr "Siia ilmuvad raamatule lisatud pildid ja failid."
 
 #: lib/phoenix_kit_books/web/book_header.ex:44
 #: lib/phoenix_kit_books/web/book_media_live.ex:27
-#: lib/phoenix_kit_books/web/book_media_live.ex:64
+#: lib/phoenix_kit_books/web/book_media_live.ex:74
 #, elixir-autogen, elixir-format
 msgid "Media"
 msgstr "Meedia"
@@ -1076,32 +1078,32 @@ msgstr "Meedia"
 msgid "The book's media library could not be set up."
 msgstr "Raamatu meediakogu loomine ebaõnnestus."
 
-#: lib/phoenix_kit_books/web/book_media_live.ex:94
+#: lib/phoenix_kit_books/web/book_media_live.ex:104
 #, elixir-autogen, elixir-format
 msgid "This book has no media yet"
 msgstr "Sellel raamatul pole veel meediat"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:414
+#: lib/phoenix_kit_books/web/chapter_live.ex:435
 #, elixir-autogen, elixir-format
 msgid "A page of its own"
 msgstr "Omaette lehekülg"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:427
+#: lib/phoenix_kit_books/web/chapter_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "Add an image, or edit the selected figure"
 msgstr "Lisa pilt või muuda valitud joonist"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:818
+#: lib/phoenix_kit_books/web/chapter_live.ex:850
 #, elixir-autogen, elixir-format
 msgid "Add figure"
 msgstr "Lisa joonis"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:415
+#: lib/phoenix_kit_books/web/chapter_live.ex:436
 #, elixir-autogen, elixir-format
 msgid "Beside the text"
 msgstr "Teksti kõrval"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:774
+#: lib/phoenix_kit_books/web/chapter_live.ex:806
 #, elixir-autogen, elixir-format
 msgid "Change image"
 msgstr "Vaheta pilt"
@@ -1111,33 +1113,33 @@ msgstr "Vaheta pilt"
 msgid "Check the figure's caption, texts and placement."
 msgstr "Kontrolli joonise allkirja, tekste ja paigutust."
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:738
+#: lib/phoenix_kit_books/web/chapter_live.ex:770
 #, elixir-autogen, elixir-format
 msgid "Choose an image from the book's media"
 msgstr "Vali pilt raamatu meediast"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:426
-#: lib/phoenix_kit_books/web/chapter_live.ex:760
+#: lib/phoenix_kit_books/web/chapter_live.ex:447
+#: lib/phoenix_kit_books/web/chapter_live.ex:792
 #, elixir-autogen, elixir-format
 msgid "Figure"
 msgstr "Joonis"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:413
+#: lib/phoenix_kit_books/web/chapter_live.ex:434
 #, elixir-autogen, elixir-format
 msgid "Full width of the page"
 msgstr "Lehekülje täislaius"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:412
+#: lib/phoenix_kit_books/web/chapter_live.ex:433
 #, elixir-autogen, elixir-format
 msgid "In the text column"
 msgstr "Tekstiveerus"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:760
+#: lib/phoenix_kit_books/web/chapter_live.ex:792
 #, elixir-autogen, elixir-format
 msgid "New figure"
 msgstr "Uus joonis"
 
-#: lib/phoenix_kit_books/web/chapter_live.ex:812
+#: lib/phoenix_kit_books/web/chapter_live.ex:844
 #, elixir-autogen, elixir-format
 msgid "Placement"
 msgstr "Paigutus"
@@ -1147,47 +1149,47 @@ msgstr "Paigutus"
 msgid "The text changed while the figure was open. Select the place and try again."
 msgstr "Tekst muutus, kui joonis oli avatud. Vali koht ja proovi uuesti."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:449
+#: lib/phoenix_kit_books/web/book_formats_live.ex:477
 #, elixir-autogen, elixir-format
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr "Lisa PDF iga leheformaadi jaoks, milles raamat valmib, ning EPUB või veebiväljaanne."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:581
+#: lib/phoenix_kit_books/web/book_formats_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr "Lisa formaat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:275
+#: lib/phoenix_kit_books/web/book_formats_live.ex:297
 #, elixir-autogen, elixir-format
 msgid "Aligned left"
 msgstr "Vasakule joondatud"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:272
+#: lib/phoenix_kit_books/web/book_formats_live.ex:294
 #, elixir-autogen, elixir-format
 msgid "At most %{size} px on the long side"
 msgstr "Kuni %{size} px pikemal küljel"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:560
+#: lib/phoenix_kit_books/web/book_formats_live.ex:588
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr "Lõikevaru"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:339
+#: lib/phoenix_kit_books/web/book_formats_live.ex:367
 #, elixir-autogen, elixir-format
 msgid "Bleed: %{edges} %{unit}"
 msgstr "Lõikevaru: %{edges} %{unit}"
 
-#: lib/phoenix_kit_books.ex:246
+#: lib/phoenix_kit_books.ex:259
 #, elixir-autogen, elixir-format
 msgid "Book formats"
 msgstr "Raamatu formaadid"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:267
+#: lib/phoenix_kit_books/web/book_formats_live.ex:289
 #, elixir-autogen, elixir-format
 msgid "Chapters and sections"
 msgstr "Peatükid ja alajaotised"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:266
+#: lib/phoenix_kit_books/web/book_formats_live.ex:288
 #, elixir-autogen, elixir-format
 msgid "Chapters only"
 msgstr "Ainult peatükid"
@@ -1197,48 +1199,48 @@ msgstr "Ainult peatükid"
 msgid "Check the format's settings."
 msgstr "Kontrolli formaadi seadeid."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:367
+#: lib/phoenix_kit_books/web/book_formats_live.ex:395
 #, elixir-autogen, elixir-format
 msgid "Check this value."
 msgstr "Kontrolli seda väärtust."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:290
+#: lib/phoenix_kit_books/web/book_formats_live.ex:312
 #, elixir-autogen, elixir-format
 msgid "Colours"
 msgstr "Värvid"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:252
+#: lib/phoenix_kit_books/web/book_formats_live.ex:274
 #, elixir-autogen, elixir-format
 msgid "Custom"
 msgstr "Kohandatud"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:283
+#: lib/phoenix_kit_books/web/book_formats_live.ex:305
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr "Tume"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:424
+#: lib/phoenix_kit_books/web/book_formats_live.ex:452
 #, elixir-autogen, elixir-format
 msgid "Document units"
 msgstr "Dokumendi ühikud"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:236
+#: lib/phoenix_kit_books/web/book_formats_live.ex:258
 #, elixir-autogen, elixir-format
 msgid "EPUB"
 msgstr "EPUB"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:476
+#: lib/phoenix_kit_books/web/book_formats_live.ex:504
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "Muuda"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:291
+#: lib/phoenix_kit_books/web/book_formats_live.ex:313
 #, elixir-autogen, elixir-format
 msgid "Embed the book's fonts"
 msgstr "Manusta raamatu fondid"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:329
-#: lib/phoenix_kit_books/web/book_formats_live.ex:552
+#: lib/phoenix_kit_books/web/book_formats_live.ex:357
+#: lib/phoenix_kit_books/web/book_formats_live.ex:580
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr "Vastaslehed"
@@ -1249,149 +1251,152 @@ msgstr "Vastaslehed"
 msgid "Formats"
 msgstr "Formaadid"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:249
+#: lib/phoenix_kit_books/web/book_formats_live.ex:271
 #, elixir-autogen, elixir-format
 msgid "Half Letter"
 msgstr "Half Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:542
+#: lib/phoenix_kit_books/web/book_formats_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Kõrgus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:292
+#: lib/phoenix_kit_books/web/book_formats_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Hyphenate words"
 msgstr "Poolita sõnu"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:286
+#: lib/phoenix_kit_books/web/book_formats_live.ex:308
 #, elixir-autogen, elixir-format
 msgid "Image size"
 msgstr "Pildi suurus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:299
+#: lib/phoenix_kit_books/web/book_formats_live.ex:321
 #, elixir-autogen, elixir-format
 msgid "Inner"
 msgstr "Sisemine"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:274
+#: lib/phoenix_kit_books/web/book_formats_live.ex:296
 #, elixir-autogen, elixir-format
 msgid "Justified"
 msgstr "Rööpjoondus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:326
-#: lib/phoenix_kit_books/web/book_formats_live.ex:537
+#: lib/phoenix_kit_books/web/book_formats_live.ex:349
+#: lib/phoenix_kit_books/web/book_formats_live.ex:565
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr "Rõhtpaigutus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:293
+#: lib/phoenix_kit_books/web/book_formats_live.ex:315
 #, elixir-autogen, elixir-format
 msgid "Let the reader change text size and colours"
 msgstr "Luba lugejal muuta teksti suurust ja värve"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:282
+#: lib/phoenix_kit_books/web/book_formats_live.ex:304
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr "Hele"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:553
+#: lib/phoenix_kit_books/web/book_formats_live.ex:581
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr "Veerised"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:332
+#: lib/phoenix_kit_books/web/book_formats_live.ex:360
 #, elixir-autogen, elixir-format
 msgid "Margins: %{edges} %{unit}"
 msgstr "Veerised: %{edges} %{unit}"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:263
+#: lib/phoenix_kit_books/web/book_formats_live.ex:285
 #, elixir-autogen, elixir-format
 msgid "Metric (millimetres)"
 msgstr "Meetermõõdustik (millimeetrid)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:517
+#: lib/phoenix_kit_books/web/book_formats_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr "Nimi (valikuline)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:503
+#: lib/phoenix_kit_books/web/book_formats_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr "Uus formaat: %{kind}"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:336
+#: lib/phoenix_kit_books/web/book_formats_live.ex:364
 #, elixir-autogen, elixir-format
 msgid "No margins"
 msgstr "Veeristeta"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:276
+#: lib/phoenix_kit_books/web/book_formats_live.ex:298
 #, elixir-autogen, elixir-format
 msgid "One page per chapter"
 msgstr "Iga peatükk eraldi lehel"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:535
+#: lib/phoenix_kit_books/web/book_formats_live.ex:563
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr "Paigutus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:269
+#: lib/phoenix_kit_books/web/book_formats_live.ex:291
 #, elixir-autogen, elixir-format
 msgid "Original size"
 msgstr "Algsuurus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:300
+#: lib/phoenix_kit_books/web/book_formats_live.ex:322
 #, elixir-autogen, elixir-format
 msgid "Outer"
 msgstr "Välimine"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:235
+#: lib/phoenix_kit_books/web/book_formats_live.ex:257
 #, elixir-autogen, elixir-format
 msgid "PDF"
 msgstr "PDF"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:528
+#: lib/phoenix_kit_books/web/book_formats_live.ex:556
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr "Lehe formaat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:288
+#: lib/phoenix_kit_books/web/book_formats_live.ex:310
+#: lib/phoenix_kit_books/web/book_header.ex:46
+#: lib/phoenix_kit_books/web/book_pages_live.ex:29
+#: lib/phoenix_kit_books/web/book_pages_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "Pages"
 msgstr "Lehed"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:251
+#: lib/phoenix_kit_books/web/book_formats_live.ex:273
 #, elixir-autogen, elixir-format
 msgid "Pocket"
 msgstr "Taskuformaat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:327
-#: lib/phoenix_kit_books/web/book_formats_live.ex:537
+#: lib/phoenix_kit_books/web/book_formats_live.ex:350
+#: lib/phoenix_kit_books/web/book_formats_live.ex:565
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr "Püstpaigutus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:482
+#: lib/phoenix_kit_books/web/book_formats_live.ex:510
 #, elixir-autogen, elixir-format
 msgid "Remove this format from the book?"
 msgstr "Kas eemaldada see formaat raamatust?"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:294
+#: lib/phoenix_kit_books/web/book_formats_live.ex:316
 #, elixir-autogen, elixir-format
 msgid "Show interactive media"
 msgstr "Näita interaktiivset meediat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:329
+#: lib/phoenix_kit_books/web/book_formats_live.ex:357
 #, elixir-autogen, elixir-format
 msgid "Single pages"
 msgstr "Üksiklehed"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:287
+#: lib/phoenix_kit_books/web/book_formats_live.ex:309
 #, elixir-autogen, elixir-format
 msgid "Text alignment"
 msgstr "Teksti joondus"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:289
+#: lib/phoenix_kit_books/web/book_formats_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Text column"
 msgstr "Tekstiveerg"
@@ -1406,57 +1411,124 @@ msgstr "Raamatul on see formaat juba olemas."
 msgid "The book has as many formats as it can take."
 msgstr "Raamatul on juba suurim lubatud arv formaate."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:281
+#: lib/phoenix_kit_books/web/book_formats_live.ex:303
 #, elixir-autogen, elixir-format
 msgid "The reader's device decides"
 msgstr "Lugeja seadme järgi"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:277
+#: lib/phoenix_kit_books/web/book_formats_live.ex:299
 #, elixir-autogen, elixir-format
 msgid "The whole book on one page"
 msgstr "Kogu raamat ühel lehel"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:447
+#: lib/phoenix_kit_books/web/book_formats_live.ex:475
 #, elixir-autogen, elixir-format
 msgid "This book has no formats yet"
 msgstr "Sellel raamatul pole veel formaate"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:268
+#: lib/phoenix_kit_books/web/book_formats_live.ex:290
 #, elixir-autogen, elixir-format
 msgid "Three levels of headings"
 msgstr "Kolm pealkirjataset"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:264
+#: lib/phoenix_kit_books/web/book_formats_live.ex:286
 #, elixir-autogen, elixir-format
 msgid "US (inches)"
 msgstr "USA (tollid)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:248
+#: lib/phoenix_kit_books/web/book_formats_live.ex:270
 #, elixir-autogen, elixir-format
 msgid "US Legal"
 msgstr "US Legal"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:247
+#: lib/phoenix_kit_books/web/book_formats_live.ex:269
 #, elixir-autogen, elixir-format
 msgid "US Letter"
 msgstr "US Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:250
+#: lib/phoenix_kit_books/web/book_formats_live.ex:272
 #, elixir-autogen, elixir-format
 msgid "US Trade"
 msgstr "US Trade"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:237
+#: lib/phoenix_kit_books/web/book_formats_live.ex:259
 #, elixir-autogen, elixir-format
 msgid "Web edition"
 msgstr "Veebiväljaanne"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:542
+#: lib/phoenix_kit_books/web/book_formats_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Laius"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:53
+#: lib/phoenix_kit_books/web/book_formats_live.ex:57
 #, elixir-autogen, elixir-format
 msgid "The unit system changed, so this form was closed."
 msgstr "Mõõtühikute süsteem muutus, seepärast see vorm suleti."
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:363
+#, elixir-autogen, elixir-format
+msgid "Blocks on page %{number}"
+msgstr "Plokid leheküljel %{number}"
+
+#: lib/phoenix_kit_books.ex:260
+#, elixir-autogen, elixir-format
+msgid "Book pages"
+msgstr "Raamatu leheküljed"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:286
+#, elixir-autogen, elixir-format
+msgid "Format"
+msgstr "Formaat"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:311
+#, elixir-autogen, elixir-format
+msgid "Go to page"
+msgstr "Mine leheküljele"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:332
+#, elixir-autogen, elixir-format
+msgid "Next pages"
+msgstr "Järgmised leheküljed"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:280
+#, elixir-autogen, elixir-format
+msgid "Open Formats"
+msgstr "Ava Formaadid"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:251
+#, elixir-autogen, elixir-format
+msgid "Pages %{first}–%{last}"
+msgstr "Leheküljed %{first}–%{last}"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:277
+#, elixir-autogen, elixir-format
+msgid "Pages are drawn for a page size. Add a PDF on the Formats tab."
+msgstr "Leheküljed joonistatakse lehe suuruse järgi. Lisa PDF vahekaardil Formaadid."
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:306
+#, elixir-autogen, elixir-format
+msgid "Previous pages"
+msgstr "Eelmised leheküljed"
+
+#: lib/phoenix_kit_books/errors.ex:35
+#, elixir-autogen, elixir-format
+msgid "The book could not be typeset."
+msgstr "Raamatut ei õnnestunud küljendada."
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:276
+#, elixir-autogen, elixir-format
+msgid "This book has no PDF format yet"
+msgstr "Sellel raamatul pole veel PDF-formaati"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:340
+#, elixir-autogen, elixir-format
+msgid "Typesetting…"
+msgstr "Küljendamine…"
+
+#: lib/phoenix_kit_books/web/book_pages_live.ex:322
+#, elixir-autogen, elixir-format
+msgid "of %{count} page"
+msgid_plural "of %{count} pages"
+msgstr[0] "%{count} leheküljest"
+msgstr[1] "%{count} leheküljest"

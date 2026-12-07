@@ -81,6 +81,21 @@ defmodule PhoenixKitBooks.Chapters do
   end
 
   @doc """
+  The book's live outline items in reading order, **with their text**: what
+  typesetting the whole book reads. A page that lists the outline uses
+  `list_chapters/2`.
+  """
+  @spec read_outline(Book.t()) :: [Chapter.t()]
+  def read_outline(%Book{uuid: book_uuid}) do
+    repo().all(
+      from(c in Chapter,
+        where: c.book_uuid == ^book_uuid and is_nil(c.trashed_at),
+        order_by: [asc: c.position, asc: c.inserted_at, asc: c.uuid]
+      )
+    )
+  end
+
+  @doc """
   One chapter of the book, with its text.
 
   `{:error, :not_found}` for a malformed UUID, a chapter of another book and

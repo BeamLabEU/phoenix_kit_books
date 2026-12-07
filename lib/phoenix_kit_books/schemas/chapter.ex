@@ -66,7 +66,7 @@ defmodule PhoenixKitBooks.Schemas.Chapter do
   has made one, otherwise written kinds are listed and generated pages are not.
   The contents page never lists itself.
   """
-  @spec included?(%{kind: String.t()}) :: boolean()
+  @spec included?(t() | %{optional(atom()) => term(), kind: String.t()}) :: boolean()
   def included?(%{kind: "contents"}), do: false
   def included?(%{include_in_contents: choice}) when is_boolean(choice), do: choice
   def included?(item), do: item.kind in @written

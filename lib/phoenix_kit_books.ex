@@ -199,6 +199,19 @@ defmodule PhoenixKitBooks do
         live_view: {PhoenixKitBooks.Web.BookFormatsLive, :show}
       },
       %Tab{
+        id: :admin_books_pages,
+        label: "Book pages",
+        gettext_backend: PhoenixKitBooks.Gettext,
+        gettext_domain: "default",
+        icon: "hero-document",
+        path: "books/:uuid/pages",
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_books,
+        visible: false,
+        live_view: {PhoenixKitBooks.Web.BookPagesLive, :show}
+      },
+      %Tab{
         id: :admin_books_chapter,
         label: "Chapter",
         gettext_backend: PhoenixKitBooks.Gettext,
@@ -244,6 +257,7 @@ defmodule PhoenixKitBooks do
       dgettext_noop("default", "Book properties"),
       dgettext_noop("default", "Book media"),
       dgettext_noop("default", "Book formats"),
+      dgettext_noop("default", "Book pages"),
       dgettext_noop("default", "Chapter"),
       dgettext_noop("default", "Gallery"),
       dgettext_noop("default", "Manage books")

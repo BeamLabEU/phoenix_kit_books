@@ -24,7 +24,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
 
   import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Layout, Pages, Paths, Styles}
+  alias PhoenixKitBooks.{Books, Chapters, Editions, Errors, Events, Formats, Layout, Pages}
+  alias PhoenixKitBooks.{Paths, Styles}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.{Activity, BookForm}
 
@@ -48,6 +49,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
        master: "body",
        styles: Styles.defaults(),
        panel: "templates",
+       latest: %{},
+       generating: false,
        subscribed: nil
      )}
   end
@@ -103,6 +106,16 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
     else
       {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
     end
+  end
+
+  def handle_event("generate", _params, %{assigns: %{generating: false, format: %{}}} = socket) do
+    %{book: book, format: format} = socket.assigns
+    scope = socket.assigns[:phoenix_kit_current_scope]
+
+    {:noreply,
+     socket
+     |> assign(generating: true)
+     |> start_async(:generate, fn -> Editions.generate(scope, book, format) end)}
   end
 
   def handle_event("panel", %{"panel" => panel}, socket) when panel in ["templates", "styles"] do
@@ -168,11 +181,45 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
     end
   end
 
+  def handle_async(:generate, {:ok, {:ok, edition}}, socket) do
+    book = socket.assigns.book
+
+    Activity.log(socket, "format.generated", "format", edition.format_uuid, %{
+      book_uuid: book.uuid,
+      file_uuid: edition.file_uuid
+    })
+
+    {:noreply,
+     socket
+     |> assign(
+       generating: false,
+       latest: Map.put(socket.assigns.latest, edition.format_uuid, edition)
+     )
+     |> put_flash(:info, gettext("The PDF was generated and kept in the book's media."))}
+  end
+
+  def handle_async(:generate, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(generating: false) |> put_flash(:error, Errors.message(reason))}
+  end
+
+  def handle_async(:generate, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(generating: false) |> put_flash(:error, Errors.message(:edition_storage))}
+  end
+
   def handle_async(:typeset, {:exit, _reason}, socket) do
     {:noreply, assign(socket, typesetting: false, error: Errors.message({:typeset, ""}))}
   end
 
   # ── Loading ────────────────────────────────────────────────────────
+
+  # The newest generated file of each format.
+  defp latest(scope, book) do
+    scope
+    |> Editions.list(book)
+    |> Enum.reverse()
+    |> Map.new(&{&1.format_uuid, &1})
+  end
 
   defp load(socket, uuid) do
     scope = socket.assigns[:phoenix_kit_current_scope]
@@ -191,6 +238,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
           book: book,
           templates: Layout.read(book),
           styles: Styles.read(book),
+          latest: latest(scope, book),
           chapters: Chapters.list_chapters(book),
           formats: book |> Formats.list() |> Enum.filter(&(&1.kind == "pdf")),
           subscribed: subscribed,
@@ -431,6 +479,31 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
             </option>
           </select>
         </form>
+
+        <div class="order-last ml-auto flex items-center gap-2">
+          <a
+            :if={@latest[@format.uuid]}
+            id="pages-download"
+            href={@latest[@format.uuid].url}
+            download={@latest[@format.uuid].name}
+            class="btn btn-sm btn-ghost"
+            title={@latest[@format.uuid].name}
+          >
+            <.icon name="hero-arrow-down-tray" class="size-4" /> {gettext("Download")}
+          </a>
+          <button
+            :if={Books.can?(@book.role, :write)}
+            id="pages-generate"
+            type="button"
+            phx-click="generate"
+            disabled={@generating}
+            class="btn btn-sm"
+          >
+            <span :if={@generating} class="loading loading-spinner loading-xs"></span>
+            <.icon :if={!@generating} name="hero-document-arrow-down" class="size-4" />
+            {gettext("Generate PDF")}
+          </button>
+        </div>
 
         <div :if={@pages} class="flex items-center gap-2">
           <button

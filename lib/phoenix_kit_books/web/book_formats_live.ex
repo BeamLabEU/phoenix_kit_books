@@ -15,7 +15,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
   import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Paths, Units}
+  alias PhoenixKitBooks.{Books, Chapters, Editions, Errors, Events, Formats, Paths, Units}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm}
 
@@ -31,8 +31,35 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
        formats: [],
        units: "metric",
        editing: nil,
+       editions: %{},
+       generating: nil,
+       can_write: false,
        subscribed: nil
      )}
+  end
+
+  @impl true
+  def handle_async(:generate, {:ok, {:ok, edition}}, socket) do
+    book = socket.assigns.book
+
+    Activity.log(socket, "format.generated", "format", edition.format_uuid, %{
+      book_uuid: book.uuid,
+      file_uuid: edition.file_uuid
+    })
+
+    {:noreply,
+     socket
+     |> assign(generating: nil, editions: editions(scope(socket), book))
+     |> put_flash(:info, gettext("The PDF was generated and kept in the book's media."))}
+  end
+
+  def handle_async(:generate, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(generating: nil) |> put_flash(:error, Errors.message(reason))}
+  end
+
+  def handle_async(:generate, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(generating: nil) |> put_flash(:error, Errors.message(:edition_storage))}
   end
 
   @impl true
@@ -85,6 +112,8 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
           formats: Formats.list(book),
           units: Formats.units(book),
           can_manage: Books.can?(book.role, :manage),
+          can_write: Books.can?(book.role, :write),
+          editions: editions(scope(socket), book),
           subscribed: subscribed,
           page_crumbs: [
             %{
@@ -102,6 +131,9 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
   end
 
   defp scope(socket), do: socket.assigns[:phoenix_kit_current_scope]
+
+  # The book's generated files by the format they were made for.
+  defp editions(scope, book), do: scope |> Editions.list(book) |> Enum.group_by(& &1.format_uuid)
 
   # ── Events ─────────────────────────────────────────────────────────
 
@@ -178,6 +210,22 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
       {:error, reason} ->
         {:noreply, failed(socket, reason)}
+    end
+  end
+
+  def handle_event("generate", %{"id" => id}, %{assigns: %{generating: nil}} = socket) do
+    %{book: book, formats: formats} = socket.assigns
+    scope = scope(socket)
+
+    case Enum.find(formats, &(&1.uuid == id)) do
+      nil ->
+        {:noreply, socket}
+
+      format ->
+        {:noreply,
+         socket
+         |> assign(generating: format.uuid)
+         |> start_async(:generate, fn -> Editions.generate(scope, book, format) end)}
     end
   end
 
@@ -494,8 +542,22 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
               {Enum.join(summary(format, @units), " · ")}
             </p>
           </div>
-          <div :if={@can_manage} class="flex gap-1">
+          <div class="flex gap-1">
             <button
+              :if={@can_write && format.kind == "pdf"}
+              id={"generate-#{format.uuid}"}
+              type="button"
+              phx-click="generate"
+              phx-value-id={format.uuid}
+              disabled={@generating != nil}
+              class="btn btn-sm"
+            >
+              <span :if={@generating == format.uuid} class="loading loading-spinner loading-xs"></span>
+              <.icon :if={@generating != format.uuid} name="hero-document-arrow-down" class="w-4 h-4" />
+              {gettext("Generate PDF")}
+            </button>
+            <button
+              :if={@can_manage}
               type="button"
               phx-click="edit"
               phx-value-id={format.uuid}
@@ -504,6 +566,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
               <.icon name="hero-pencil" class="w-4 h-4" /> {gettext("Edit")}
             </button>
             <button
+              :if={@can_manage}
               type="button"
               phx-click="delete"
               phx-value-id={format.uuid}
@@ -515,6 +578,27 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
               <.icon name="hero-trash" class="w-4 h-4" />
             </button>
           </div>
+          <ul
+            :if={Map.get(@editions, format.uuid, []) != []}
+            id={"editions-#{format.uuid}"}
+            class="flex w-full flex-col divide-y divide-base-300 border-t border-base-300 pt-1 text-sm"
+          >
+            <li
+              :for={edition <- Map.get(@editions, format.uuid, [])}
+              id={"edition-#{edition.file_uuid}"}
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
+            >
+              <.icon name="hero-document" class="w-4 h-4 text-base-content/60" />
+              <span class="min-w-0 flex-1 truncate">{edition.name}</span>
+              <span :if={is_integer(edition.pages)} class="text-base-content/70">
+                {ngettext("%{count} page", "%{count} pages", edition.pages, count: edition.pages)}
+              </span>
+              <.file_size :if={edition.size} bytes={edition.size} class="text-base-content/70" />
+              <a href={edition.url} download={edition.name} class="btn btn-ghost btn-xs">
+                <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download")}
+              </a>
+            </li>
+          </ul>
         </li>
       </ul>
 

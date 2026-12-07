@@ -381,6 +381,61 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
     end
   end
 
+  describe "the PDF" do
+    # The test app runs no Oban: core says it could not queue the PDF's thumbnail.
+    @describetag :capture_log
+    alias PhoenixKitBooks.Editions
+
+    setup do
+      root =
+        Path.join(System.tmp_dir!(), "books-lv-editions-#{System.unique_integer([:positive])}")
+
+      File.mkdir_p!(root)
+
+      Repo.insert!(%PhoenixKit.Modules.Storage.Bucket{
+        name: "Test",
+        provider: "local",
+        endpoint: root,
+        enabled: true
+      })
+
+      # Core remembers the enabled buckets for a while.
+      :persistent_term.erase(:phoenix_kit_buckets_cache)
+
+      on_exit(fn ->
+        :persistent_term.erase(:phoenix_kit_buckets_cache)
+        File.rm_rf!(root)
+      end)
+
+      :ok
+    end
+
+    test "is generated from the page, and the newest is offered for download", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      {:ok, format} = Formats.create(scope, book, "pdf", %{})
+      chapter(scope, book, "One", "Text.\n")
+
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+      typeset(view)
+      refute has_element?(view, "#pages-download")
+
+      view |> element("#pages-generate") |> render_click()
+      assert typeset(view) =~ "The PDF was generated"
+
+      assert [edition] = Editions.list(scope, book)
+      assert has_element?(view, "#pages-download[download][href='#{edition.url}']")
+      assert_activity_logged("format.generated", resource_uuid: format.uuid)
+
+      # Whoever opens the page later is offered it too; a viewer cannot generate.
+      user = user_fixture()
+      Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: user.uuid, role: "viewer"})
+      {:ok, view, _} = live(put_test_scope(conn, fake_scope(user: user)), Paths.pages(book.uuid))
+      typeset(view)
+      assert has_element?(view, "#pages-download")
+      refute has_element?(view, "#pages-generate")
+    end
+  end
+
   test "a book that cannot be typeset says so and keeps the page up", ctx do
     %{conn: conn, scope: scope, book: book} = ctx
     {:ok, _} = Formats.create(scope, book, "pdf", %{})

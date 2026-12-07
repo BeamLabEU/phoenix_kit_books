@@ -23,7 +23,12 @@ flows, where each chapter opens and how many pages a size comes to. Choose a for
 block to open the chapter it is in. Figures and galleries show the book's own images. The book's owner sets its **page templates** beside the spread:
 what stands in the header and footer of a text page and of an opening page (page number, book title, chapter title,
 authors or a text of their own), and its **text styles**: typeface (eight families, see below), size, line spacing, alignment, paragraphs,
-hyphenation and how a chapter opens. The PDF cannot be downloaded yet.
+hyphenation and how a chapter opens.
+
+**Generate PDF**, on the Pages tab and beside each PDF format on the Formats tab, typesets the book and keeps the file
+in the book's media, in the folder `Generated`. Every generation is kept, each a file of its own named after the book,
+the format and the time; the Formats tab lists them with a download link, and removing one is done in the Media tab.
+An editor may generate; a viewer downloads.
 
 History and diff pages and exports are not built yet. The design for what comes next is in
 [`dev_docs/2026-11-28-design.md`](dev_docs/2026-11-28-design.md).

@@ -192,7 +192,10 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
     {:ok, view, _} = live(conn, Paths.formats(book.uuid))
     assert has_element?(view, "#format-#{format.uuid}", "A5")
     refute has_element?(view, "#add-format")
-    refute has_element?(view, "#format-#{format.uuid} button")
+    # Generating adds a file to the library, which an editor may do.
+    assert has_element?(view, "#format-#{format.uuid} button#generate-#{format.uuid}")
+    refute has_element?(view, "#format-#{format.uuid} button[phx-click=edit]")
+    refute has_element?(view, "#format-#{format.uuid} button[phx-click=delete]")
     assert has_element?(view, "#book-units-select[disabled]")
 
     render_click(view, "add", %{"kind" => "epub"})
@@ -201,5 +204,90 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
     assert [_] = Formats.list(book)
     {:ok, stored} = Books.fetch_book(scope, book.uuid)
     assert Formats.units(stored) == "metric"
+  end
+
+  describe "generated files" do
+    # The test app runs no Oban: core says it could not queue the PDF's thumbnail.
+    @describetag :capture_log
+    alias PhoenixKitBooks.{Chapters, Editions}
+
+    setup do
+      root =
+        Path.join(System.tmp_dir!(), "books-lv-editions-#{System.unique_integer([:positive])}")
+
+      File.mkdir_p!(root)
+
+      Repo.insert!(%PhoenixKit.Modules.Storage.Bucket{
+        name: "Test",
+        provider: "local",
+        endpoint: root,
+        enabled: true
+      })
+
+      # Core remembers the enabled buckets for a while.
+      :persistent_term.erase(:phoenix_kit_buckets_cache)
+
+      on_exit(fn ->
+        :persistent_term.erase(:phoenix_kit_buckets_cache)
+        File.rm_rf!(root)
+      end)
+
+      :ok
+    end
+
+    setup %{scope: scope, book: book} do
+      {:ok, format} = Formats.create(scope, book, "pdf", %{})
+      {:ok, chapter} = Chapters.create_chapter(scope, book, %{"title" => "One"})
+      {:ok, _} = Chapters.save_chapter(scope, book, chapter, "Text.\n")
+      %{format: format}
+    end
+
+    test "a PDF format is generated, kept and offered for download", ctx do
+      %{conn: conn, scope: scope, book: book, format: format} = ctx
+      {:ok, epub} = Formats.create(scope, book, "epub", %{})
+      {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+
+      refute has_element?(view, "#editions-#{format.uuid}")
+      refute has_element?(view, "#generate-#{epub.uuid}")
+
+      view |> element("#generate-#{format.uuid}") |> render_click()
+      html = render_async(view, 10_000)
+      assert html =~ "The PDF was generated and kept in the book&#39;s media."
+
+      assert [edition] = Editions.list(scope, book)
+      row = "#edition-#{edition.file_uuid}"
+      assert has_element?(view, row, "Presses - PDF A5")
+      assert has_element?(view, row, "1 page")
+      assert has_element?(view, "#{row} a[download][href='#{edition.url}']", "Download")
+      assert_activity_logged("format.generated", resource_uuid: format.uuid)
+
+      # A second one is listed above the first.
+      view |> element("#generate-#{format.uuid}") |> render_click()
+      render_async(view, 10_000)
+
+      assert view
+             |> element("#editions-#{format.uuid}")
+             |> render()
+             |> String.split("<li")
+             |> length() == 3
+    end
+
+    test "a viewer downloads what was generated and cannot generate", ctx do
+      %{conn: conn, scope: scope, book: book, format: format} = ctx
+      {:ok, edition} = Editions.generate(scope, book, format)
+
+      user = user_fixture()
+      Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: user.uuid, role: "viewer"})
+
+      {:ok, view, _} =
+        live(put_test_scope(conn, fake_scope(user: user)), Paths.formats(book.uuid))
+
+      assert has_element?(view, "#edition-#{edition.file_uuid} a[download]")
+      refute has_element?(view, "#generate-#{format.uuid}")
+
+      assert render_hook(view, "generate", %{"id" => format.uuid}) |> is_binary()
+      assert render_async(view, 10_000) =~ "You do not have permission"
+      assert [_] = Editions.list(scope, book)
+    end
   end
 end

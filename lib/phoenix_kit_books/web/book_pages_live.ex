@@ -7,10 +7,11 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
   many pages a size comes to. A block on a page leads to the outline item it
   belongs to. The text is not edited here.
 
-  The book's owner also gets its page templates beside the spread
-  (`PhoenixKitBooks.Layout`): what stands in the header and footer of a page
-  of text and of an opening page. A change is stored at once and the book
-  typeset again, so the spread shows what it did.
+  The book's owner also gets two panels beside the spread: its page templates
+  (`PhoenixKitBooks.Layout`), which say what stands in the header and footer
+  of a page of text and of an opening page, and its text styles
+  (`PhoenixKitBooks.Styles`). A change is stored at once and the book typeset
+  again, so the spread shows what it did.
 
   The book is typeset in a task (`PhoenixKitBooks.Pages.typeset/2`) when the
   page opens, when another format is chosen, and when anyone changes the
@@ -23,7 +24,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
 
   import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Layout, Pages, Paths}
+  alias PhoenixKitBooks.{Books, Chapters, Errors, Events, Formats, Layout, Pages, Paths, Styles}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.{Activity, BookForm}
 
@@ -45,6 +46,8 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
        spread: [],
        templates: Layout.defaults(),
        master: "body",
+       styles: Styles.defaults(),
+       panel: "templates",
        subscribed: nil
      )}
   end
@@ -97,6 +100,24 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
       Activity.log(socket, "book.layout_changed", "book", book.uuid, %{master: master})
       Events.book_changed(book.uuid)
       {:noreply, socket |> assign(book: book, templates: Layout.read(book)) |> typeset()}
+    else
+      {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
+    end
+  end
+
+  def handle_event("panel", %{"panel" => panel}, socket) when panel in ["templates", "styles"] do
+    {:noreply, assign(socket, panel: panel)}
+  end
+
+  def handle_event("styles", %{"styles" => params}, socket) do
+    %{book: book, styles: styles} = socket.assigns
+    scope = socket.assigns[:phoenix_kit_current_scope]
+
+    with {:ok, styles} <- Styles.cast(styles, params),
+         {:ok, book} <- Styles.put(scope, book, styles) do
+      Activity.log(socket, "book.styles_changed", "book", book.uuid, %{})
+      Events.book_changed(book.uuid)
+      {:noreply, socket |> assign(book: book, styles: Styles.read(book)) |> typeset()}
     else
       {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
     end
@@ -169,6 +190,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
         assign(socket,
           book: book,
           templates: Layout.read(book),
+          styles: Styles.read(book),
           chapters: Chapters.list_chapters(book),
           formats: book |> Formats.list() |> Enum.filter(&(&1.kind == "pdf")),
           subscribed: subscribed,
@@ -315,6 +337,50 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
   defp kind_label("author"), do: gettext("Authors")
   defp kind_label("text"), do: gettext("Your own text")
 
+  defp style_groups do
+    [
+      {gettext("Text"), ~w(font size leading align paragraphs hyphenate)},
+      {gettext("Headings"), ~w(heading_font)},
+      {gettext("Chapter opening"),
+       ~w(opening_title opening_align opening_number opening_sink opening_page)}
+    ]
+  end
+
+  defp option_label("font"), do: gettext("Typeface")
+  defp option_label("size"), do: gettext("Size")
+  defp option_label("leading"), do: gettext("Line spacing")
+  defp option_label("align"), do: gettext("Alignment")
+  defp option_label("paragraphs"), do: gettext("Paragraphs")
+  defp option_label("hyphenate"), do: gettext("Hyphenate words")
+  defp option_label("heading_font"), do: gettext("Typeface")
+  defp option_label("opening_title"), do: gettext("Title size")
+  defp option_label("opening_align"), do: gettext("Title position")
+  defp option_label("opening_number"), do: gettext("Show the chapter number")
+  defp option_label("opening_sink"), do: gettext("Space above")
+  defp option_label("opening_page"), do: gettext("Starts on")
+
+  defp choice_label("size", size), do: gettext("%{size} pt", size: size)
+  defp choice_label("heading_font", "same"), do: gettext("Same as the text")
+  defp choice_label("leading", "tight"), do: gettext("Tight")
+  defp choice_label("leading", "normal"), do: gettext("Normal")
+  defp choice_label("leading", "loose"), do: gettext("Loose")
+  defp choice_label("align", "justify"), do: gettext("Justified")
+  defp choice_label("align", "left"), do: gettext("Left, ragged right")
+  defp choice_label("paragraphs", "indent"), do: gettext("First line indented")
+  defp choice_label("paragraphs", "space"), do: gettext("Space between")
+  defp choice_label("opening_title", "small"), do: gettext("Small")
+  defp choice_label("opening_title", "medium"), do: gettext("Medium")
+  defp choice_label("opening_title", "large"), do: gettext("Large")
+  defp choice_label("opening_align", "left"), do: gettext("Left")
+  defp choice_label("opening_align", "center"), do: gettext("Centre")
+  defp choice_label("opening_sink", "none"), do: gettext("None")
+  defp choice_label("opening_sink", "small"), do: gettext("Small")
+  defp choice_label("opening_sink", "large"), do: gettext("Large")
+  defp choice_label("opening_page", "any"), do: gettext("The next page")
+  defp choice_label("opening_page", "right"), do: gettext("A right-hand page")
+  # A typeface is shown by its own name.
+  defp choice_label(_option, choice), do: choice
+
   # A format whose pages do not face sets every page as a right-hand page.
   defp sides(%{facing: true}), do: Layout.sides()
   defp sides(_pages), do: ["recto"]
@@ -446,14 +512,80 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
           id="pages-layout"
           class="flex w-full shrink-0 flex-col gap-4 xl:w-80"
         >
-          <div>
-            <h2 class="font-semibold">{gettext("Page templates")}</h2>
-            <p class="text-sm text-base-content/70">
-              {gettext("What stands at the top and bottom of a page, in every PDF of this book.")}
-            </p>
+          <div id="layout-panels" role="tablist" class="tabs tabs-border">
+            <button
+              :for={
+                {panel, label} <- [
+                  {"templates", gettext("Page templates")},
+                  {"styles", gettext("Text styles")}
+                ]
+              }
+              type="button"
+              role="tab"
+              aria-selected={to_string(panel == @panel)}
+              class={["tab", panel == @panel && "tab-active"]}
+              phx-click="panel"
+              phx-value-panel={panel}
+            >
+              {label}
+            </button>
           </div>
 
-          <div id="layout-masters" role="tablist" class="tabs tabs-box tabs-sm">
+          <form
+            :if={@panel == "styles"}
+            id="styles-form"
+            phx-change="styles"
+            phx-submit="styles"
+            class="flex flex-col gap-4"
+          >
+            <p class="text-sm text-base-content/70">
+              {gettext("How the text is set, in every format of this book.")}
+            </p>
+            <fieldset :for={{group, options} <- style_groups()} class="flex flex-col gap-2">
+              <legend class="text-sm font-medium">{group}</legend>
+              <div :for={option <- options}>
+                <label :if={Styles.switch?(option)} class="flex items-center gap-2 text-sm">
+                  <input type="hidden" name={"styles[#{option}]"} value="false" />
+                  <input
+                    id={"styles-#{option}"}
+                    type="checkbox"
+                    name={"styles[#{option}]"}
+                    value="true"
+                    checked={@styles[option]}
+                    class="checkbox checkbox-sm"
+                  />
+                  {option_label(option)}
+                </label>
+                <label :if={!Styles.switch?(option)} class="flex items-center gap-2 text-sm">
+                  <span class="w-28 shrink-0 text-base-content/70">{option_label(option)}</span>
+                  <select
+                    id={"styles-#{option}"}
+                    name={"styles[#{option}]"}
+                    class="select select-sm min-w-0 flex-1"
+                  >
+                    <option
+                      :for={choice <- Styles.choices(option)}
+                      value={choice}
+                      selected={choice == @styles[option]}
+                    >
+                      {choice_label(option, choice)}
+                    </option>
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+          </form>
+
+          <p :if={@panel == "templates"} class="text-sm text-base-content/70">
+            {gettext("What stands at the top and bottom of a page, in every PDF of this book.")}
+          </p>
+
+          <div
+            :if={@panel == "templates"}
+            id="layout-masters"
+            role="tablist"
+            class="tabs tabs-box tabs-sm"
+          >
             <button
               :for={master <- Layout.masters()}
               type="button"
@@ -467,7 +599,13 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
             </button>
           </div>
 
-          <form id="layout-form" phx-change="layout" phx-submit="layout" class="flex flex-col gap-4">
+          <form
+            :if={@panel == "templates"}
+            id="layout-form"
+            phx-change="layout"
+            phx-submit="layout"
+            class="flex flex-col gap-4"
+          >
             <input type="hidden" name="master" value={@master} />
             <fieldset :for={area <- Layout.areas()} class="flex flex-col gap-3">
               <legend class="text-sm font-medium">{area_label(area)}</legend>

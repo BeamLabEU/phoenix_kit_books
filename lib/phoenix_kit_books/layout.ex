@@ -30,8 +30,6 @@ defmodule PhoenixKitBooks.Layout do
 
   Everyone who may open the book may read them; only its owner changes them.
   """
-  import Ecto.Query
-
   alias PhoenixKitBooks.Books
   alias PhoenixKitBooks.Schemas.Book
 
@@ -44,8 +42,6 @@ defmodule PhoenixKitBooks.Layout do
 
   @type slot :: %{required(String.t()) => String.t()}
   @type t :: %{required(String.t()) => map()}
-
-  defp repo, do: PhoenixKit.RepoHelper.repo()
 
   @doc "The kinds of page that have a template, in the order they are offered."
   @spec masters() :: [String.t()]
@@ -190,7 +186,7 @@ defmodule PhoenixKitBooks.Layout do
     with {:ok, book} <- Books.fetch_book(scope, book.uuid),
          :ok <- Books.authorize(scope, book, :manage),
          {:ok, layout} <- checked(layout) do
-      write(book, layout)
+      Books.put_setting(book, "layout", layout)
     end
   end
 
@@ -204,50 +200,4 @@ defmodule PhoenixKitBooks.Layout do
   end
 
   defp checked(_layout), do: {:error, :layout_fields}
-
-  # `settings` is shared with the properties page and the Formats tab. This
-  # one key is written while the row is locked, so a stale copy of the book
-  # cannot drop another key.
-  defp write(book, layout) do
-    repo().transaction(fn ->
-      locked =
-        repo().one(
-          from(b in Book,
-            where: b.uuid == ^book.uuid and is_nil(b.trashed_at),
-            lock: "FOR UPDATE"
-          )
-        )
-
-      if is_nil(locked) do
-        repo().rollback(:not_found)
-      else
-        now = DateTime.utc_now()
-
-        repo().update_all(
-          from(b in Book,
-            where: b.uuid == ^book.uuid,
-            update: [
-              set: [
-                settings:
-                  fragment(
-                    "jsonb_set(coalesce(?, '{}'::jsonb), ARRAY['layout']::text[], ?, true)",
-                    b.settings,
-                    type(^layout, :map)
-                  ),
-                updated_at: ^now
-              ]
-            ]
-          ),
-          []
-        )
-
-        %{
-          locked
-          | settings: Map.put(locked.settings || %{}, "layout", layout),
-            updated_at: now,
-            role: book.role
-        }
-      end
-    end)
-  end
 end

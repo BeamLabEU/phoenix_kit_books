@@ -11,8 +11,9 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     1. the page, from the format's settings: size, margins, facing pages;
     2. the book's look: its page templates (`PhoenixKitBooks.Layout`), which
-       say what stands in the header and footer of a page, and the type,
-       paragraphs and chapter openings, which are built in;
+       say what stands in the header and footer of a page, and its text
+       styles (`PhoenixKitBooks.Styles`), whose names this module turns into
+       type, paragraphs and chapter openings;
     3. the outline in reading order. A written item is its opening and its
        text (`PhoenixKitBooks.Typst.Emitter`); a title page, a copyright page
        and the contents are made from the book's properties and outline.
@@ -26,7 +27,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   is set narrow and centred: text does not run around it.
   """
 
-  alias PhoenixKitBooks.{Blocks, Formats, Galleries, Layout}
+  alias PhoenixKitBooks.{Blocks, Formats, Galleries, Layout, Styles}
   alias PhoenixKitBooks.Schemas.{Book, Chapter, Format}
   alias PhoenixKitBooks.Typst.Emitter
 
@@ -79,6 +80,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   # ── The page and the look ──────────────────────────────────────────
 
   defp preamble(book, settings, marks) do
+    styles = Styles.read(book)
     {width, height} = Formats.page_size(settings)
     title = Emitter.text(Book.title_in(book, nil))
 
@@ -120,12 +122,12 @@ defmodule PhoenixKitBooks.Typst.Document do
     }
 
     #let pkb-opening(id, number: none, outlined: true, title) = {
-      pagebreak(weak: true)
-      v(16%)
-      pkb-block(id, {
-        if number != none { block(below: 0.9em, text(size: 1.3em, fill: luma(90), number)) }
+      pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
+      v(#{sink(styles)})
+      pkb-block(id, align(#{styles["opening_align"]}, {
+        if number != none and #{styles["opening_number"]} { block(below: 0.9em, text(size: 1.3em, fill: luma(90), number)) }
         heading(level: 1, outlined: outlined, title)
-      })
+      }))
     }
 
     #let pkb-front(body) = page(header: none, footer: none, body)
@@ -150,11 +152,12 @@ defmodule PhoenixKitBooks.Typst.Document do
       margin: #{margins(settings)},
       header: pkb-furniture("header"), footer: pkb-furniture("footer"),
     )
-    #set text(size: 10.5pt, lang: #{Emitter.string(language(book))})
-    #set par(justify: true, leading: 0.68em, spacing: 0.68em, first-line-indent: 1.2em)
+    #set text(font: #{Emitter.string(styles["font"])}, size: #{styles["size"]}pt, lang: #{Emitter.string(language(book))}, hyphenate: #{styles["hyphenate"]})
+    #set par(justify: #{styles["align"] == "justify"}, leading: #{leading(styles)}, #{paragraphs(styles)})
     #set heading(numbering: none)
     #show heading: set par(justify: false, first-line-indent: 0pt)
-    #show heading.where(level: 1): it => block(below: 2.4em, text(size: 1.9em, weight: "regular", it.body))
+    #{heading_font(styles)}
+    #show heading.where(level: 1): it => block(below: 2.4em, text(size: #{opening_title(styles)}, weight: "regular", it.body))
     #show heading.where(level: 2): it => block(above: 1.8em, below: 0.9em, text(size: 1.25em, it.body))
     #show heading.where(level: 3): it => block(above: 1.4em, below: 0.7em, text(size: 1.05em, style: "italic", weight: "regular", it.body))
     #show list: set block(above: 0.9em, below: 0.9em)
@@ -172,6 +175,33 @@ defmodule PhoenixKitBooks.Typst.Document do
     #show outline.entry.where(level: 1): set block(above: 0.9em)
     """
   end
+
+  # What a style's name comes to on a typeset page.
+  defp leading(%{"leading" => "tight"}), do: "0.58em"
+  defp leading(%{"leading" => "loose"}), do: "0.8em"
+  defp leading(_styles), do: "0.68em"
+
+  # A paragraph is told from the one before it by an indent, with no more
+  # space between them than between two lines, or by a space and no indent.
+  defp paragraphs(%{"paragraphs" => "space"}), do: "spacing: 1.1em, first-line-indent: 0pt"
+  defp paragraphs(styles), do: "spacing: #{leading(styles)}, first-line-indent: 1.2em"
+
+  defp heading_font(%{"heading_font" => "same"}), do: ""
+
+  defp heading_font(%{"heading_font" => font}),
+    do: "#show heading: set text(font: #{Emitter.string(font)})"
+
+  defp opening_title(%{"opening_title" => "small"}), do: "1.5em"
+  defp opening_title(%{"opening_title" => "large"}), do: "2.4em"
+  defp opening_title(_styles), do: "1.9em"
+
+  defp sink(%{"opening_sink" => "none"}), do: "0pt"
+  defp sink(%{"opening_sink" => "large"}), do: "30%"
+  defp sink(_styles), do: "16%"
+
+  # Only a book whose pages face has right-hand pages to open on.
+  defp opening_right?(settings, styles),
+    do: settings["facing"] == true and styles["opening_page"] == "right"
 
   # The templates as a Typst dictionary: master → area → side → three
   # functions from the current item's title to what the slot shows.

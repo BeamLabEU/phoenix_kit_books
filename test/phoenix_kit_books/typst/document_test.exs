@@ -286,6 +286,105 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     end
   end
 
+  describe "text styles" do
+    alias PhoenixKitBooks.Styles
+
+    defp styled(styles, format \\ %{}) do
+      {:ok, styles} = Styles.cast(Styles.defaults(), styles)
+      long = String.duplicate("Type was cast in lead and set by hand. ", 200)
+
+      items = [
+        item("chapter", "One", %{content: text("# Heading\n\n" <> long <> "\n\nSecond.\n")}),
+        item("chapter", "Two", %{content: text("Text.\n")})
+      ]
+
+      Document.source(book(%{settings: %{"styles" => styles}}), pdf(format), items) |> elem(0)
+    end
+
+    test "the built-in styles" do
+      source = styled(%{})
+
+      assert source =~
+               ~s|#set text(font: "Libertinus Serif", size: 10.5pt, lang: "en", hyphenate: true)|
+
+      assert source =~
+               "#set par(justify: true, leading: 0.68em, spacing: 0.68em, first-line-indent: 1.2em)"
+
+      assert source =~ "pagebreak(weak: true)\n  v(16%)"
+      assert source =~ "align(left, {"
+      assert source =~ "if number != none and true {"
+      refute source =~ "#show heading: set text(font:"
+    end
+
+    test "each name comes to something on the page" do
+      source =
+        styled(%{
+          "font" => "New Computer Modern",
+          "size" => "12",
+          "leading" => "loose",
+          "align" => "left",
+          "paragraphs" => "space",
+          "hyphenate" => "false",
+          "heading_font" => "Libertinus Serif",
+          "opening_title" => "large",
+          "opening_align" => "center",
+          "opening_number" => "false",
+          "opening_sink" => "none",
+          "opening_page" => "right"
+        })
+
+      assert source =~
+               ~s|#set text(font: "New Computer Modern", size: 12pt, lang: "en", hyphenate: false)|
+
+      assert source =~
+               "#set par(justify: false, leading: 0.8em, spacing: 1.1em, first-line-indent: 0pt)"
+
+      assert source =~ ~s|#show heading: set text(font: "Libertinus Serif")|
+      assert source =~ "text(size: 2.4em, weight: \"regular\", it.body)"
+      assert source =~ ~s|pagebreak(weak: true, to: "odd")\n  v(0pt)|
+      assert source =~ "align(center, {"
+      assert source =~ "if number != none and false {"
+      assert {:ok, _} = Typesetter.svg(source)
+    end
+
+    test "a chapter opens on a right-hand page only where pages face" do
+      refute styled(%{"opening_page" => "right"}, %{"facing" => false}) =~ ~s|to: "odd"|
+
+      # Two one-page chapters: the second opens on page 2, or on page 3
+      # with a blank left-hand page before it.
+      short = fn opening_page ->
+        {:ok, styles} = Styles.cast(Styles.defaults(), %{"opening_page" => opening_page})
+
+        items = [
+          item("chapter", "One", %{content: text("Text.\n")}),
+          item("chapter", "Two", %{content: text("Text.\n")})
+        ]
+
+        {source, _} = Document.source(book(%{settings: %{"styles" => styles}}), pdf(), items)
+        {:ok, pages} = Typesetter.svg(source)
+        length(pages)
+      end
+
+      assert short.("any") == 2
+      assert short.("right") == 3
+    end
+
+    test "every choice of every option typesets" do
+      for option <- Styles.options(),
+          not Styles.switch?(option),
+          choice <- Styles.choices(option) do
+        assert {:ok, [_ | _]} = Typesetter.svg(styled(%{option => choice})),
+               "#{option}: #{choice}"
+      end
+    end
+
+    test "a larger size makes a longer book" do
+      {:ok, small} = Typesetter.svg(styled(%{"size" => "9"}))
+      {:ok, large} = Typesetter.svg(styled(%{"size" => "12", "leading" => "loose"}))
+      assert length(large) > length(small)
+    end
+  end
+
   test "a book with no properties and an empty outline still typesets" do
     {source, targets} = Document.source(%Book{uuid: Ecto.UUID.generate(), title: nil}, pdf(), [])
     assert targets == %{}

@@ -193,6 +193,60 @@ defmodule PhoenixKitBooks.Books do
   def user_uuid(%Scope{user: %{uuid: uuid}}) when is_binary(uuid), do: uuid
   def user_uuid(_), do: nil
 
+  @doc """
+  Writes one key of the book's `settings` to a map, and answers the book as
+  stored. For the contexts that keep a map of their own there
+  (`PhoenixKitBooks.Layout`, `PhoenixKitBooks.Styles`), after they checked
+  who is asking: this function checks nobody.
+
+  `settings` is shared by several pages. The key is written while the row is
+  locked, so a stale copy of the book cannot drop another key.
+  """
+  @spec put_setting(Book.t(), String.t(), map()) :: {:ok, Book.t()} | {:error, :not_found}
+  def put_setting(%Book{} = book, key, %{} = value) when is_binary(key) do
+    repo().transaction(fn ->
+      locked =
+        repo().one(
+          from(b in Book,
+            where: b.uuid == ^book.uuid and is_nil(b.trashed_at),
+            lock: "FOR UPDATE"
+          )
+        )
+
+      if is_nil(locked) do
+        repo().rollback(:not_found)
+      else
+        now = DateTime.utc_now()
+
+        repo().update_all(
+          from(b in Book,
+            where: b.uuid == ^book.uuid,
+            update: [
+              set: [
+                settings:
+                  fragment(
+                    "jsonb_set(coalesce(?, '{}'::jsonb), ARRAY[?]::text[], ?, true)",
+                    b.settings,
+                    ^key,
+                    type(^value, :map)
+                  ),
+                updated_at: ^now
+              ]
+            ]
+          ),
+          []
+        )
+
+        %{
+          locked
+          | settings: Map.put(locked.settings || %{}, key, value),
+            updated_at: now,
+            role: book.role
+        }
+      end
+    end)
+  end
+
   @doc false
   @spec cast_uuid(term()) :: {:ok, String.t()} | :error
   def cast_uuid(uuid) when is_binary(uuid), do: Ecto.UUID.cast(uuid)

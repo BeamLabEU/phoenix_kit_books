@@ -290,6 +290,89 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
     end
   end
 
+  describe "text styles" do
+    alias PhoenixKitBooks.Styles
+
+    setup %{scope: scope, book: book} do
+      {:ok, format} = Formats.create(scope, book, "pdf", %{})
+      chapter(scope, book, "One", long(700))
+      %{format: format}
+    end
+
+    defp open_styles(conn, book) do
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+      typeset(view)
+      view |> element("#layout-panels [role=tab]", "Text styles") |> render_click()
+      view
+    end
+
+    test "the owner opens them from the panel, as the book has them", %{conn: conn, book: book} do
+      {:ok, view, _} = live(conn, Paths.pages(book.uuid))
+      typeset(view)
+
+      assert has_element?(view, "#layout-form")
+      refute has_element?(view, "#styles-form")
+
+      view |> element("#layout-panels [role=tab]", "Text styles") |> render_click()
+
+      refute has_element?(view, "#layout-form")
+      assert has_element?(view, "#styles-font option[selected]", "Libertinus Serif")
+      assert has_element?(view, "#styles-size option[selected]", "10.5 pt")
+      assert has_element?(view, "#styles-heading_font option[selected]", "Same as the text")
+      assert has_element?(view, "#styles-hyphenate[checked]")
+      assert has_element?(view, "#styles-opening_page option[selected]", "The next page")
+    end
+
+    test "a change is stored, logged and typeset", %{conn: conn, scope: scope, book: book} do
+      view = open_styles(conn, book)
+      refute has_element?(view, "#pages-count", "of 1 page")
+      count = view |> element("#pages-count") |> render()
+
+      view
+      |> form("#styles-form", %{
+        "styles" => %{"size" => "12", "leading" => "loose", "hyphenate" => "false"}
+      })
+      |> render_change()
+
+      typeset(view)
+      assert has_element?(view, "#styles-size option[selected][value='12']")
+      refute has_element?(view, "#styles-hyphenate[checked]")
+      # Larger type on the same pages: more of them.
+      refute view |> element("#pages-count") |> render() == count
+
+      {:ok, stored} = Books.fetch_book(scope, book.uuid)
+      styles = Styles.read(stored)
+      assert {styles["size"], styles["leading"], styles["hyphenate"]} == {"12", "loose", false}
+      assert styles["font"] == "Libertinus Serif"
+      assert_activity_logged("book.styles_changed", resource_uuid: book.uuid)
+    end
+
+    test "what the form cannot send is refused and nothing is stored", ctx do
+      %{conn: conn, scope: scope, book: book} = ctx
+      view = open_styles(conn, book)
+
+      assert render_hook(view, "styles", %{"styles" => %{"font" => "Comic Sans MS"}}) =~
+               "Check the text styles."
+
+      assert render_hook(view, "panel", %{"panel" => "covers"}) =~ "styles-form"
+
+      {:ok, stored} = Books.fetch_book(scope, book.uuid)
+      assert Styles.read(stored) == Styles.defaults()
+    end
+
+    test "an editor cannot change them", %{conn: conn, book: book} do
+      user = user_fixture()
+      Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: user.uuid, role: "editor"})
+      {:ok, view, _} = live(put_test_scope(conn, fake_scope(user: user)), Paths.pages(book.uuid))
+      typeset(view)
+
+      refute has_element?(view, "#layout-panels")
+
+      assert render_hook(view, "styles", %{"styles" => %{"size" => "12"}}) =~
+               "You do not have permission"
+    end
+  end
+
   test "a book that cannot be typeset says so and keeps the page up", ctx do
     %{conn: conn, scope: scope, book: book} = ctx
     {:ok, _} = Formats.create(scope, book, "pdf", %{})

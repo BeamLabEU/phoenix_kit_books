@@ -87,15 +87,48 @@ defmodule PhoenixKitBooks.FormatsTest do
 
     test "a field the form did not send keeps what the format had", ctx do
       %{scope: scope, book: book} = ctx
-      {:ok, format} = Formats.create(scope, book, "pdf", %{"margin_top" => "30"})
+
+      {:ok, format} =
+        Formats.create(scope, book, "pdf", %{"name" => "Print edition", "margin_top" => "30"})
 
       assert {:ok, format} =
                Formats.update(scope, book, format.uuid, %{"margins" => "false", "size" => "a4"})
 
+      assert format.name == "Print edition"
       settings = Formats.settings(format)
       refute settings["margins"]
       assert settings["margin_top"] == 30_000
       assert settings["size"] == "a4"
+
+      assert {:ok, cleared} = Formats.update(scope, book, format.uuid, %{"name" => ""})
+      assert cleared.name == ""
+    end
+
+    test "refuses a NUL byte in the format name", %{scope: scope, book: book} do
+      assert {:error, {:format_fields, ["name"]}} =
+               Formats.create(scope, book, "pdf", %{"name" => "bad\0name"})
+    end
+
+    test "format changes advance the book's updated_at", %{scope: scope, book: book} do
+      past = DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.truncate(:microsecond)
+      book |> Ecto.Changeset.change(updated_at: past) |> Repo.update!()
+
+      assert {:ok, format} = Formats.create(scope, book, "pdf", %{})
+
+      assert DateTime.compare(Repo.get!(PhoenixKitBooks.Schemas.Book, book.uuid).updated_at, past) ==
+               :gt
+
+      book |> Ecto.Changeset.change(updated_at: past) |> Repo.update!()
+      assert {:ok, _} = Formats.update(scope, book, format.uuid, %{"size" => "a4"})
+
+      assert DateTime.compare(Repo.get!(PhoenixKitBooks.Schemas.Book, book.uuid).updated_at, past) ==
+               :gt
+
+      book |> Ecto.Changeset.change(updated_at: past) |> Repo.update!()
+      assert {:ok, _} = Formats.delete(scope, book, format.uuid)
+
+      assert DateTime.compare(Repo.get!(PhoenixKitBooks.Schemas.Book, book.uuid).updated_at, past) ==
+               :gt
     end
 
     test "names the fields it refuses", %{scope: scope, book: book} do
@@ -116,6 +149,64 @@ defmodule PhoenixKitBooks.FormatsTest do
 
       assert "width" in fields
       assert Formats.list(book) == []
+    end
+
+    test "a custom page keeps the sides that were typed", %{scope: scope, book: book} do
+      params = %{
+        "size" => "custom",
+        "orientation" => "portrait",
+        "width" => "200",
+        "height" => "130",
+        "margins" => "true",
+        "margin_inside" => "80",
+        "margin_outside" => "60",
+        "margin_top" => "10",
+        "margin_bottom" => "10"
+      }
+
+      assert {:ok, format} = Formats.create(scope, book, "pdf", params)
+      assert Formats.page_size(Formats.settings(format)) == {200_000, 130_000}
+    end
+
+    test "choosing a named size stores that size's portrait sides", ctx do
+      %{scope: scope, book: book} = ctx
+
+      {:ok, format} =
+        Formats.create(scope, book, "pdf", %{
+          "size" => "custom",
+          "width" => "200",
+          "height" => "130"
+        })
+
+      assert {:ok, format} = Formats.update(scope, book, format.uuid, %{"size" => "letter"})
+      settings = Formats.settings(format)
+      assert settings["width"] == 215_900
+      assert settings["height"] == 279_400
+      assert Formats.page_size(settings) == {215_900, 279_400}
+    end
+
+    test "units and properties share one map without dropping each other's keys", ctx do
+      %{scope: scope, book: book} = ctx
+
+      stored =
+        book
+        |> Ecto.Changeset.change(settings: %{"translation_languages" => ["et"], "other" => 1})
+        |> Repo.update!()
+
+      assert {:ok, with_units} = Formats.set_units(scope, book, "us")
+      assert with_units.settings["units"] == "us"
+      assert with_units.settings["translation_languages"] == ["et"]
+      assert with_units.settings["other"] == 1
+
+      assert {:ok, updated} = Books.update_book(scope, stored, %{translation_languages: ["ru"]})
+      assert updated.settings["units"] == "us"
+      assert updated.settings["translation_languages"] == ["ru"]
+      assert updated.settings["other"] == 1
+      assert updated.role == stored.role
+
+      {:ok, _} = Books.trash_book(scope, book)
+      assert {:error, :not_found} = Books.update_book(scope, book, %{title: "After trash"})
+      assert {:error, :not_found} = Formats.set_units(scope, book, "metric")
     end
 
     test "refuses margins that leave no room for text", %{scope: scope, book: book} do

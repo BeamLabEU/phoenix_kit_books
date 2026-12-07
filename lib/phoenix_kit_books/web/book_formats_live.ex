@@ -31,7 +31,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
        formats: [],
        units: "metric",
        editing: nil,
-       subscribed: false
+       subscribed: nil
      )}
   end
 
@@ -39,15 +39,45 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
   def handle_params(%{"uuid" => uuid}, _uri, socket), do: {:noreply, load(socket, uuid)}
 
   @impl true
-  def handle_info({event, _payload}, socket)
+  def handle_info({event, payload}, socket)
       when event in [:books_chapter_saved, :books_book_changed] do
-    {:noreply, load(socket, socket.assigns.book.uuid)}
+    if Events.own?(payload) or is_nil(socket.assigns.book) do
+      {:noreply, socket}
+    else
+      units = socket.assigns.units
+      socket = load(socket, socket.assigns.book.uuid)
+
+      # The open dialog's numbers were typed in the previous system. Parsing
+      # them with the new one would store a different length.
+      socket =
+        cond do
+          socket.assigns.editing && socket.assigns.units != units ->
+            socket
+            |> assign(:editing, nil)
+            |> put_flash(:info, gettext("The unit system changed, so this form was closed."))
+
+          socket.assigns.editing && socket.assigns.editing.uuid &&
+              not Enum.any?(socket.assigns.formats, &(&1.uuid == socket.assigns.editing.uuid)) ->
+            assign(socket, :editing, nil)
+
+          true ->
+            socket
+        end
+
+      {:noreply, socket}
+    end
   end
 
   defp load(socket, uuid) do
     case Books.fetch_book(scope(socket), uuid) do
       {:ok, book} ->
-        if connected?(socket) and not socket.assigns.subscribed, do: Events.subscribe(book.uuid)
+        subscribed =
+          if connected?(socket) and socket.assigns.subscribed != book.uuid do
+            Events.subscribe(book.uuid)
+            book.uuid
+          else
+            socket.assigns.subscribed
+          end
 
         assign(socket,
           book: book,
@@ -55,7 +85,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
           formats: Formats.list(book),
           units: Formats.units(book),
           can_manage: Books.can?(book.role, :manage),
-          subscribed: connected?(socket),
+          subscribed: subscribed,
           page_crumbs: [
             %{
               label: Book.title_in(book, BookForm.viewing_language()),
@@ -162,6 +192,12 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
         })
 
         Events.book_changed(book.uuid)
+
+        socket =
+          if socket.assigns.editing && socket.assigns.editing.uuid == format.uuid,
+            do: assign(socket, :editing, nil),
+            else: socket
+
         {:noreply, load(socket, book.uuid)}
 
       {:error, reason} ->
@@ -181,16 +217,23 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
   defp editing(kind, uuid, values), do: %{kind: kind, uuid: uuid, values: values, bad: []}
 
-  # Choosing Custom starts from the page the format had, so the author
-  # adjusts a size instead of typing one from nothing.
+  # Custom starts from the page the format already had, turned, so the
+  # fields labelled Width and Height are that page. Changing orientation
+  # swaps the two sides; a named size is turned later, from the size table.
   defp changed(editing, params, units) do
     params = Map.take(params, Map.keys(editing.values))
     values = Map.merge(editing.values, params)
+    %{editing | values: adjust_page(editing, values, units), bad: []}
+  end
 
+  defp adjust_page(%{kind: "pdf", values: previous}, values, units) do
     values =
-      if editing.kind == "pdf" and values["size"] == "custom" and
-           editing.values["size"] != "custom" do
-        {_key, {width, height}} = List.keyfind(Formats.sizes(), editing.values["size"], 0)
+      if values["size"] == "custom" and previous["size"] != "custom" do
+        {width, height} =
+          Formats.page_size(%{
+            "size" => previous["size"],
+            "orientation" => previous["orientation"]
+          })
 
         Map.merge(values, %{
           "width" => Units.show(width, units),
@@ -200,8 +243,14 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
         values
       end
 
-    %{editing | values: values, bad: []}
+    if values["size"] == "custom" and values["orientation"] != previous["orientation"] do
+      Map.merge(values, %{"width" => values["height"], "height" => values["width"]})
+    else
+      values
+    end
   end
+
+  defp adjust_page(_editing, values, _units), do: values
 
   # ── Words ──────────────────────────────────────────────────────────
 
@@ -293,12 +342,18 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
     bleed? = Enum.any?(~w(inside outside top bottom), &(settings["bleed_#{&1}"] > 0))
 
+    {width, height} = page_size = Formats.page_size(settings)
+
+    orientation =
+      cond do
+        width > height -> gettext("Landscape")
+        width < height -> gettext("Portrait")
+        true -> nil
+      end
+
     [
-      dimensions(Formats.page_size(settings), units),
-      if(settings["orientation"] == "landscape",
-        do: gettext("Landscape"),
-        else: gettext("Portrait")
-      ),
+      dimensions(page_size, units),
+      orientation,
       if(facing, do: gettext("Facing pages"), else: gettext("Single pages")),
       if(settings["margins"],
         do:

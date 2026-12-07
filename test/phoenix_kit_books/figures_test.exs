@@ -18,6 +18,8 @@ defmodule PhoenixKitBooks.FiguresTest do
 
       tag = Figures.build(figure)
       assert tag =~ ~s(<Figure file="#{@file_a}" place="wide")
+      assert tag =~ "1 &lt; 2"
+      refute tag =~ "1 < 2"
       assert {:ok, ^figure} = Figures.parse(tag)
     end
 
@@ -80,6 +82,9 @@ defmodule PhoenixKitBooks.FiguresTest do
 
       assert {:error, :figure_details} =
                Figures.cast(%Figures{}, %{ok | "caption" => String.duplicate("a", 2001)})
+
+      assert {:error, :figure_details} =
+               Figures.cast(%Figures{}, %{ok | "caption" => "bad\0caption"})
     end
   end
 
@@ -99,6 +104,73 @@ defmodule PhoenixKitBooks.FiguresTest do
     test "files/1 lists the files figures point at, not a sample in code" do
       assert Figures.files(@chapter) == [@file_a, @file_b]
       assert Figures.files("No figures.") == []
+    end
+
+    test "a backtick run in a sentence does not hide a later figure" do
+      prose = "Use ``` when you mean a fence.\n\n<Figure file=\"#{@file_a}\"/>\n"
+      assert Figures.files(prose) == [@file_a]
+
+      fenced = """
+      ```
+      <Figure file="#{@file_a}"/>
+      ```
+
+      ~~~
+      <Figure file="#{@file_a}"/>
+      ~~~
+
+      <Figure file="#{@file_b}"/>
+      """
+
+      assert Figures.files(fenced) == [@file_b]
+    end
+
+    test "double-backtick code spans and CRLF fences hide sample figures" do
+      double = "Example: `` <Figure file=\"#{@file_a}\"/> `` and <Figure file=\"#{@file_b}\"/>\n"
+      assert Figures.files(double) == [@file_b]
+
+      crlf =
+        "```\r\n<Figure file=\"#{@file_a}\"/>\r\n```\r\n\r\n<Figure file=\"#{@file_b}\"/>\r\n"
+
+      assert Figures.files(crlf) == [@file_b]
+    end
+
+    test "an unclosed figure tag does not swallow a later figure" do
+      text = "<Figure file=\"#{@file_a}\">unclosed\n\n<Figure file=\"#{@file_b}\">Real</Figure>\n"
+      assert Figures.files(text) == [@file_b]
+    end
+
+    test "inline text after a figure on the same line is not split into a second block" do
+      text = "<Figure file=\"#{@file_a}\"/> beside text\n"
+      assert [%{text: "<Figure file=\"" <> _}] = Blocks.parse(text)
+    end
+
+    test "prose/1 decodes caption entities so they are not counted as words" do
+      tag = Figures.build(%Figures{file: @file_a, caption: "1 < 2 & 3"})
+      words = tag |> Figures.prose() |> String.split()
+      assert Enum.count(words, &String.match?(&1, ~r/[\p{L}\p{N}]/u)) == 3
+    end
+
+    test "a figure at the start of a line does not swallow the next block" do
+      text = """
+      <Figure file="#{@file_a}"/>
+      # Heading
+
+      After.
+      """
+
+      blocks = Blocks.parse(text)
+      assert Enum.map(blocks, & &1.type) == [:html, :heading, :paragraph]
+      assert Enum.at(blocks, 1).text == "# Heading"
+
+      id = "0193a7c2-5d1e-7b3a-9c41-2f6e8a1b0d57"
+
+      marked = """
+      <!--b:#{id}-->
+      <Figure file="#{@file_a}">Caption</Figure>
+      """
+
+      assert [%{id: ^id, type: :html}] = Blocks.parse(marked)
     end
 
     test "prose/1 leaves the caption and drops the tag" do

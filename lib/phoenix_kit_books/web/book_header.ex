@@ -4,9 +4,9 @@ defmodule PhoenixKitBooks.Web.BookHeader do
   the right the book's language, its size and, for an owner, the way to its
   properties.
 
-  The book's title is the page header's, and its subtitle and authors are in
-  its properties: the row repeats neither, so it costs the page one line and
-  is the same on every tab.
+  The admin header carries the tab name, with the book's title as a crumb.
+  The subtitle and authors stay in its properties: this row is the tabs and
+  the size line, so it costs the page one line and is the same on every tab.
   """
   use Phoenix.Component
   use Gettext, backend: PhoenixKitBooks.Gettext

@@ -115,6 +115,24 @@ defmodule PhoenixKitBooks.Web.BookLiveTest do
       assert has_element?(view, "#outline-preview li", "Before the book")
     end
 
+    test "switching through table of contents keeps an explicit contents choice", ctx do
+      %{conn: conn, book: book} = ctx
+      {:ok, view, _} = live(conn, Paths.book(book.uuid))
+      view |> element("#new-outline-item") |> render_click()
+
+      view
+      |> form("#new-chapter-form", chapter: %{kind: "chapter", include_in_contents: "false"})
+      |> render_change()
+
+      view |> form("#new-chapter-form", chapter: %{kind: "contents"}) |> render_change()
+
+      view
+      |> form("#new-chapter-form", chapter: %{kind: "chapter", title: "Hidden"})
+      |> render_submit()
+
+      assert [%{title: "Hidden", include_in_contents: false}] = Chapters.list_chapters(book)
+    end
+
     test "authors can add a custom-titled glossary and edit it in Leaf", ctx do
       %{conn: conn, book: book} = ctx
       {:ok, view, _} = live(conn, Paths.book(book.uuid))

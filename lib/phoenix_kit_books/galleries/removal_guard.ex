@@ -23,30 +23,60 @@ defmodule PhoenixKitBooks.Galleries.RemovalGuard do
   @slug_prefix "books-"
 
   @impl true
+  def places([], _ctx), do: []
+
   def places(file_uuids, %{scope: scope}) do
     by_book = files_by_book(file_uuids)
+    galleries = galleries(Map.keys(by_book))
 
-    for chapter <- galleries(Map.keys(by_book)),
+    books =
+      galleries
+      |> Enum.map(& &1.book_uuid)
+      |> Enum.uniq()
+      |> Map.new(&{&1, Books.fetch_book(scope, &1)})
+
+    viewing = BookForm.viewing_language()
+
+    for chapter <- galleries,
         used = used_files(chapter),
         file_uuid <- Map.fetch!(by_book, chapter.book_uuid),
         String.downcase(file_uuid) in used do
-      place(scope, chapter, file_uuid)
+      place(Map.fetch!(books, chapter.book_uuid), chapter, file_uuid, viewing)
     end
   end
 
   # %{book_uuid => [file_uuid]} for the files that are in a book's library.
   defp files_by_book(file_uuids) do
-    from(f in File,
-      join: l in Library,
-      on: f.library_uuid == l.uuid,
-      where: f.uuid in ^file_uuids and l.kind == "system" and like(l.slug, ^"#{@slug_prefix}%"),
-      select: {l.slug, f.uuid}
+    file_uuids
+    |> valid_uuids()
+    |> query_book_files()
+    |> Enum.reduce(%{}, &add_book_file/2)
+  end
+
+  defp valid_uuids(ids) do
+    for id <- ids, {:ok, uuid} <- [Books.cast_uuid(id)], do: uuid
+  end
+
+  defp query_book_files([]), do: []
+
+  defp query_book_files(uuids) do
+    repo().all(
+      from(f in File,
+        join: l in Library,
+        on: f.library_uuid == l.uuid,
+        where:
+          f.uuid in ^uuids and l.kind == "system" and l.visibility == "private" and
+            is_nil(l.trashed_at) and like(l.slug, ^"#{@slug_prefix}%"),
+        select: {l.slug, f.uuid}
+      )
     )
-    |> repo().all()
-    |> Enum.group_by(
-      fn {slug, _} -> String.replace_prefix(slug, @slug_prefix, "") end,
-      &elem(&1, 1)
-    )
+  end
+
+  defp add_book_file({slug, file_uuid}, acc) do
+    case Books.cast_uuid(String.replace_prefix(slug, @slug_prefix, "")) do
+      {:ok, book_uuid} -> Map.update(acc, book_uuid, [file_uuid], &[file_uuid | &1])
+      :error -> acc
+    end
   end
 
   defp galleries([]), do: []
@@ -67,19 +97,17 @@ defmodule PhoenixKitBooks.Galleries.RemovalGuard do
         do: String.downcase(file)
   end
 
-  defp place(scope, chapter, file_uuid) do
-    case Books.fetch_book(scope, chapter.book_uuid) do
-      {:ok, book} ->
-        %{
-          file_uuid: file_uuid,
-          label: chapter.title,
-          detail: Book.title_in(book, BookForm.viewing_language()),
-          href: Paths.gallery(book.uuid, chapter.uuid)
-        }
+  defp place({:ok, book}, chapter, file_uuid, viewing) do
+    %{
+      file_uuid: file_uuid,
+      label: chapter.title,
+      detail: Book.title_in(book, viewing),
+      href: Paths.gallery(book.uuid, chapter.uuid)
+    }
+  end
 
-      _ ->
-        %{file_uuid: file_uuid, label: nil, detail: nil, href: nil}
-    end
+  defp place(_error, _chapter, file_uuid, _viewing) do
+    %{file_uuid: file_uuid, label: nil, detail: nil, href: nil}
   end
 
   defp repo, do: PhoenixKit.RepoHelper.repo()

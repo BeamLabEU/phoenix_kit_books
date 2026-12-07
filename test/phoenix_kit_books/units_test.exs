@@ -32,6 +32,8 @@ defmodule PhoenixKitBooks.UnitsTest do
     assert Units.parse(shown, "us") == {:ok, 15_001}
     assert Units.parse(shown, "us", 15_000) == {:ok, 15_000}
     assert Units.parse("0.6", "us", 15_000) == {:ok, 15_240}
+    assert Units.show(148_000, "us") == "5.8268"
+    assert Units.parse("5,8268", "us", 148_000) == {:ok, 148_000}
   end
 
   test "an unknown system is the default" do

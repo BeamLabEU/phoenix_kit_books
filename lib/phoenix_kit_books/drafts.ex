@@ -58,7 +58,7 @@ defmodule PhoenixKitBooks.Drafts do
   def commit(scope, book, chapter, expected, reviewed_revision, note) when is_binary(note) do
     transaction(scope, book, chapter, expected, fn draft, current ->
       if is_nil(draft.uuid), do: repo().rollback(:draft_changed)
-      if String.contains?(note, <<0>>), do: repo().rollback(:not_text)
+      if not String.valid?(note) or String.contains?(note, <<0>>), do: repo().rollback(:not_text)
 
       case Chapters.save_chapter(scope, book, current, draft.content,
              base_revision: reviewed_revision,

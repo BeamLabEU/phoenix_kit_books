@@ -84,7 +84,14 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
     assert {:error, :not_found} =
              Galleries.update(fake_scope(), book, gallery, {:add, [photo.uuid]})
 
+    past = DateTime.utc_now() |> DateTime.add(-3600, :second) |> DateTime.truncate(:microsecond)
+    book |> Ecto.Changeset.change(updated_at: past) |> Repo.update!()
+
     assert {:ok, first} = Galleries.update(scope, book, gallery, {:add, [photo.uuid]})
+
+    assert DateTime.compare(Repo.get!(PhoenixKitBooks.Schemas.Book, book.uuid).updated_at, past) ==
+             :gt
+
     assert {:ok, _} = Galleries.update(scope, book, second, {:add, [photo.uuid]})
 
     assert {:error, :gallery_changed} =
@@ -93,6 +100,24 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
     {:ok, trashed} = Chapters.trash_chapter(scope, book, first)
     {:ok, restored} = Chapters.restore_chapter(scope, book, trashed)
     assert restored.gallery == first.gallery
+
+    assert Galleries.library_images(scope, book, []) == []
+    assert Galleries.library_images(scope, book, ["not-a-uuid"]) == []
+
+    assert {:ok, upper} =
+             Galleries.update(scope, book, restored, {:add, [String.upcase(photo.uuid)]})
+
+    assert List.last(upper.gallery["images"])["file"] == photo.uuid
+    [img | _] = upper.gallery["images"]
+
+    assert {:error, :gallery_details} =
+             Galleries.update(
+               scope,
+               book,
+               upper,
+               {:details, img["id"],
+                %{"caption" => "bad\0text", "credit" => "", "alt" => "", "position" => "center"}}
+             )
   end
 
   test "Add images opens core's picker on the book's private library", ctx do

@@ -34,6 +34,7 @@ defmodule PhoenixKitBooks.Blocks do
   """
 
   alias PhoenixKitBooks.Blocks.Block
+  alias PhoenixKitBooks.Figures
 
   @marker ~r/\A<!--b:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-->\s*\z/
 
@@ -170,11 +171,24 @@ defmodule PhoenixKitBooks.Blocks do
 
   # ── Splitting ──────────────────────────────────────────────────────
 
+  # A `<Figure>` that starts a line is a CommonMark HTML block. Without a
+  # blank line after it, the parser would take the next paragraph, list or
+  # heading into that block. Those tags are carved out first; every other
+  # segment is still sliced from its own text.
+  defp segments(source) do
+    source
+    |> Figures.split_top_level()
+    |> Enum.flat_map(fn
+      {:figure, tag} -> [{:html, String.trim_trailing(tag)}]
+      {:text, text} -> parsed_segments(text)
+    end)
+  end
+
   # `{type, text}` for every top-level node, markers included, in source order.
   # A segment runs from its node's first line to the line before the next
   # node's, which keeps anything the parser gives no node of its own (link
   # reference definitions) with the block above it.
-  defp segments(source) do
+  defp parsed_segments(source) do
     lines = String.split(source, "\n")
 
     starts =

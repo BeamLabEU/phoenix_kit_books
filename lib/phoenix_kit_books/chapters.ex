@@ -19,7 +19,7 @@ defmodule PhoenixKitBooks.Chapters do
 
   import Ecto.Query
 
-  alias PhoenixKitBooks.{Blocks, Books, Diff}
+  alias PhoenixKitBooks.{Blocks, Books, Diff, Figures}
   alias PhoenixKitBooks.Schemas.{Book, Chapter, ChapterRevision}
 
   # A long novel chapter is about 100 KB; this only stops a runaway paste.
@@ -105,6 +105,7 @@ defmodule PhoenixKitBooks.Chapters do
   @spec contents_headings(Book.t(), [Chapter.t()], 0..6) ::
           %{optional(String.t()) => [{pos_integer(), String.t()}]}
   def contents_headings(_book, _entries, 0), do: %{}
+  def contents_headings(_book, [], _depth), do: %{}
 
   def contents_headings(book, entries, depth) when depth in 1..6 do
     ids = Enum.map(entries, & &1.uuid)
@@ -116,7 +117,9 @@ defmodule PhoenixKitBooks.Chapters do
       )
     )
     |> Map.new(fn {id, content} ->
-      {:ok, doc} = MDEx.parse_document(content)
+      # A figure that starts a line would otherwise swallow the next heading.
+      source = if is_binary(content), do: Figures.separate(content), else: ""
+      {:ok, doc} = MDEx.parse_document(source)
 
       {id,
        for(
@@ -165,8 +168,9 @@ defmodule PhoenixKitBooks.Chapters do
           {:ok, Chapter.t()} | {:error, :unauthorized | :not_found | Ecto.Changeset.t()}
   def rename_chapter(scope, %Book{} = book, %Chapter{} = chapter, attrs) do
     with :ok <- belongs(book, chapter),
-         :ok <- Books.authorize(scope, book, :write) do
-      chapter |> Chapter.changeset(attrs) |> repo().update() |> touching(book)
+         :ok <- Books.authorize(scope, book, :write),
+         {:ok, current} <- fetch_chapter(book, chapter.uuid) do
+      current |> Chapter.changeset(attrs) |> repo().update() |> touching(book)
     end
   end
 
@@ -198,6 +202,8 @@ defmodule PhoenixKitBooks.Chapters do
     result = with_order_lock(scope, book, fn -> move_in_order(book, uuid, direction) end)
     with {:ok, :ok} <- result, do: :ok
   end
+
+  def move_chapter(_scope, _book, _uuid, _direction), do: {:error, :invalid_order}
 
   defp move_in_order(book, uuid, direction) do
     order = live_order(book)
@@ -247,10 +253,12 @@ defmodule PhoenixKitBooks.Chapters do
     * `:stale` - someone saved the chapter since the editor loaded it
     * `:not_text` - the text is not valid UTF-8 or holds a NUL byte
     * `:too_large` - the text is over the size limit
+    * `:generated_page` - the item is generated and holds no text
   """
   @spec save_chapter(Books.scope(), Book.t(), Chapter.t(), String.t(), keyword()) ::
           {:ok, Chapter.t()}
-          | {:error, :unauthorized | :not_found | :stale | :not_text | :too_large}
+          | {:error,
+             :unauthorized | :not_found | :stale | :not_text | :too_large | :generated_page}
   def save_chapter(scope, %Book{} = book, %Chapter{} = chapter, markdown, opts \\ []) do
     base = Keyword.get(opts, :base_revision, chapter.revision)
 
@@ -273,7 +281,7 @@ defmodule PhoenixKitBooks.Chapters do
   Takes `:base_revision` and `:note` like `save_chapter/5`.
   """
   @spec restore_revision(Books.scope(), Book.t(), Chapter.t(), integer(), keyword()) ::
-          {:ok, Chapter.t()} | {:error, :unauthorized | :not_found | :stale}
+          {:ok, Chapter.t()} | {:error, :unauthorized | :not_found | :stale | :generated_page}
   def restore_revision(scope, %Book{} = book, %Chapter{} = chapter, number, opts \\ []) do
     base = Keyword.get(opts, :base_revision, chapter.revision)
 

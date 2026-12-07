@@ -22,6 +22,23 @@ defmodule PhoenixKitBooks.ChaptersTest do
 
   defp ids(%Chapter{content: content}), do: content |> Blocks.parse() |> Enum.map(& &1.id)
 
+  describe "contents headings" do
+    test "a heading on the line after a figure stays a heading", %{book: book, chapter: chapter} do
+      file = "0199c0de-0000-7000-8000-00000000000a"
+
+      content =
+        "<Figure file=\"#{file}\"/>\n# The Press\n\nA sentence.\n"
+
+      chapter |> Ecto.Changeset.change(content: content) |> Repo.update!()
+
+      assert Chapters.contents_headings(book, [chapter], 2) == %{
+               chapter.uuid => [{1, "The Press"}]
+             }
+
+      assert Chapters.contents_headings(book, [], 2) == %{}
+    end
+  end
+
   describe "chapters" do
     test "a new chapter is empty, at revision 0, at the end", %{
       author: author,
@@ -42,6 +59,11 @@ defmodule PhoenixKitBooks.ChaptersTest do
 
       assert {:error, %Ecto.Changeset{}} =
                Chapters.rename_chapter(author, book, chapter, %{"title" => ""})
+
+      {:ok, _trashed} = Chapters.trash_chapter(author, book, chapter)
+
+      assert {:error, :not_found} =
+               Chapters.rename_chapter(author, book, chapter, %{"title" => "After trash"})
     end
 
     test "reorder needs exactly the book's live chapters", %{

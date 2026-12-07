@@ -119,6 +119,37 @@ defmodule PhoenixKitBooks.Web.BookMediaLiveTest do
       assert RemovalGuard.places([used.uuid], ask) == []
     end
 
+    test "ignores malformed file ids and non-book libraries whose slug starts with books-", ctx do
+      %{scope: scope} = ctx
+      ask = %{scope: scope, action: :trash_file, folder_uuid: nil}
+
+      assert RemovalGuard.places([], ask) == []
+      assert RemovalGuard.places(["not-a-uuid"], ask) == []
+
+      {:ok, other_lib} =
+        Libraries.create_system_library(%{name: "books-custom", slug: "books-custom"},
+          hidden: true,
+          audit: false
+        )
+
+      other_file =
+        Repo.insert!(%File{
+          library_uuid: other_lib.uuid,
+          original_file_name: "Other.png",
+          file_name: "Other.png",
+          mime_type: "image/png",
+          file_type: "image",
+          ext: "png",
+          file_checksum: String.duplicate("b", 64),
+          user_file_checksum: Ecto.UUID.generate(),
+          size: 130,
+          user_uuid: Books.user_uuid(scope),
+          status: "active"
+        })
+
+      assert RemovalGuard.places([other_file.uuid], ask) == []
+    end
+
     test "is not moved to the trash from the Media tab", ctx do
       %{conn: conn, used: used, gallery: gallery, book: book} = ctx
       {:ok, view, _} = live(conn, Paths.media(book.uuid))

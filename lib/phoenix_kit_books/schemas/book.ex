@@ -247,7 +247,10 @@ defmodule PhoenixKitBooks.Schemas.Book do
 
   defp valid_entry?(_entry), do: false
 
-  defp text?(text, max), do: is_binary(text) and String.length(text) <= max
+  defp text?(text, max) do
+    is_binary(text) and String.valid?(text) and not String.contains?(text, <<0>>) and
+      String.length(text) <= max
+  end
 
   # A row the form added and nobody filled in is not a contributor.
   defp clean_contributors(contributors) do

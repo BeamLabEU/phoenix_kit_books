@@ -24,6 +24,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
        uploading: false,
        error: nil,
        generation: 0,
+       subscribed: nil,
        page_section: gettext("Books"),
        page_section_path: Paths.index(),
        page_title: gettext("Gallery")
@@ -33,14 +34,24 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
   @impl true
   def handle_params(%{"uuid" => book_id, "gallery" => gallery_id}, _uri, socket) do
     socket = refresh(socket, book_id, gallery_id)
-    if socket.assigns.chapter && connected?(socket), do: Events.subscribe(book_id)
+
+    socket =
+      if socket.assigns.chapter && connected?(socket) && socket.assigns.subscribed != book_id do
+        Events.subscribe(book_id)
+        assign(socket, :subscribed, book_id)
+      else
+        socket
+      end
+
     {:noreply, socket}
   end
 
   @impl true
   def handle_info({event, payload}, socket)
       when event in [:books_book_changed, :books_chapter_saved] do
-    if Events.own?(payload), do: {:noreply, socket}, else: {:noreply, refresh(socket)}
+    if Events.own?(payload) or is_nil(socket.assigns.chapter),
+      do: {:noreply, socket},
+      else: {:noreply, refresh(socket)}
   end
 
   # The picker reports to this page: what was chosen is added to the gallery

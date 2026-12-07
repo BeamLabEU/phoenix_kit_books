@@ -91,8 +91,9 @@ defmodule PhoenixKitBooks.MixProject do
 
       # The chapter editor. Core depends on Leaf too and loads its browser
       # half; it is declared here because this module calls `Leaf` itself.
-      # Floor 0.13.5: `protect_navigation`, `save_status`, an awaitable
-      # `:flush` and the CSP nonce on Leaf's stylesheet.
+      # Floor 0.13.7: `protect_navigation`, `save_status`, an awaitable
+      # `:flush`, the CSP nonce on Leaf's stylesheet, and `:mark_saved`
+      # with the Markdown that was stored.
       pk_dep(:leaf, ">= 0.13.7 and < 1.0.0"),
 
       # LiveView is needed for the admin pages.

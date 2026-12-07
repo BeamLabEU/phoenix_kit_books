@@ -154,10 +154,21 @@ defmodule PhoenixKitBooks.Formats do
     Map.merge(defaults, Map.take(stored || %{}, Map.keys(defaults)))
   end
 
-  @doc "A PDF's page as `{width, height}` in micrometres, turned as its orientation says."
+  @doc """
+  A PDF's page as `{width, height}` in micrometres.
+
+  A named size is the portrait pair from `sizes/0`, turned by orientation.
+  A custom size is the width and height the author typed: orientation does
+  not sort those sides.
+  """
   @spec page_size(map()) :: {pos_integer(), pos_integer()}
-  def page_size(%{"size" => size, "orientation" => orientation} = settings) do
-    {a, b} = if size == "custom", do: {settings["width"], settings["height"]}, else: size_of(size)
+  def page_size(%{"size" => "custom", "width" => width, "height" => height})
+      when is_integer(width) and is_integer(height) do
+    {width, height}
+  end
+
+  def page_size(%{"size" => size, "orientation" => orientation}) do
+    {a, b} = size_of(size)
     {short, long} = {min(a, b), max(a, b)}
     if orientation == "landscape", do: {long, short}, else: {short, long}
   end
@@ -193,14 +204,58 @@ defmodule PhoenixKitBooks.Formats do
   @spec set_units(scope(), Book.t(), term()) :: {:ok, Book.t()} | {:error, error()}
   def set_units(scope, %Book{} = book, system) do
     with {:ok, book} <- owned(scope, book),
-         true <- system in Units.systems() do
-      settings = Map.put(book.settings || %{}, "units", system)
-      {:ok, updated} = book |> Ecto.Changeset.change(settings: settings) |> repo().update()
-      {:ok, %{updated | role: book.role}}
+         true <- system in Units.systems(),
+         {:ok, book} <- write_units(book, system) do
+      {:ok, book}
     else
       false -> {:error, {:format_fields, ["units"]}}
       error -> error
     end
+  end
+
+  # `settings` is shared with the properties page. Write this one key while
+  # the row is locked, so a stale copy cannot drop `translation_languages`.
+  defp write_units(book, system) do
+    repo().transaction(fn ->
+      locked =
+        repo().one(
+          from(b in Book,
+            where: b.uuid == ^book.uuid and is_nil(b.trashed_at),
+            lock: "FOR UPDATE"
+          )
+        )
+
+      if is_nil(locked) do
+        repo().rollback(:not_found)
+      else
+        now = DateTime.utc_now()
+
+        repo().update_all(
+          from(b in Book,
+            where: b.uuid == ^book.uuid,
+            update: [
+              set: [
+                settings:
+                  fragment(
+                    "jsonb_set(coalesce(?, '{}'::jsonb), ARRAY['units']::text[], to_jsonb(?::text), true)",
+                    b.settings,
+                    ^system
+                  ),
+                updated_at: ^now
+              ]
+            ]
+          ),
+          []
+        )
+
+        %{
+          locked
+          | settings: Map.put(locked.settings || %{}, "units", system),
+            updated_at: now,
+            role: book.role
+        }
+      end
+    end)
   end
 
   @doc """
@@ -209,32 +264,54 @@ defmodule PhoenixKitBooks.Formats do
   """
   @spec create(scope(), Book.t(), term(), term()) :: {:ok, Format.t()} | {:error, error()}
   def create(scope, %Book{} = book, kind, params) when kind in @kinds and is_map(params) do
-    with {:ok, book} <- owned(scope, book),
-         existing = list(book),
-         :ok <- room(existing, kind),
-         {:ok, name, settings} <- cast(kind, params, defaults(kind, units(book)), units(book)) do
-      position = existing |> Enum.map(& &1.position) |> Enum.max(fn -> 0 end)
+    repo().transaction(fn ->
+      repo().query!("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))", [
+        "phoenix_kit_books:formats:" <> book.uuid
+      ])
 
-      %Format{book_uuid: book.uuid, kind: kind}
-      |> Ecto.Changeset.change(name: name, settings: settings, position: position + 1)
-      |> Ecto.Changeset.unique_constraint(:kind, name: :books_one_reflowing_format)
-      |> repo().insert()
-      |> case do
-        {:ok, format} -> {:ok, format}
-        {:error, _changeset} -> {:error, :format_exists}
-      end
-    end
+      insert_format(scope, book, kind, params)
+    end)
   end
 
   def create(_scope, _book, _kind, _params), do: {:error, {:format_fields, ["kind"]}}
+
+  defp insert_format(scope, book, kind, params) do
+    with {:ok, book} <- owned(scope, book),
+         existing = list(book),
+         :ok <- room(existing, kind),
+         {:ok, name, settings} <-
+           cast(kind, params, "", defaults(kind, units(book)), units(book)),
+         position = existing |> Enum.map(& &1.position) |> Enum.max(fn -> 0 end),
+         {:ok, format} <- do_insert_format(book, kind, name, settings, position + 1) do
+      touch(book)
+      format
+    else
+      {:error, reason} -> repo().rollback(reason)
+    end
+  end
+
+  defp do_insert_format(book, kind, name, settings, position) do
+    %Format{book_uuid: book.uuid, kind: kind}
+    |> Ecto.Changeset.change(name: name, settings: settings, position: position)
+    |> Ecto.Changeset.unique_constraint(:kind, name: :books_one_reflowing_format)
+    |> repo().insert()
+    |> case do
+      {:ok, format} -> {:ok, format}
+      {:error, _changeset} -> {:error, :format_exists}
+    end
+  end
 
   @doc "Changes a format's name and settings with what its form sent. Owner only."
   @spec update(scope(), Book.t(), term(), term()) :: {:ok, Format.t()} | {:error, error()}
   def update(scope, %Book{} = book, uuid, params) when is_map(params) do
     with {:ok, book} <- owned(scope, book),
          {:ok, format} <- fetch(book, uuid),
-         {:ok, name, settings} <- cast(format.kind, params, settings(format), units(book)) do
-      format |> Ecto.Changeset.change(name: name, settings: settings) |> repo().update()
+         {:ok, name, settings} <-
+           cast(format.kind, params, format.name, settings(format), units(book)),
+         {:ok, updated} <-
+           format |> Ecto.Changeset.change(name: name, settings: settings) |> repo().update() do
+      touch(book)
+      {:ok, updated}
     end
   end
 
@@ -244,8 +321,10 @@ defmodule PhoenixKitBooks.Formats do
   @spec delete(scope(), Book.t(), term()) :: {:ok, Format.t()} | {:error, error()}
   def delete(scope, %Book{} = book, uuid) do
     with {:ok, book} <- owned(scope, book),
-         {:ok, format} <- fetch(book, uuid) do
-      repo().delete(format)
+         {:ok, format} <- fetch(book, uuid),
+         {:ok, deleted} <- repo().delete(format) do
+      touch(book)
+      {:ok, deleted}
     end
   end
 
@@ -276,24 +355,31 @@ defmodule PhoenixKitBooks.Formats do
     end
   end
 
+  defp touch(%Book{uuid: uuid}) do
+    repo().update_all(from(b in Book, where: b.uuid == ^uuid),
+      set: [updated_at: DateTime.utc_now()]
+    )
+  end
+
   # ── What a form sent ───────────────────────────────────────────────
 
   # A field the form did not send keeps what the format had: a section that
   # is switched off (margins, a custom size) is not in the form.
-  defp cast(kind, params, current, system) do
+  defp cast(kind, params, current_name, current, system) do
     {settings, bad} = cast_settings(kind, params, current, system)
 
     {name, bad} =
       case params["name"] do
         nil ->
-          {"", bad}
+          {current_name || "", bad}
 
         name when is_binary(name) ->
           name = String.trim(name)
 
-          if String.valid?(name) and String.length(name) <= @max_name,
-            do: {name, bad},
-            else: {"", ["name" | bad]}
+          if String.valid?(name) and not String.contains?(name, <<0>>) and
+               String.length(name) <= @max_name,
+             do: {name, bad},
+             else: {"", ["name" | bad]}
 
         _ ->
           {"", ["name" | bad]}
@@ -313,6 +399,7 @@ defmodule PhoenixKitBooks.Formats do
       |> lengths(params, @margins, system, 0..@max_margin)
       |> lengths(params, @bleeds, system, 0..@max_bleed)
 
+    settings = put_named_size(settings)
     {settings, bad ++ unfit_margins(settings)}
   end
 
@@ -323,6 +410,15 @@ defmodule PhoenixKitBooks.Formats do
       end)
 
     Enum.reduce(@switches[kind], acc, &switch(&2, params, &1))
+  end
+
+  # A named size's width and height are that size's portrait sides. The form
+  # does not send them, and the previous size's sides must not stay behind.
+  defp put_named_size(%{"size" => size} = settings) do
+    case List.keyfind(@sizes, size, 0) do
+      {_key, {width, height}} -> %{settings | "width" => width, "height" => height}
+      nil -> settings
+    end
   end
 
   defp choice({settings, bad}, params, key, allowed) do

@@ -62,7 +62,10 @@ defmodule PhoenixKitBooks.Units do
   """
   @spec parse(term(), system(), integer() | nil) :: {:ok, non_neg_integer()} | :error
   def parse(text, system, stored) when is_integer(stored) and is_binary(text) do
-    if String.trim(text) == show(stored, system), do: {:ok, stored}, else: parse(text, system)
+    # A comma is a decimal point here too, or the comma spelling of a rounded
+    # inch value would miss the match and move by a micrometre.
+    shown = text |> String.trim() |> String.replace(",", ".")
+    if shown == show(stored, system), do: {:ok, stored}, else: parse(text, system)
   end
 
   def parse(text, system, _stored), do: parse(text, system)

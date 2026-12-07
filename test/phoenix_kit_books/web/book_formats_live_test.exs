@@ -71,6 +71,79 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
     assert Formats.list(book) == []
   end
 
+  test "custom starts from the page on screen, and turning it swaps the sides", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+
+    {:ok, format} =
+      Formats.create(scope, book, "pdf", %{"size" => "letter", "orientation" => "landscape"})
+
+    {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+    view |> element("#format-#{format.uuid} button[phx-click=edit]") |> render_click()
+
+    view |> form("#format-form", format: %{size: "custom"}) |> render_change()
+    assert has_element?(view, "#format-width[value='279.4']")
+    assert has_element?(view, "#format-height[value='215.9']")
+
+    view |> form("#format-form", format: %{orientation: "portrait"}) |> render_change()
+    assert has_element?(view, "#format-width[value='215.9']")
+    assert has_element?(view, "#format-height[value='279.4']")
+  end
+
+  test "a custom page summary derives orientation from its dimensions", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+
+    {:ok, wide} =
+      Formats.create(scope, book, "pdf", %{
+        "size" => "custom",
+        "orientation" => "portrait",
+        "width" => "200",
+        "height" => "130"
+      })
+
+    {:ok, square} =
+      Formats.create(scope, book, "pdf", %{
+        "size" => "custom",
+        "orientation" => "portrait",
+        "width" => "200",
+        "height" => "200"
+      })
+
+    {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+    assert has_element?(view, "#format-#{wide.uuid}", "200 × 130 mm · Landscape")
+    refute has_element?(view, "#format-#{wide.uuid}", "Portrait")
+
+    assert has_element?(view, "#format-#{square.uuid}", "200 × 200 mm")
+    refute has_element?(view, "#format-#{square.uuid}", "Portrait")
+    refute has_element?(view, "#format-#{square.uuid}", "Landscape")
+  end
+
+  test "a unit change from another session closes the open form", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, format} = Formats.create(scope, book, "pdf", %{})
+    {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+    view |> element("#format-#{format.uuid} button[phx-click=edit]") |> render_click()
+    assert has_element?(view, "#format-form")
+
+    assert {:ok, _} = Formats.set_units(scope, book, "us")
+    send(view.pid, {:books_book_changed, %{origin: nil}})
+
+    refute has_element?(view, "#format-form")
+    assert render(view) =~ "The unit system changed, so this form was closed."
+  end
+
+  test "deleting an edited format in another session closes the open form", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, format} = Formats.create(scope, book, "pdf", %{})
+    {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+    view |> element("#format-#{format.uuid} button[phx-click=edit]") |> render_click()
+    assert has_element?(view, "#format-form")
+
+    assert {:ok, _} = Formats.delete(scope, book, format.uuid)
+    send(view.pid, {:books_book_changed, %{origin: nil}})
+
+    refute has_element?(view, "#format-form")
+  end
+
   test "changing the units shows the same lengths in inches", ctx do
     %{conn: conn, scope: scope, book: book} = ctx
     {:ok, format} = Formats.create(scope, book, "pdf", %{"size" => "letter"})

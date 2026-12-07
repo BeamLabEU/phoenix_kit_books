@@ -118,9 +118,12 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
       else: {:noreply, update(socket, params)}
   end
 
-  def handle_event("search_languages", %{"q" => query, "limit" => limit}, socket)
+  def handle_event(
+        "search_languages",
+        %{"q" => query, "limit" => limit},
+        %{assigns: %{changeset: %Ecto.Changeset{} = changeset}} = socket
+      )
       when is_binary(query) and is_integer(limit) do
-    changeset = socket.assigns.changeset
     excluded = [Ecto.Changeset.get_field(changeset, :language) | translation_targets(changeset)]
     excluded = Enum.map(excluded, &String.downcase(&1 || ""))
     term = query |> String.trim() |> String.downcase()
@@ -156,8 +159,13 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
      })}
   end
 
-  def handle_event("add_language", %{"uuid" => code}, socket) do
-    targets = translation_targets(socket.assigns.changeset)
+  def handle_event(
+        "add_language",
+        %{"uuid" => code},
+        %{assigns: %{changeset: %Ecto.Changeset{} = changeset}} = socket
+      )
+      when is_binary(code) do
+    targets = translation_targets(changeset)
 
     socket =
       if Languages.get_available_language_by_code(code),
@@ -167,9 +175,13 @@ defmodule PhoenixKitBooks.Web.BookPropertiesLive do
     {:noreply, push_event(socket, "language_added", %{})}
   end
 
-  def handle_event("remove_language", %{"code" => code}, socket) do
-    {:noreply,
-     put_targets(socket, List.delete(translation_targets(socket.assigns.changeset), code))}
+  def handle_event(
+        "remove_language",
+        %{"code" => code},
+        %{assigns: %{changeset: %Ecto.Changeset{} = changeset}} = socket
+      )
+      when is_binary(code) do
+    {:noreply, put_targets(socket, List.delete(translation_targets(changeset), code))}
   end
 
   def handle_event("add_contributor", _params, socket) do

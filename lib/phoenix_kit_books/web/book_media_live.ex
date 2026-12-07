@@ -31,19 +31,23 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
        chapters: [],
        library: nil,
        error: nil,
-       subscribed: false
+       subscribed: nil
      )}
   end
 
   @impl true
   def handle_params(%{"uuid" => uuid}, _uri, socket) do
-    if socket.assigns.book, do: {:noreply, socket}, else: {:noreply, load(socket, uuid)}
+    if socket.assigns.book && socket.assigns.book.uuid == uuid,
+      do: {:noreply, socket},
+      else: {:noreply, load(socket, uuid)}
   end
 
   @impl true
-  def handle_info({event, _payload}, socket)
+  def handle_info({event, payload}, socket)
       when event in [:books_chapter_saved, :books_book_changed] do
-    {:noreply, load(socket, socket.assigns.book.uuid)}
+    if Events.own?(payload) or is_nil(socket.assigns.book),
+      do: {:noreply, socket},
+      else: {:noreply, load(socket, socket.assigns.book.uuid)}
   end
 
   defp load(socket, uuid) do
@@ -52,7 +56,13 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
     with {:ok, book} <- Books.fetch_book(scope, uuid),
          can_write = Books.can?(book.role, :write),
          {:ok, library, error} <- library(scope, book, can_write) do
-      if connected?(socket) and not socket.assigns.subscribed, do: Events.subscribe(book.uuid)
+      subscribed =
+        if connected?(socket) and socket.assigns.subscribed != book.uuid do
+          Events.subscribe(book.uuid)
+          book.uuid
+        else
+          socket.assigns.subscribed
+        end
 
       assign(socket,
         book: book,
@@ -60,7 +70,7 @@ defmodule PhoenixKitBooks.Web.BookMediaLive do
         library: library,
         error: error,
         can_write: can_write,
-        subscribed: connected?(socket),
+        subscribed: subscribed,
         page_title: gettext("Media"),
         page_crumbs: [
           %{label: Book.title_in(book, BookForm.viewing_language()), path: Paths.book(book.uuid)}

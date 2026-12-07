@@ -146,10 +146,31 @@ defmodule PhoenixKitBooks.Books do
 
   @doc "Updates a book's properties: its texts, their translations and its contributors. Owner only."
   @spec update_book(scope(), Book.t(), map()) ::
-          {:ok, Book.t()} | {:error, :unauthorized | Ecto.Changeset.t()}
+          {:ok, Book.t()} | {:error, :unauthorized | :not_found | Ecto.Changeset.t()}
   def update_book(scope, %Book{} = book, attrs) do
     with :ok <- authorize(scope, book, :manage) do
-      book |> Book.changeset(attrs) |> repo().update()
+      repo().transaction(fn -> write_book(book, attrs) end)
+    end
+  end
+
+  # Re-read under the lock. `settings` is also written by the formats page,
+  # and a copy loaded earlier would put the old map back.
+  defp write_book(book, attrs) do
+    case repo().one(
+           from(b in Book,
+             where: b.uuid == ^book.uuid and is_nil(b.trashed_at),
+             lock: "FOR UPDATE"
+           )
+         ) do
+      nil -> repo().rollback(:not_found)
+      current -> save_book(current, attrs, book.role)
+    end
+  end
+
+  defp save_book(current, attrs, role) do
+    case current |> Book.changeset(attrs) |> repo().update() do
+      {:ok, updated} -> %{updated | role: role}
+      {:error, changeset} -> repo().rollback(changeset)
     end
   end
 

@@ -27,12 +27,12 @@ defmodule PhoenixKitBooks.Figures do
   @max_length 2000
 
   @attrs ~S{(?:[^>"']|"[^"]*"|'[^']*')*?}
-  @figure ~S{<Figure\b(} <> @attrs <> ~S{)(?:/>|>(.*?)</Figure\s*>)}
+  @body ~S{(?:[^<]|<(?!/?Figure\b))*?}
+  @figure ~S{<Figure\b(} <> @attrs <> ~S{)(?:/>|>(} <> @body <> ~S{)</Figure\s*>)}
   @one Regex.compile!(~S{\A} <> @figure <> ~S{\z}, "s")
   @every Regex.compile!(@figure, "s")
   @markup Regex.compile!(~S{<Figure\b} <> @attrs <> ~S{/?>|</Figure\s*>}, "s")
   @attr ~r/([A-Za-z_][\w.:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/
-  @code ~r/```.*?```|`[^`\n]*`/s
 
   defstruct file: nil, place: @default_place, alt: "", credit: "", caption: "", extra: []
 
@@ -83,7 +83,7 @@ defmodule PhoenixKitBooks.Figures do
       place: present(known["place"], @default_place),
       alt: known["alt"] || "",
       credit: known["credit"] || "",
-      caption: caption |> String.trim() |> String.replace("&lt;", "<"),
+      caption: caption |> unescape() |> String.trim(),
       extra: Enum.reject(attrs, fn {key, _} -> key in ~w(file place alt credit) end)
     }
   end
@@ -123,10 +123,9 @@ defmodule PhoenixKitBooks.Figures do
     end
   end
 
-  # One paragraph, and nothing in it that could close the tag or open another.
-  defp caption(text) do
-    text |> String.replace(~r/\s+/, " ") |> String.trim() |> String.replace("<", "&lt;")
-  end
+  # One paragraph. The same escapes as an attribute, so a caption can hold
+  # `&lt;` and still cannot close the tag.
+  defp caption(text), do: text |> String.trim() |> escape()
 
   @doc """
   The figure with what a details form sent: `caption`, `alt`, `credit` and
@@ -155,8 +154,10 @@ defmodule PhoenixKitBooks.Figures do
 
   def cast(_figure, _params), do: {:error, :figure_details}
 
-  defp text?(value),
-    do: is_binary(value) and String.valid?(value) and String.length(value) <= @max_length
+  defp text?(value) do
+    is_binary(value) and String.valid?(value) and not String.contains?(value, <<0>>) and
+      String.length(value) <= @max_length
+  end
 
   @doc """
   The files the figures in a text point at, in reading order, each once. A
@@ -165,15 +166,188 @@ defmodule PhoenixKitBooks.Figures do
   @spec files(String.t()) :: [String.t()]
   def files(markdown) when is_binary(markdown) do
     @every
-    |> Regex.scan(Regex.replace(@code, markdown, ""))
+    |> Regex.scan(mask_code(markdown))
     |> Enum.map(fn [_, attrs | _] -> from_parts(attrs, "").file end)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
   end
 
+  @doc """
+  The text split into `{:text, markdown}` and `{:figure, tag}` pieces.
+
+  A figure is carved out only when its tag starts a line and is not inside a
+  code span or a fenced block. CommonMark would otherwise keep every
+  following line, up to the next blank line, inside that HTML block.
+  """
+  @spec split_top_level(String.t()) :: [{:text, String.t()} | {:figure, String.t()}]
+  def split_top_level(markdown) when is_binary(markdown) do
+    code = code_ranges(markdown)
+
+    ranges =
+      @every
+      |> Regex.scan(markdown, return: :index)
+      |> Enum.map(fn [range | _] -> range end)
+      |> Enum.filter(fn {start, len} ->
+        line_start?(markdown, start) and line_end?(markdown, start + len) and
+          not in_range?(start, code)
+      end)
+
+    carve(markdown, ranges, 0, [])
+  end
+
+  @doc """
+  The text with each top-level figure standing on its own, a blank line on
+  either side, so a heading after a figure stays a heading.
+  """
+  @spec separate(String.t()) :: String.t()
+  def separate(markdown) when is_binary(markdown) do
+    case split_top_level(markdown) do
+      [{:text, _}] ->
+        markdown
+
+      parts ->
+        parts
+        |> Enum.map(fn
+          {:figure, tag} -> tag
+          {:text, text} -> text
+        end)
+        |> Enum.reject(&(&1 == ""))
+        |> Enum.join("\n\n")
+    end
+  end
+
   @doc "A text without its figures' tags: their captions stay, as the words a reader meets."
   @spec prose(String.t()) :: String.t()
-  def prose(text) when is_binary(text), do: Regex.replace(@markup, text, " ")
+  def prose(text) when is_binary(text) do
+    text =
+      Regex.replace(@every, text, fn _full, _attrs, caption ->
+        " " <> unescape(caption) <> " "
+      end)
+
+    Regex.replace(@markup, text, " ")
+  end
+
+  defp carve(markdown, [], from, acc) do
+    rest = binary_part(markdown, from, byte_size(markdown) - from)
+    Enum.reverse(prepend_text(acc, rest))
+  end
+
+  defp carve(markdown, [{start, len} | ranges], from, acc) do
+    before = binary_part(markdown, from, start - from)
+    tag = binary_part(markdown, start, len)
+    carve(markdown, ranges, start + len, [{:figure, tag} | prepend_text(acc, before)])
+  end
+
+  defp prepend_text(acc, ""), do: acc
+  defp prepend_text(acc, text), do: [{:text, text} | acc]
+
+  defp line_start?(_markdown, 0), do: true
+
+  defp line_start?(markdown, start) do
+    binary_part(markdown, start - 1, 1) == "\n"
+  end
+
+  defp line_end?(markdown, finish) do
+    rest = binary_part(markdown, finish, byte_size(markdown) - finish)
+    Regex.match?(~r/\A[ \t]*(?:\r?\n|\z)/, rest)
+  end
+
+  defp in_range?(pos, ranges) do
+    Enum.any?(ranges, fn {start, len} -> pos >= start and pos < start + len end)
+  end
+
+  # Fences are real ones: a run of backticks in a sentence is not a sample.
+  # Inline code is masked as well, so a tag written as an example is kept.
+  defp mask_code(markdown) do
+    # `code_ranges/1` returns disjoint ranges in descending byte order, so
+    # earlier byte offsets stay valid as each slice is blanked out.
+    Enum.reduce(code_ranges(markdown), markdown, fn {start, len}, acc ->
+      binary_part(acc, 0, start) <>
+        String.duplicate(" ", len) <> binary_part(acc, start + len, byte_size(acc) - start - len)
+    end)
+  end
+
+  # Disjoint byte ranges for fenced code blocks and inline code spans, in
+  # descending order of start offset.
+  defp code_ranges(markdown) do
+    lines = String.split(markdown, "\n")
+    total = length(lines)
+
+    {ranges, open, _} =
+      lines
+      |> Enum.with_index(1)
+      |> Enum.reduce({[], nil, 0}, fn {line, index}, {ranges, open, offset} ->
+        finish = offset + byte_size(line)
+        gap = if index < total, do: 1, else: 0
+
+        {ranges, open} =
+          cond do
+            open && fence_close?(line, open) ->
+              {start, _} = open
+              {[{start, finish - start} | ranges], nil}
+
+            open ->
+              {ranges, open}
+
+            opener = fence_open(line) ->
+              {ranges, {offset, opener}}
+
+            true ->
+              {inline_code_ranges(line, offset) ++ ranges, nil}
+          end
+
+        {ranges, open, finish + gap}
+      end)
+
+    case open do
+      {start, _} -> [{start, byte_size(markdown) - start} | ranges]
+      nil -> ranges
+    end
+  end
+
+  # CommonMark inline code spans on one line: N backticks close only with N
+  # backticks, returned in descending byte order to match `code_ranges/1`.
+  defp inline_code_ranges(line, offset) do
+    ~r/`+/
+    |> Regex.scan(line, return: :index)
+    |> Enum.map(fn [range] -> range end)
+    |> pair_backticks(offset, [])
+  end
+
+  defp pair_backticks([], _offset, acc), do: acc
+
+  defp pair_backticks([{start, len} | rest], offset, acc) do
+    case Enum.find_index(rest, fn {_pos, close_len} -> close_len == len end) do
+      nil ->
+        pair_backticks(rest, offset, acc)
+
+      index ->
+        {close_pos, _} = Enum.at(rest, index)
+        range = {offset + start, close_pos + len - start}
+        pair_backticks(Enum.drop(rest, index + 1), offset, [range | acc])
+    end
+  end
+
+  defp fence_open(line) do
+    case Regex.run(~r/\A {0,3}(`{3,}|~{3,})([^\r]*)\r?\z/, line) do
+      [_, ticks, info] ->
+        char = String.first(ticks)
+
+        if char == "`" and String.contains?(info, "`"),
+          do: nil,
+          else: {char, String.length(ticks)}
+
+      _ ->
+        nil
+    end
+  end
+
+  defp fence_close?(line, {_start, {char, len}}) do
+    Regex.match?(
+      ~r/\A {0,3}#{Regex.escape(String.duplicate(char, len))}[#{char}]*[ \t]*\r?\z/,
+      line
+    )
+  end
 
   defp escape(value) do
     value

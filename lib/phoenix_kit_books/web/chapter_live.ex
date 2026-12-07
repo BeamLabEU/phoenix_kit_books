@@ -147,11 +147,15 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         %{assigns: %{figure: %{step: :details, figure: %{file: file}}}} = socket
       )
       when is_binary(file) do
-    with true <- can_write?(socket),
-         {:ok, figure} <- Figures.cast(socket.assigns.figure.figure, params) do
-      {:noreply, socket |> place_figure(figure) |> assign(:figure, nil)}
+    scope = scope(socket)
+
+    with {:ok, book} <- Books.fetch_book(scope, socket.assigns.book.uuid),
+         :ok <- Books.authorize(scope, book, :write),
+         {:ok, figure} <- Figures.cast(socket.assigns.figure.figure, params),
+         :ok <- known_file(scope, book, figure.file) do
+      {:noreply, socket |> put_book(book) |> place_figure(figure) |> assign(:figure, nil)}
     else
-      false -> {:noreply, put_flash(socket, :error, Errors.message(:unauthorized))}
+      {:error, :not_found} -> {:noreply, gone(socket)}
       {:error, reason} -> {:noreply, put_flash(socket, :error, Errors.message(reason))}
     end
   end
@@ -284,6 +288,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         end
 
       socket
+      |> close_figure()
       |> put_book(book)
       |> assign(
         library: library,
@@ -296,7 +301,7 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
           bookmark: selection[:bookmark]
         }
       )
-      |> put_figure_urls(List.wrap(figure.file))
+      |> put_figure_urls(List.wrap(figure.file), refresh: true)
     else
       {:error, :not_found} -> gone(socket)
       {:error, reason} -> put_flash(socket, :error, Errors.message(reason))
@@ -306,16 +311,41 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   # What the picker answers is client input: the file must be an image in
   # this book's library before a figure may point at it.
   defp picked(%{assigns: %{figure: %{step: :pick} = state}} = socket, [id]) when is_binary(id) do
-    socket = socket |> stop_picker() |> put_figure_urls([id])
+    scope = scope(socket)
 
-    if is_map_key(socket.assigns.figure_urls, id) do
-      assign(socket, :figure, %{state | step: :details, figure: %{state.figure | file: id}})
+    with {:ok, book} <- Books.fetch_book(scope, socket.assigns.book.uuid),
+         :ok <- Books.authorize(scope, book, :write) do
+      socket = socket |> put_book(book) |> stop_picker() |> put_figure_urls([id], refresh: true)
+
+      if socket.assigns.figure_urls[id] do
+        assign(socket, :figure, %{state | step: :details, figure: %{state.figure | file: id}})
+      else
+        socket |> close_figure() |> put_flash(:error, Errors.message(:gallery_image))
+      end
     else
-      socket |> close_figure() |> put_flash(:error, Errors.message(:gallery_image))
+      {:error, :not_found} -> gone(socket)
+      {:error, reason} -> socket |> close_figure() |> put_flash(:error, Errors.message(reason))
     end
   end
 
   defp picked(socket, _ids), do: close_figure(socket)
+
+  # A tag the toolbar opened is client input, the same as a file the picker
+  # returns: it has to be an image in this book's library.
+  defp known_file(scope, book, file) do
+    case Ecto.UUID.cast(file) do
+      {:ok, uuid} ->
+        found =
+          scope
+          |> Galleries.library_images(book, [uuid])
+          |> Enum.any?(&(&1.uuid == uuid))
+
+        if found, do: :ok, else: {:error, :gallery_image}
+
+      :error ->
+        {:error, :gallery_image}
+    end
+  end
 
   # The tag goes in through the bookmark Leaf made when the button was
   # pressed: over the selected figure, or at the caret as a block of its own.
@@ -367,17 +397,26 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   # The pictures Leaf draws figures with. Only a file in this book's library
   # gets an address: a tag may name any UUID, and an address is a signed one.
-  defp put_figure_urls(socket, ids) do
-    case Enum.reject(ids, &is_map_key(socket.assigns.figure_urls, &1)) do
+  defp put_figure_urls(socket, ids, opts \\ []) do
+    existing = socket.assigns.figure_urls
+
+    missing =
+      if opts[:refresh],
+        do: Enum.uniq(ids),
+        else: ids |> Enum.uniq() |> Enum.reject(&is_map_key(existing, &1))
+
+    case missing do
       [] ->
         socket
 
       missing ->
-        urls =
+        found =
           scope(socket)
           |> Galleries.library_images(socket.assigns.book, missing)
           |> Map.new(&{&1.uuid, &1.thumb})
-          |> Map.merge(socket.assigns.figure_urls)
+
+        misses = Map.new(missing, &{&1, nil})
+        urls = existing |> Map.merge(misses) |> Map.merge(found)
 
         tag = Figures.tag()
 
@@ -424,7 +463,10 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
         # the author typed while this ran stays unsaved in the browser, and
         # leaving the page keeps asking about it.
         send_update(Leaf, id: editor_id(chapter), action: :mark_saved, content: markdown)
-        assign(socket, draft: updated, dirty: false)
+
+        socket
+        |> assign(draft: updated, dirty: false)
+        |> put_figure_urls(Figures.files(markdown))
 
       {:error, reason} ->
         draft_error(socket, reason)
@@ -493,7 +535,8 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
 
   defp scope(socket), do: socket.assigns[:phoenix_kit_current_scope]
 
-  defp can_write?(socket), do: Books.can?(socket.assigns.book.role, :write)
+  defp can_write?(%{assigns: %{book: %Book{role: role}}}), do: Books.can?(role, :write)
+  defp can_write?(_socket), do: false
 
   defp save_form(note), do: to_form(%{"note" => note}, as: :save)
 
@@ -519,6 +562,13 @@ defmodule PhoenixKitBooks.Web.ChapterLive do
   end
 
   defp put_book(socket, book) do
+    socket =
+      if socket.assigns.book && socket.assigns.book.uuid != book.uuid do
+        assign(socket, figure_urls: %{}, media_url: nil, library: nil)
+      else
+        socket
+      end
+
     assign(socket,
       book: book,
       page_crumbs: [

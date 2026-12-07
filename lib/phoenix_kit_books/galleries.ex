@@ -4,14 +4,14 @@ defmodule PhoenixKitBooks.Galleries do
 
   alias PhoenixKit.Modules.Storage.{File, FileInstance, Libraries, Library, URLSigner}
   alias PhoenixKitBooks.Books
-  alias PhoenixKitBooks.Schemas.Chapter
+  alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitWeb.Components.Core.MediaThumbnail
 
   @layouts %{"single" => 1, "stacked" => 2, "side" => 2, "grid" => 4}
   @defaults %{"layout" => "single", "fit" => "contain", "captions" => true, "images" => []}
   @positions ~w(center top bottom left right)
 
-  def settings(chapter), do: Map.merge(@defaults, chapter.gallery)
+  def settings(chapter), do: Map.merge(@defaults, chapter.gallery || %{})
 
   def pages(gallery),
     do: Enum.chunk_every(gallery["images"], Map.fetch!(@layouts, gallery["layout"]))
@@ -32,12 +32,21 @@ defmodule PhoenixKitBooks.Galleries do
     )
   end
 
-  def library_images(scope, book, ids) do
-    case Books.fetch_book(scope, book.uuid) do
-      {:ok, current} -> list_images(current, ids)
-      _ -> []
+  def library_images(scope, book, ids) when is_list(ids) do
+    uuids =
+      for id <- ids, {:ok, uuid} <- [Books.cast_uuid(id)], do: uuid
+
+    if uuids == [] do
+      []
+    else
+      case Books.fetch_book(scope, book.uuid) do
+        {:ok, current} -> list_images(current, Enum.uniq(uuids))
+        _ -> []
+      end
     end
   end
+
+  def library_images(_scope, _book, _ids), do: []
 
   defp list_images(book, ids) do
     files =
@@ -134,7 +143,14 @@ defmodule PhoenixKitBooks.Galleries do
              ),
            true <- current.gallery == chapter.gallery,
            {:ok, gallery} <- change(settings(current), operation, current_book) do
-        current |> Ecto.Changeset.change(gallery: gallery) |> repo().update!()
+        updated = current |> Ecto.Changeset.change(gallery: gallery) |> repo().update!()
+
+        # A gallery edit is a change to the book: the books list sorts by it.
+        repo().update_all(from(b in Book, where: b.uuid == ^book.uuid),
+          set: [updated_at: DateTime.utc_now()]
+        )
+
+        updated
       else
         nil -> repo().rollback(:not_found)
         false -> repo().rollback(:gallery_changed)
@@ -150,14 +166,18 @@ defmodule PhoenixKitBooks.Galleries do
   end
 
   defp change(g, {:add, ids}, book) when is_list(ids) and ids != [] do
-    if Enum.all?(ids, &match?({:ok, _}, Books.cast_uuid(&1))) and
-         Enum.sort(Enum.uniq(ids)) ==
-           Enum.sort(
-             repo().all(from(f in file_query(book), where: f.uuid in ^ids, select: f.uuid))
-           ) do
+    cast = Enum.map(ids, &Books.cast_uuid/1)
+
+    with true <- Enum.all?(cast, &match?({:ok, _}, &1)),
+         uuids = Enum.map(cast, &elem(&1, 1)),
+         true <-
+           Enum.sort(Enum.uniq(uuids)) ==
+             Enum.sort(
+               repo().all(from(f in file_query(book), where: f.uuid in ^uuids, select: f.uuid))
+             ) do
       additions =
         Enum.map(
-          ids,
+          uuids,
           &%{
             "id" => Ecto.UUID.generate(),
             "file" => &1,
@@ -170,7 +190,7 @@ defmodule PhoenixKitBooks.Galleries do
 
       {:ok, Map.update!(g, "images", &(&1 ++ additions))}
     else
-      {:error, :gallery_image}
+      _ -> {:error, :gallery_image}
     end
   end
 
@@ -192,7 +212,8 @@ defmodule PhoenixKitBooks.Galleries do
     if map_size(fields) == 4 and
          Enum.all?(
            Map.values(fields),
-           &(is_binary(&1) and String.valid?(&1) and String.length(&1) <= 2000)
+           &(is_binary(&1) and String.valid?(&1) and not String.contains?(&1, <<0>>) and
+               String.length(&1) <= 2000)
          ) and Enum.any?(g["images"], &(&1["id"] == id)) do
       {:ok,
        Map.update!(

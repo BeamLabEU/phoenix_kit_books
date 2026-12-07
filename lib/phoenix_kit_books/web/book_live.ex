@@ -93,12 +93,12 @@ defmodule PhoenixKitBooks.Web.BookLive do
   def handle_event(event, _params, %{assigns: %{chapter_form: nil}} = socket)
       when event in ["validate_chapter", "add_chapter"], do: {:noreply, socket}
 
-  def handle_event("validate_chapter", %{"chapter" => params}, socket) do
+  def handle_event("validate_chapter", %{"chapter" => params}, socket) when is_map(params) do
     changeset = %Chapter{} |> Chapters.change_chapter(params) |> Map.put(:action, :validate)
     {:noreply, assign(socket, :chapter_form, to_form(changeset))}
   end
 
-  def handle_event("add_chapter", %{"chapter" => params}, socket) do
+  def handle_event("add_chapter", %{"chapter" => params}, socket) when is_map(params) do
     with_book(socket, fn book ->
       case Chapters.create_chapter(scope(socket), book, params) do
         {:ok, chapter} ->
@@ -118,28 +118,20 @@ defmodule PhoenixKitBooks.Web.BookLive do
   end
 
   def handle_event("rename_chapter", %{"uuid" => uuid}, socket) do
-    case Enum.find(socket.assigns.chapters, &(&1.uuid == uuid)) do
-      nil ->
-        {:noreply, socket}
-
-      %Chapter{kind: "gallery"} = item ->
-        {:noreply, push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))}
-
-      chapter ->
-        {:noreply,
-         assign(socket,
-           chapter_form: nil,
-           renaming: uuid,
-           rename_form: rename_form(Chapters.change_chapter(chapter))
-         )}
-    end
+    with_book(socket, fn book ->
+      if Books.can?(book.role, :write) do
+        open_rename(socket, book, uuid)
+      else
+        {:noreply, socket |> put_book(book) |> put_flash(:error, Errors.message(:unauthorized))}
+      end
+    end)
   end
 
   def handle_event("cancel_rename", _params, socket) do
     {:noreply, assign(socket, renaming: nil, rename_form: nil)}
   end
 
-  def handle_event("save_chapter_title", %{"chapter" => params}, socket) do
+  def handle_event("save_chapter_title", %{"chapter" => params}, socket) when is_map(params) do
     with_chapter(socket, socket.assigns.renaming, [], fn book, chapter ->
       case Chapters.rename_chapter(scope(socket), book, chapter, params) do
         {:ok, renamed} ->
@@ -202,6 +194,7 @@ defmodule PhoenixKitBooks.Web.BookLive do
 
           {:noreply,
            socket
+           |> clear_renaming(trashed.uuid)
            |> put_flash(
              :info,
              gettext("“%{title}” was moved to the trash.", title: trashed.title)
@@ -240,6 +233,31 @@ defmodule PhoenixKitBooks.Web.BookLive do
        do: push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))
 
   defp redirect_gallery_preview(socket), do: socket
+
+  defp open_rename(socket, book, uuid) do
+    case Enum.find(socket.assigns.chapters, &(&1.uuid == uuid)) do
+      nil ->
+        {:noreply, put_book(socket, book)}
+
+      %Chapter{kind: "gallery"} = item ->
+        {:noreply, push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))}
+
+      chapter ->
+        {:noreply,
+         socket
+         |> put_book(book)
+         |> assign(
+           chapter_form: nil,
+           renaming: uuid,
+           rename_form: rename_form(Chapters.change_chapter(chapter))
+         )}
+    end
+  end
+
+  defp clear_renaming(%{assigns: %{renaming: uuid}} = socket, uuid),
+    do: assign(socket, renaming: nil, rename_form: nil)
+
+  defp clear_renaming(socket, _uuid), do: socket
 
   defp show_created(socket, %Chapter{kind: "gallery"} = item),
     do: push_navigate(socket, to: Paths.gallery(item.book_uuid, item.uuid))
@@ -623,16 +641,17 @@ defmodule PhoenixKitBooks.Web.BookLive do
       label={gettext("Item type")}
       options={Enum.map(Chapter.editable_kinds(@form.source.data), &{Chapter.label(&1), &1})}
     />
-    <.select
-      :if={@form[:kind].value != "contents"}
-      field={@form[:include_in_contents]}
-      label={gettext("Include in table of contents")}
-      options={[
-        {gettext("Use type default"), ""},
-        {gettext("Include"), "true"},
-        {gettext("Exclude"), "false"}
-      ]}
-    />
+    <div class={[@form[:kind].value == "contents" && "hidden"]}>
+      <.select
+        field={@form[:include_in_contents]}
+        label={gettext("Include in table of contents")}
+        options={[
+          {gettext("Use type default"), ""},
+          {gettext("Include"), "true"},
+          {gettext("Exclude"), "false"}
+        ]}
+      />
+    </div>
     """
   end
 

@@ -517,6 +517,56 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
       })
     end
 
+    test "saving a selected figure from another book changes nothing", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      {:ok, other} = Books.create_book(scope, %{"title" => "Another"})
+      foreign = image(other, scope, "Harbour.png")
+      tag = Figures.build(%Figures{file: foreign.uuid, caption: "Old"})
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      press_figure(view, chapter, %{markdown: tag, bookmark: "bm-foreign"})
+      assert has_element?(view, "#figure-form")
+
+      view
+      |> form("#figure-form", figure: %{caption: "New", alt: "", credit: "", place: "inline"})
+      |> render_submit()
+
+      assert has_element?(view, "#figure-form")
+      assert render(view) =~ "Choose an image from this book&#39;s media."
+    end
+
+    test "a writer downgraded to viewer while editing a figure cannot save it", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      photo = image(book, scope, "Press.png")
+      editor = user_fixture()
+      member = Repo.insert!(%Member{book_uuid: book.uuid, user_uuid: editor.uuid, role: "editor"})
+      editor_conn = put_test_scope(conn, fake_scope(user: editor))
+
+      {:ok, view, _html} = live(editor_conn, path(book, chapter))
+      tag = Figures.build(%Figures{file: photo.uuid, caption: "Old"})
+      press_figure(view, chapter, %{markdown: tag, bookmark: "bm-demoted"})
+      assert has_element?(view, "#figure-form")
+
+      member |> Ecto.Changeset.change(role: "viewer") |> Repo.update!()
+
+      view
+      |> form("#figure-form", figure: %{caption: "New", alt: "", credit: "", place: "inline"})
+      |> render_submit()
+
+      assert render(view) =~ "You do not have permission to do that."
+    end
+
+    test "pasting a figure from this book resolves its image url on autosave", ctx do
+      %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
+      photo = image(book, scope, "Press.png")
+      {:ok, view, _html} = live(conn, path(book, chapter))
+
+      tag = Figures.build(%Figures{file: photo.uuid, caption: "Pasted"})
+      type(view, chapter, tag <> "\n")
+
+      assert :sys.get_state(view.pid).socket.assigns.figure_urls[photo.uuid] =~ photo.uuid
+    end
+
     test "a file from another book cannot become a figure", ctx do
       %{conn: conn, scope: scope, book: book, chapter: chapter} = ctx
       {:ok, other} = Books.create_book(scope, %{"title" => "Another"})

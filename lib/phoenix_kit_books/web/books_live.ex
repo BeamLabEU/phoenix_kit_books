@@ -56,7 +56,12 @@ defmodule PhoenixKitBooks.Web.BooksLive do
 
       {:noreply,
        socket
-       |> put_flash(:info, gettext("“%{title}” was moved to the trash.", title: book.title))
+       |> put_flash(
+         :info,
+         gettext("“%{title}” was moved to the trash.",
+           title: Book.title_in(book, socket.assigns.viewing)
+         )
+       )
        |> load_books()}
     else
       {:error, reason} ->
@@ -71,7 +76,10 @@ defmodule PhoenixKitBooks.Web.BooksLive do
 
       {:noreply,
        socket
-       |> put_flash(:info, gettext("“%{title}” was restored.", title: book.title))
+       |> put_flash(
+         :info,
+         gettext("“%{title}” was restored.", title: Book.title_in(book, socket.assigns.viewing))
+       )
        |> load_books()}
     else
       {:error, reason} ->

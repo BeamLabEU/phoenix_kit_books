@@ -54,7 +54,7 @@ defmodule PhoenixKitBooks.EditionsTest do
       assert edition.pages == 1
       assert edition.name =~ ~r/^Presses a history - PDF A5 - \d{4}-\d\d-\d\d \d\d\.\d\d\.pdf$/
       assert edition.url =~ edition.file_uuid
-      assert String.ends_with?(edition.url, "dl=1")
+      assert edition.url == edition.open_url <> "?dl=1"
 
       {:ok, library} = Galleries.library(scope, book)
       file = Repo.get!(File, edition.file_uuid)

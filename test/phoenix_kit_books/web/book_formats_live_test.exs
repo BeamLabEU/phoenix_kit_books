@@ -263,6 +263,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
       assert has_element?(view, row, "Presses - PDF A5")
       assert has_element?(view, row, "1 page")
       assert has_element?(view, "#{row} a[download][href='#{edition.url}']", "Download")
+      assert has_element?(view, "#{row} a[target=_blank][href='#{edition.open_url}']", "Open")
       assert_activity_logged("format.generated", resource_uuid: format.uuid)
 
       # A second one is listed above the first.

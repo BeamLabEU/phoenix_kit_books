@@ -483,6 +483,17 @@ defmodule PhoenixKitBooks.Web.BookPagesLive do
         <div class="order-last ml-auto flex items-center gap-2">
           <a
             :if={@latest[@format.uuid]}
+            id="pages-open"
+            href={@latest[@format.uuid].open_url}
+            target="_blank"
+            rel="noopener"
+            class="btn btn-sm btn-ghost"
+            title={@latest[@format.uuid].name}
+          >
+            <.icon name="hero-arrow-top-right-on-square" class="size-4" /> {gettext("Open")}
+          </a>
+          <a
+            :if={@latest[@format.uuid]}
             id="pages-download"
             href={@latest[@format.uuid].url}
             download={@latest[@format.uuid].name}

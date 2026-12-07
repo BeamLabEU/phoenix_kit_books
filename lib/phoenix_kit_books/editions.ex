@@ -41,7 +41,8 @@ defmodule PhoenixKitBooks.Editions do
           pages: non_neg_integer() | nil,
           size: non_neg_integer() | nil,
           at: DateTime.t() | NaiveDateTime.t() | nil,
-          url: String.t()
+          url: String.t(),
+          open_url: String.t()
         }
 
   @doc "The name of the library folder generated files are put in."
@@ -210,6 +211,10 @@ defmodule PhoenixKitBooks.Editions do
 
   defp edition(%File{} = file) do
     about = Map.get(file.metadata || %{}, @key, %{})
+    # `url` downloads the file; `open_url` shows it in the browser's own PDF
+    # viewer, in a tab of its own. A page that embeds a PDF in a frame is no
+    # substitute: Safari on iOS and iPadOS draws only the first page there.
+    url = URLSigner.signed_url(file.uuid, "original", private: true)
 
     %{
       file_uuid: file.uuid,
@@ -219,7 +224,8 @@ defmodule PhoenixKitBooks.Editions do
       pages: about["pages"],
       size: file.size,
       at: file.inserted_at,
-      url: URLSigner.signed_url(file.uuid, "original", private: true) <> "?dl=1"
+      url: url <> "?dl=1",
+      open_url: url
     }
   end
 

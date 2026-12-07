@@ -107,7 +107,7 @@ msgstr ""
 msgid "Book"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:695
+#: lib/phoenix_kit_books/web/book_formats_live.ex:704
 #: lib/phoenix_kit_books/web/book_live.ex:629
 #: lib/phoenix_kit_books/web/book_properties_live.ex:635
 #: lib/phoenix_kit_books/web/chapter_live.ex:738
@@ -186,7 +186,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
@@ -1161,7 +1161,7 @@ msgstr ""
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr ""
@@ -1176,7 +1176,7 @@ msgstr ""
 msgid "At most %{size} px on the long side"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:672
+#: lib/phoenix_kit_books/web/book_formats_live.ex:681
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr ""
@@ -1247,7 +1247,7 @@ msgid "Embed the book's fonts"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:405
-#: lib/phoenix_kit_books/web/book_formats_live.ex:664
+#: lib/phoenix_kit_books/web/book_formats_live.ex:673
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr ""
@@ -1263,7 +1263,7 @@ msgstr ""
 msgid "Half Letter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr ""
@@ -1291,7 +1291,7 @@ msgid "Justified"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:397
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr ""
@@ -1306,7 +1306,7 @@ msgstr ""
 msgid "Light"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:665
+#: lib/phoenix_kit_books/web/book_formats_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr ""
@@ -1321,12 +1321,12 @@ msgstr ""
 msgid "Metric (millimetres)"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:629
+#: lib/phoenix_kit_books/web/book_formats_live.ex:638
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:615
+#: lib/phoenix_kit_books/web/book_formats_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr ""
@@ -1341,7 +1341,7 @@ msgstr ""
 msgid "One page per chapter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:647
+#: lib/phoenix_kit_books/web/book_formats_live.ex:656
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr ""
@@ -1361,7 +1361,7 @@ msgstr ""
 msgid "PDF"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:640
+#: lib/phoenix_kit_books/web/book_formats_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr ""
@@ -1380,7 +1380,7 @@ msgid "Pocket"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:398
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr ""
@@ -1465,7 +1465,7 @@ msgstr ""
 msgid "Web edition"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr ""
@@ -1475,7 +1475,7 @@ msgstr ""
 msgid "The unit system changed, so this form was closed."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:574
+#: lib/phoenix_kit_books/web/book_pages_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Blocks on page %{number}"
 msgstr ""
@@ -1490,12 +1490,12 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:521
+#: lib/phoenix_kit_books/web/book_pages_live.ex:532
 #, elixir-autogen, elixir-format
 msgid "Go to page"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:542
+#: lib/phoenix_kit_books/web/book_pages_live.ex:553
 #, elixir-autogen, elixir-format
 msgid "Next pages"
 msgstr ""
@@ -1515,7 +1515,7 @@ msgstr ""
 msgid "Pages are drawn for a page size. Add a PDF on the Formats tab."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:516
+#: lib/phoenix_kit_books/web/book_pages_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "Previous pages"
 msgstr ""
@@ -1530,12 +1530,12 @@ msgstr ""
 msgid "This book has no PDF format yet"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:550
+#: lib/phoenix_kit_books/web/book_pages_live.ex:561
 #, elixir-autogen, elixir-format
 msgid "Typesetting…"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:532
+#: lib/phoenix_kit_books/web/book_pages_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "of %{count} page"
 msgid_plural "of %{count} pages"
@@ -1598,7 +1598,7 @@ msgstr ""
 msgid "Page number"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:603
+#: lib/phoenix_kit_books/web/book_pages_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "Page templates"
 msgstr ""
@@ -1609,7 +1609,7 @@ msgid "Right page"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:390
-#: lib/phoenix_kit_books/web/book_pages_live.ex:736
+#: lib/phoenix_kit_books/web/book_pages_live.ex:747
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr ""
@@ -1619,7 +1619,7 @@ msgstr ""
 msgid "Text pages"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:669
+#: lib/phoenix_kit_books/web/book_pages_live.ex:680
 #, elixir-autogen, elixir-format
 msgid "What stands at the top and bottom of a page, in every PDF of this book."
 msgstr ""
@@ -1664,7 +1664,7 @@ msgstr ""
 msgid "Headings"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:626
+#: lib/phoenix_kit_books/web/book_pages_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "How the text is set, in every format of this book."
 msgstr ""
@@ -1736,7 +1736,7 @@ msgstr ""
 msgid "Starts on"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:615
 #, elixir-autogen, elixir-format
 msgid "Text styles"
 msgstr ""
@@ -1774,14 +1774,14 @@ msgid_plural "%{count} pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:598
-#: lib/phoenix_kit_books/web/book_pages_live.ex:492
+#: lib/phoenix_kit_books/web/book_formats_live.ex:607
+#: lib/phoenix_kit_books/web/book_pages_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:557
-#: lib/phoenix_kit_books/web/book_pages_live.ex:504
+#: lib/phoenix_kit_books/web/book_pages_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Generate PDF"
 msgstr ""
@@ -1805,4 +1805,10 @@ msgstr ""
 #: lib/phoenix_kit_books/errors.ex:33
 #, elixir-autogen, elixir-format
 msgid "This format cannot be generated yet."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:493
+#, elixir-autogen, elixir-format
+msgid "Open"
 msgstr ""

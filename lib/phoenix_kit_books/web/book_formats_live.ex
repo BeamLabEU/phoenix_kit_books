@@ -594,6 +594,15 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
                 {ngettext("%{count} page", "%{count} pages", edition.pages, count: edition.pages)}
               </span>
               <.file_size :if={edition.size} bytes={edition.size} class="text-base-content/70" />
+              <a
+                href={edition.open_url}
+                target="_blank"
+                rel="noopener"
+                data-edition-open
+                class="btn btn-ghost btn-xs"
+              >
+                <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" /> {gettext("Open")}
+              </a>
               <a href={edition.url} download={edition.name} class="btn btn-ghost btn-xs">
                 <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Download")}
               </a>

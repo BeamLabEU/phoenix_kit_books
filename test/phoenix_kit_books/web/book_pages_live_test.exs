@@ -428,6 +428,7 @@ defmodule PhoenixKitBooks.Web.BookPagesLiveTest do
 
       assert [edition] = Editions.list(scope, book)
       assert has_element?(view, "#pages-download[download][href='#{edition.url}']")
+      assert has_element?(view, "#pages-open[target=_blank][href='#{edition.open_url}']")
       assert_activity_logged("format.generated", resource_uuid: format.uuid)
 
       # Whoever opens the page later is offered it too; a viewer cannot generate.

@@ -27,7 +27,7 @@ hyphenation and how a chapter opens.
 
 **Generate PDF**, on the Pages tab and beside each PDF format on the Formats tab, typesets the book and keeps the file
 in the book's media, in the folder `Generated`. Every generation is kept, each a file of its own named after the book,
-the format and the time; the Formats tab lists them with a download link, and removing one is done in the Media tab.
+the format and the time; the Formats tab lists them with links to open one in the browser and to download it, and removing one is done in the Media tab.
 An editor may generate; a viewer downloads.
 
 History and diff pages and exports are not built yet. The design for what comes next is in

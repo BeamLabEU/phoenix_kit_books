@@ -107,7 +107,7 @@ msgstr "Kõik raamatud"
 msgid "Book"
 msgstr "Raamat"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:695
+#: lib/phoenix_kit_books/web/book_formats_live.ex:704
 #: lib/phoenix_kit_books/web/book_live.ex:629
 #: lib/phoenix_kit_books/web/book_properties_live.ex:635
 #: lib/phoenix_kit_books/web/chapter_live.ex:738
@@ -186,7 +186,7 @@ msgstr "Omanik"
 msgid "Restore"
 msgstr "Taasta"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
@@ -1161,7 +1161,7 @@ msgstr "Tekst muutus, kui joonis oli avatud. Vali koht ja proovi uuesti."
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr "Lisa PDF iga leheformaadi jaoks, milles raamat valmib, ning EPUB või veebiväljaanne."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr "Lisa formaat"
@@ -1176,7 +1176,7 @@ msgstr "Vasakule joondatud"
 msgid "At most %{size} px on the long side"
 msgstr "Kuni %{size} px pikemal küljel"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:672
+#: lib/phoenix_kit_books/web/book_formats_live.ex:681
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr "Lõikevaru"
@@ -1247,7 +1247,7 @@ msgid "Embed the book's fonts"
 msgstr "Manusta raamatu fondid"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:405
-#: lib/phoenix_kit_books/web/book_formats_live.ex:664
+#: lib/phoenix_kit_books/web/book_formats_live.ex:673
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr "Vastaslehed"
@@ -1263,7 +1263,7 @@ msgstr "Formaadid"
 msgid "Half Letter"
 msgstr "Half Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Kõrgus"
@@ -1291,7 +1291,7 @@ msgid "Justified"
 msgstr "Rööpjoondus"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:397
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr "Rõhtpaigutus"
@@ -1306,7 +1306,7 @@ msgstr "Luba lugejal muuta teksti suurust ja värve"
 msgid "Light"
 msgstr "Hele"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:665
+#: lib/phoenix_kit_books/web/book_formats_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr "Veerised"
@@ -1321,12 +1321,12 @@ msgstr "Veerised: %{edges} %{unit}"
 msgid "Metric (millimetres)"
 msgstr "Meetermõõdustik (millimeetrid)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:629
+#: lib/phoenix_kit_books/web/book_formats_live.ex:638
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr "Nimi (valikuline)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:615
+#: lib/phoenix_kit_books/web/book_formats_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr "Uus formaat: %{kind}"
@@ -1341,7 +1341,7 @@ msgstr "Veeristeta"
 msgid "One page per chapter"
 msgstr "Iga peatükk eraldi lehel"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:647
+#: lib/phoenix_kit_books/web/book_formats_live.ex:656
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr "Paigutus"
@@ -1361,7 +1361,7 @@ msgstr "Välimine"
 msgid "PDF"
 msgstr "PDF"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:640
+#: lib/phoenix_kit_books/web/book_formats_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr "Lehe formaat"
@@ -1380,7 +1380,7 @@ msgid "Pocket"
 msgstr "Taskuformaat"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:398
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr "Püstpaigutus"
@@ -1465,7 +1465,7 @@ msgstr "US Trade"
 msgid "Web edition"
 msgstr "Veebiväljaanne"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Laius"
@@ -1475,7 +1475,7 @@ msgstr "Laius"
 msgid "The unit system changed, so this form was closed."
 msgstr "Mõõtühikute süsteem muutus, seepärast see vorm suleti."
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:574
+#: lib/phoenix_kit_books/web/book_pages_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Blocks on page %{number}"
 msgstr "Plokid leheküljel %{number}"
@@ -1490,12 +1490,12 @@ msgstr "Raamatu leheküljed"
 msgid "Format"
 msgstr "Formaat"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:521
+#: lib/phoenix_kit_books/web/book_pages_live.ex:532
 #, elixir-autogen, elixir-format
 msgid "Go to page"
 msgstr "Mine leheküljele"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:542
+#: lib/phoenix_kit_books/web/book_pages_live.ex:553
 #, elixir-autogen, elixir-format
 msgid "Next pages"
 msgstr "Järgmised leheküljed"
@@ -1515,7 +1515,7 @@ msgstr "Leheküljed %{first}–%{last}"
 msgid "Pages are drawn for a page size. Add a PDF on the Formats tab."
 msgstr "Leheküljed joonistatakse lehe suuruse järgi. Lisa PDF vahekaardil Formaadid."
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:516
+#: lib/phoenix_kit_books/web/book_pages_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "Previous pages"
 msgstr "Eelmised leheküljed"
@@ -1530,12 +1530,12 @@ msgstr "Raamatut ei õnnestunud küljendada."
 msgid "This book has no PDF format yet"
 msgstr "Sellel raamatul pole veel PDF-formaati"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:550
+#: lib/phoenix_kit_books/web/book_pages_live.ex:561
 #, elixir-autogen, elixir-format
 msgid "Typesetting…"
 msgstr "Küljendamine…"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:532
+#: lib/phoenix_kit_books/web/book_pages_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "of %{count} page"
 msgid_plural "of %{count} pages"
@@ -1598,7 +1598,7 @@ msgstr "Avaleheküljed"
 msgid "Page number"
 msgstr "Leheküljenumber"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:603
+#: lib/phoenix_kit_books/web/book_pages_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "Page templates"
 msgstr "Leheküljemallid"
@@ -1609,7 +1609,7 @@ msgid "Right page"
 msgstr "Parem lehekülg"
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:390
-#: lib/phoenix_kit_books/web/book_pages_live.ex:736
+#: lib/phoenix_kit_books/web/book_pages_live.ex:747
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr "Tekst"
@@ -1619,7 +1619,7 @@ msgstr "Tekst"
 msgid "Text pages"
 msgstr "Tekstileheküljed"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:669
+#: lib/phoenix_kit_books/web/book_pages_live.ex:680
 #, elixir-autogen, elixir-format
 msgid "What stands at the top and bottom of a page, in every PDF of this book."
 msgstr "Mis on lehekülje üla- ja alaservas selle raamatu igas PDF-is."
@@ -1664,7 +1664,7 @@ msgstr "Taandreaga"
 msgid "Headings"
 msgstr "Pealkirjad"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:626
+#: lib/phoenix_kit_books/web/book_pages_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "How the text is set, in every format of this book."
 msgstr "Kuidas tekst on laotud selle raamatu igas formaadis."
@@ -1736,7 +1736,7 @@ msgstr "Vahega"
 msgid "Starts on"
 msgstr "Algab"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:615
 #, elixir-autogen, elixir-format
 msgid "Text styles"
 msgstr "Tekstistiilid"
@@ -1774,14 +1774,14 @@ msgid_plural "%{count} pages"
 msgstr[0] "%{count} lehekülg"
 msgstr[1] "%{count} lehekülge"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:598
-#: lib/phoenix_kit_books/web/book_pages_live.ex:492
+#: lib/phoenix_kit_books/web/book_formats_live.ex:607
+#: lib/phoenix_kit_books/web/book_pages_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr "Laadi alla"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:557
-#: lib/phoenix_kit_books/web/book_pages_live.ex:504
+#: lib/phoenix_kit_books/web/book_pages_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Generate PDF"
 msgstr "Loo PDF"
@@ -1806,3 +1806,9 @@ msgstr "Saidil pole salvestusruumi, kuhu fail panna."
 #, elixir-autogen, elixir-format
 msgid "This format cannot be generated yet."
 msgstr "Seda formaati ei saa veel luua."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:493
+#, elixir-autogen, elixir-format
+msgid "Open"
+msgstr "Ava"

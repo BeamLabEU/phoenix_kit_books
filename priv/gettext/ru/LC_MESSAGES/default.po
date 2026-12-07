@@ -110,7 +110,7 @@ msgstr "Все книги"
 msgid "Book"
 msgstr "Книга"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:695
+#: lib/phoenix_kit_books/web/book_formats_live.ex:704
 #: lib/phoenix_kit_books/web/book_live.ex:629
 #: lib/phoenix_kit_books/web/book_properties_live.ex:635
 #: lib/phoenix_kit_books/web/chapter_live.ex:738
@@ -189,7 +189,7 @@ msgstr "Владелец"
 msgid "Restore"
 msgstr "Восстановить"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
@@ -1166,7 +1166,7 @@ msgstr "Текст изменился, пока иллюстрация была 
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr "Добавьте PDF для каждого формата страницы, в котором выходит книга, а также EPUB или веб-издание."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:693
+#: lib/phoenix_kit_books/web/book_formats_live.ex:702
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr "Добавить формат"
@@ -1181,7 +1181,7 @@ msgstr "По левому краю"
 msgid "At most %{size} px on the long side"
 msgstr "Не более %{size} px по длинной стороне"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:672
+#: lib/phoenix_kit_books/web/book_formats_live.ex:681
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr "Вылеты"
@@ -1252,7 +1252,7 @@ msgid "Embed the book's fonts"
 msgstr "Встроить шрифты книги"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:405
-#: lib/phoenix_kit_books/web/book_formats_live.ex:664
+#: lib/phoenix_kit_books/web/book_formats_live.ex:673
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr "Развороты"
@@ -1268,7 +1268,7 @@ msgstr "Форматы"
 msgid "Half Letter"
 msgstr "Half Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Высота"
@@ -1296,7 +1296,7 @@ msgid "Justified"
 msgstr "По ширине"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:397
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr "Альбомная"
@@ -1311,7 +1311,7 @@ msgstr "Разрешить читателю менять размер текст
 msgid "Light"
 msgstr "Светлая"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:665
+#: lib/phoenix_kit_books/web/book_formats_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr "Поля"
@@ -1326,12 +1326,12 @@ msgstr "Поля: %{edges} %{unit}"
 msgid "Metric (millimetres)"
 msgstr "Метрическая (миллиметры)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:629
+#: lib/phoenix_kit_books/web/book_formats_live.ex:638
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr "Название (необязательно)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:615
+#: lib/phoenix_kit_books/web/book_formats_live.ex:624
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr "Новый формат: %{kind}"
@@ -1346,7 +1346,7 @@ msgstr "Без полей"
 msgid "One page per chapter"
 msgstr "Каждая глава на отдельной странице"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:647
+#: lib/phoenix_kit_books/web/book_formats_live.ex:656
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr "Ориентация"
@@ -1366,7 +1366,7 @@ msgstr "Внешнее"
 msgid "PDF"
 msgstr "PDF"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:640
+#: lib/phoenix_kit_books/web/book_formats_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr "Формат страницы"
@@ -1385,7 +1385,7 @@ msgid "Pocket"
 msgstr "Карманный"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:398
-#: lib/phoenix_kit_books/web/book_formats_live.ex:649
+#: lib/phoenix_kit_books/web/book_formats_live.ex:658
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr "Книжная"
@@ -1470,7 +1470,7 @@ msgstr "US Trade"
 msgid "Web edition"
 msgstr "Веб-издание"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:654
+#: lib/phoenix_kit_books/web/book_formats_live.ex:663
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Ширина"
@@ -1480,7 +1480,7 @@ msgstr "Ширина"
 msgid "The unit system changed, so this form was closed."
 msgstr "Система единиц изменилась, поэтому эта форма закрыта."
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:574
+#: lib/phoenix_kit_books/web/book_pages_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Blocks on page %{number}"
 msgstr "Блоки на странице %{number}"
@@ -1495,12 +1495,12 @@ msgstr "Страницы книги"
 msgid "Format"
 msgstr "Формат"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:521
+#: lib/phoenix_kit_books/web/book_pages_live.ex:532
 #, elixir-autogen, elixir-format
 msgid "Go to page"
 msgstr "Перейти к странице"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:542
+#: lib/phoenix_kit_books/web/book_pages_live.ex:553
 #, elixir-autogen, elixir-format
 msgid "Next pages"
 msgstr "Следующие страницы"
@@ -1520,7 +1520,7 @@ msgstr "Страницы %{first}–%{last}"
 msgid "Pages are drawn for a page size. Add a PDF on the Formats tab."
 msgstr "Страницы строятся для размера страницы. Добавьте PDF на вкладке «Форматы»."
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:516
+#: lib/phoenix_kit_books/web/book_pages_live.ex:527
 #, elixir-autogen, elixir-format
 msgid "Previous pages"
 msgstr "Предыдущие страницы"
@@ -1535,12 +1535,12 @@ msgstr "Не удалось сверстать книгу."
 msgid "This book has no PDF format yet"
 msgstr "У этой книги пока нет формата PDF"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:550
+#: lib/phoenix_kit_books/web/book_pages_live.ex:561
 #, elixir-autogen, elixir-format
 msgid "Typesetting…"
 msgstr "Вёрстка…"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:532
+#: lib/phoenix_kit_books/web/book_pages_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "of %{count} page"
 msgid_plural "of %{count} pages"
@@ -1604,7 +1604,7 @@ msgstr "Начальные страницы"
 msgid "Page number"
 msgstr "Номер страницы"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:603
+#: lib/phoenix_kit_books/web/book_pages_live.ex:614
 #, elixir-autogen, elixir-format
 msgid "Page templates"
 msgstr "Шаблоны страниц"
@@ -1615,7 +1615,7 @@ msgid "Right page"
 msgstr "Правая страница"
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:390
-#: lib/phoenix_kit_books/web/book_pages_live.ex:736
+#: lib/phoenix_kit_books/web/book_pages_live.ex:747
 #, elixir-autogen, elixir-format
 msgid "Text"
 msgstr "Текст"
@@ -1625,7 +1625,7 @@ msgstr "Текст"
 msgid "Text pages"
 msgstr "Страницы текста"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:669
+#: lib/phoenix_kit_books/web/book_pages_live.ex:680
 #, elixir-autogen, elixir-format
 msgid "What stands at the top and bottom of a page, in every PDF of this book."
 msgstr "Что стоит вверху и внизу страницы в каждом PDF этой книги."
@@ -1670,7 +1670,7 @@ msgstr "Красная строка"
 msgid "Headings"
 msgstr "Заголовки"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:626
+#: lib/phoenix_kit_books/web/book_pages_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "How the text is set, in every format of this book."
 msgstr "Как набран текст в каждом формате этой книги."
@@ -1742,7 +1742,7 @@ msgstr "Отбивка между абзацами"
 msgid "Starts on"
 msgstr "Начинается"
 
-#: lib/phoenix_kit_books/web/book_pages_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:615
 #, elixir-autogen, elixir-format
 msgid "Text styles"
 msgstr "Стили текста"
@@ -1781,14 +1781,14 @@ msgstr[0] "%{count} страница"
 msgstr[1] "%{count} страницы"
 msgstr[2] "%{count} страниц"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:598
-#: lib/phoenix_kit_books/web/book_pages_live.ex:492
+#: lib/phoenix_kit_books/web/book_formats_live.ex:607
+#: lib/phoenix_kit_books/web/book_pages_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr "Скачать"
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:557
-#: lib/phoenix_kit_books/web/book_pages_live.ex:504
+#: lib/phoenix_kit_books/web/book_pages_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Generate PDF"
 msgstr "Создать PDF"
@@ -1813,3 +1813,9 @@ msgstr "На сайте нет хранилища для файла."
 #, elixir-autogen, elixir-format
 msgid "This format cannot be generated yet."
 msgstr "Этот формат пока нельзя создать."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:604
+#: lib/phoenix_kit_books/web/book_pages_live.ex:493
+#, elixir-autogen, elixir-format
+msgid "Open"
+msgstr "Открыть"

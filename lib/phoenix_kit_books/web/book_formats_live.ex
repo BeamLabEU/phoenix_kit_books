@@ -63,7 +63,8 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
     {:noreply,
      socket
      |> assign(generating: nil, editions: editions(scope(socket), book))
-     |> put_flash(:info, gettext("The PDF was generated and kept in the book's media."))}
+     |> put_flash(:info, gettext("The PDF was generated and kept in the book's media."))
+     |> check_generated(edition.format_uuid)}
   end
 
   def handle_async(:generate, {:ok, {:error, reason}}, socket) do
@@ -79,6 +80,27 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
     {:noreply,
      assign(socket, checking: nil, reports: Map.put(socket.assigns.reports, uuid, report))}
   end
+
+  # The check a generated file started says aloud what it found; one that
+  # could not be made is left unsaid, the file being there all the same.
+  def handle_async({:check_generated, uuid}, {:ok, {:ok, report}}, socket) do
+    socket =
+      assign(socket, checking: nil, reports: Map.put(socket.assigns.reports, uuid, report))
+
+    if Enum.any?(report.findings, &(&1.level == :error)) do
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         gettext("The file was generated, but its printer would refuse it: see the check below.")
+       )}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async({:check_generated, _uuid}, _result, socket),
+    do: {:noreply, assign(socket, checking: nil)}
 
   def handle_async({:check, _uuid}, {:ok, {:error, reason}}, socket) do
     {:noreply, socket |> assign(checking: nil) |> put_flash(:error, Errors.message(reason))}
@@ -160,6 +182,27 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
   defp scope(socket), do: socket.assigns[:phoenix_kit_current_scope]
 
   # The book's generated files by the format they were made for.
+  # A file made for a printer is checked as soon as it exists, so a file the
+  # printer would refuse is not uploaded because Check was never pressed.
+  defp check_generated(%{assigns: %{checking: nil}} = socket, uuid) do
+    %{book: book, formats: formats} = socket.assigns
+
+    case Enum.find(formats, &(&1.uuid == uuid and printer?(&1))) do
+      nil ->
+        socket
+
+      format ->
+        socket
+        |> assign(checking: uuid)
+        |> start_async({:check_generated, uuid}, fn -> Preflight.check(book, format) end)
+    end
+  end
+
+  defp check_generated(socket, _uuid), do: socket
+
+  defp printer?(%{kind: "pdf"} = format), do: Formats.settings(format)["printer"] != "none"
+  defp printer?(_format), do: false
+
   defp editions(scope, book), do: scope |> Editions.list(book) |> Enum.group_by(& &1.format_uuid)
 
   # ── Events ─────────────────────────────────────────────────────────

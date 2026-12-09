@@ -25,7 +25,7 @@ msgstr ""
 msgid "Books"
 msgstr "Книги"
 
-#: lib/phoenix_kit_books/web/books_live.ex:139
+#: lib/phoenix_kit_books/web/books_live.ex:148
 #, elixir-autogen, elixir-format
 msgid "Books you create will be listed here."
 msgstr "Созданные вами книги появятся здесь."
@@ -35,7 +35,7 @@ msgstr "Созданные вами книги появятся здесь."
 msgid "Manage books"
 msgstr "Управление книгами"
 
-#: lib/phoenix_kit_books/web/books_live.ex:138
+#: lib/phoenix_kit_books/web/books_live.ex:147
 #, elixir-autogen, elixir-format
 msgid "No books yet"
 msgstr "Книг пока нет"
@@ -100,7 +100,7 @@ msgstr[0] "%{count} слово"
 msgstr[1] "%{count} слова"
 msgstr[2] "%{count} слов"
 
-#: lib/phoenix_kit_books/web/books_live.ex:118
+#: lib/phoenix_kit_books/web/books_live.ex:127
 #, elixir-autogen, elixir-format
 msgid "All books"
 msgstr "Все книги"
@@ -111,7 +111,7 @@ msgstr "Все книги"
 msgid "Book"
 msgstr "Книга"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1080
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1123
 #: lib/phoenix_kit_books/web/book_live.ex:629
 #: lib/phoenix_kit_books/web/book_properties_live.ex:635
 #: lib/phoenix_kit_books/web/chapter_live.ex:738
@@ -120,7 +120,7 @@ msgstr "Книга"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: lib/phoenix_kit_books/web/books_live.ex:151
+#: lib/phoenix_kit_books/web/books_live.ex:160
 #, elixir-autogen, elixir-format
 msgid "Chapters"
 msgstr "Главы"
@@ -131,12 +131,12 @@ msgid "Create book"
 msgstr "Создать книгу"
 
 #: lib/phoenix_kit_books/web/book_properties_live.ex:367
-#: lib/phoenix_kit_books/web/books_live.ex:218
+#: lib/phoenix_kit_books/web/books_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "Editor"
 msgstr "Редактор"
 
-#: lib/phoenix_kit_books/web/books_live.ex:153
+#: lib/phoenix_kit_books/web/books_live.ex:162
 #, elixir-autogen, elixir-format
 msgid "Last changed"
 msgstr "Последнее изменение"
@@ -149,8 +149,8 @@ msgid "Move down"
 msgstr "Переместить вниз"
 
 #: lib/phoenix_kit_books/web/book_live.ex:521
-#: lib/phoenix_kit_books/web/books_live.ex:193
-#: lib/phoenix_kit_books/web/books_live.ex:194
+#: lib/phoenix_kit_books/web/books_live.ex:220
+#: lib/phoenix_kit_books/web/books_live.ex:221
 #, elixir-autogen, elixir-format
 msgid "Move to trash"
 msgstr "Переместить в корзину"
@@ -163,34 +163,34 @@ msgid "Move up"
 msgstr "Переместить вверх"
 
 #: lib/phoenix_kit_books/web/book_live.ex:525
-#: lib/phoenix_kit_books/web/books_live.ex:188
+#: lib/phoenix_kit_books/web/books_live.ex:215
 #, elixir-autogen, elixir-format
 msgid "Move “%{title}” to the trash? You can restore it later."
 msgstr "Переместить «%{title}» в корзину? Позже её можно восстановить."
 
-#: lib/phoenix_kit_books/web/books_live.ex:110
+#: lib/phoenix_kit_books/web/books_live.ex:119
 #, elixir-autogen, elixir-format
 msgid "My books"
 msgstr "Мои книги"
 
 #: lib/phoenix_kit_books/web/book_properties_live.ex:70
-#: lib/phoenix_kit_books/web/books_live.ex:131
+#: lib/phoenix_kit_books/web/books_live.ex:140
 #, elixir-autogen, elixir-format
 msgid "New book"
 msgstr "Новая книга"
 
-#: lib/phoenix_kit_books/web/books_live.ex:217
+#: lib/phoenix_kit_books/web/books_live.ex:244
 #, elixir-autogen, elixir-format
 msgid "Owner"
 msgstr "Владелец"
 
 #: lib/phoenix_kit_books/web/book_live.ex:588
-#: lib/phoenix_kit_books/web/books_live.ex:205
+#: lib/phoenix_kit_books/web/books_live.ex:232
 #, elixir-autogen, elixir-format
 msgid "Restore"
 msgstr "Восстановить"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1078
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1121
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
@@ -205,41 +205,41 @@ msgstr "Сохранить"
 msgid "That book does not exist, or you may not open it."
 msgstr "Такой книги нет, или у вас нет права её открыть."
 
-#: lib/phoenix_kit_books/web/books_live.ex:144
+#: lib/phoenix_kit_books/web/books_live.ex:153
 #, elixir-autogen, elixir-format
 msgid "The trash is empty"
 msgstr "Корзина пуста"
 
 #: lib/phoenix_kit_books/web/book_live.ex:626
 #: lib/phoenix_kit_books/web/book_properties_live.ex:433
-#: lib/phoenix_kit_books/web/books_live.ex:150
+#: lib/phoenix_kit_books/web/books_live.ex:159
 #: lib/phoenix_kit_books/web/gallery_live.ex:500
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr "Название"
 
-#: lib/phoenix_kit_books/web/books_live.ex:127
+#: lib/phoenix_kit_books/web/books_live.ex:136
 #, elixir-autogen, elixir-format
 msgid "Trash"
 msgstr "Корзина"
 
-#: lib/phoenix_kit_books/web/books_live.ex:219
+#: lib/phoenix_kit_books/web/books_live.ex:246
 #, elixir-autogen, elixir-format
 msgid "Viewer"
 msgstr "Читатель"
 
-#: lib/phoenix_kit_books/web/books_live.ex:152
+#: lib/phoenix_kit_books/web/books_live.ex:161
 #, elixir-autogen, elixir-format
 msgid "Your role"
 msgstr "Ваша роль"
 
 #: lib/phoenix_kit_books/web/book_live.ex:200
-#: lib/phoenix_kit_books/web/books_live.ex:61
+#: lib/phoenix_kit_books/web/books_live.ex:62
 #, elixir-autogen, elixir-format
 msgid "“%{title}” was moved to the trash."
 msgstr "«%{title}» перемещена в корзину."
 
-#: lib/phoenix_kit_books/web/books_live.ex:81
+#: lib/phoenix_kit_books/web/books_live.ex:82
 #, elixir-autogen, elixir-format
 msgid "“%{title}” was restored."
 msgstr "«%{title}» восстановлена."
@@ -463,8 +463,8 @@ msgstr "Место издания"
 
 #: lib/phoenix_kit_books/web/book_header.ex:71
 #: lib/phoenix_kit_books/web/book_properties_live.ex:308
-#: lib/phoenix_kit_books/web/books_live.ex:177
-#: lib/phoenix_kit_books/web/books_live.ex:178
+#: lib/phoenix_kit_books/web/books_live.ex:204
+#: lib/phoenix_kit_books/web/books_live.ex:205
 #, elixir-autogen, elixir-format
 msgid "Properties"
 msgstr "Свойства"
@@ -475,8 +475,8 @@ msgid "Publisher"
 msgstr "Издательство"
 
 #: lib/phoenix_kit_books/web/book_cover_live.ex:654
-#: lib/phoenix_kit_books/web/book_formats_live.ex:874
-#: lib/phoenix_kit_books/web/book_formats_live.ex:875
+#: lib/phoenix_kit_books/web/book_formats_live.ex:917
+#: lib/phoenix_kit_books/web/book_formats_live.ex:918
 #: lib/phoenix_kit_books/web/book_properties_live.ex:767
 #: lib/phoenix_kit_books/web/book_properties_live.ex:768
 #, elixir-autogen, elixir-format
@@ -718,7 +718,7 @@ msgid "Section"
 msgstr "Раздел"
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:82
-#: lib/phoenix_kit_books/web/book_formats_live.ex:424
+#: lib/phoenix_kit_books/web/book_formats_live.ex:467
 #, elixir-autogen, elixir-format
 msgid "Table of contents"
 msgstr "Оглавление"
@@ -830,7 +830,7 @@ msgstr "Шрифт"
 msgid "Line spacing"
 msgstr "Межстрочный интервал"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:418
+#: lib/phoenix_kit_books/web/book_formats_live.ex:461
 #: lib/phoenix_kit_books/web/book_pages_live.ex:431
 #: lib/phoenix_kit_books/web/gallery_live.ex:219
 #: lib/phoenix_kit_books/web/gallery_live.ex:668
@@ -844,7 +844,7 @@ msgstr "Средняя"
 msgid "Monospace"
 msgstr "Моноширинный"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:417
+#: lib/phoenix_kit_books/web/book_formats_live.ex:460
 #: lib/phoenix_kit_books/web/writing_appearance.ex:117
 #, elixir-autogen, elixir-format
 msgid "Narrow"
@@ -872,7 +872,7 @@ msgstr "С засечками"
 msgid "Text size"
 msgstr "Размер текста"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:419
+#: lib/phoenix_kit_books/web/book_formats_live.ex:462
 #: lib/phoenix_kit_books/web/writing_appearance.ex:119
 #, elixir-autogen, elixir-format
 msgid "Wide"
@@ -899,7 +899,7 @@ msgstr "Добавить изображения"
 msgid "Alt text"
 msgstr "Альтернативный текст"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:633
+#: lib/phoenix_kit_books/web/book_formats_live.ex:676
 #: lib/phoenix_kit_books/web/gallery_live.ex:604
 #: lib/phoenix_kit_books/web/gallery_live.ex:752
 #, elixir-autogen, elixir-format
@@ -966,7 +966,7 @@ msgstr "Масштабирование"
 msgid "Image unavailable"
 msgstr "Изображение недоступно"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:630
+#: lib/phoenix_kit_books/web/book_formats_live.ex:673
 #: lib/phoenix_kit_books/web/book_pages_live.ex:377
 #: lib/phoenix_kit_books/web/book_pages_live.ex:433
 #: lib/phoenix_kit_books/web/gallery_live.ex:613
@@ -992,7 +992,7 @@ msgstr "Страница %{number}"
 msgid "Remove from gallery"
 msgstr "Убрать из галереи"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:631
+#: lib/phoenix_kit_books/web/book_formats_live.ex:674
 #: lib/phoenix_kit_books/web/book_pages_live.ex:379
 #: lib/phoenix_kit_books/web/gallery_live.ex:615
 #: lib/phoenix_kit_books/web/gallery_live.ex:658
@@ -1016,7 +1016,7 @@ msgstr "Галерея изменилась. Проверьте текущий �
 msgid "This gallery has no images yet."
 msgstr "В этой галерее пока нет изображений."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:632
+#: lib/phoenix_kit_books/web/book_formats_live.ex:675
 #: lib/phoenix_kit_books/web/gallery_live.ex:602
 #: lib/phoenix_kit_books/web/gallery_live.ex:751
 #, elixir-autogen, elixir-format
@@ -1163,32 +1163,32 @@ msgstr "Размещение"
 msgid "The text changed while the figure was open. Select the place and try again."
 msgstr "Текст изменился, пока иллюстрация была открыта. Выберите место и повторите."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:787
+#: lib/phoenix_kit_books/web/book_formats_live.ex:830
 #, elixir-autogen, elixir-format
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr "Добавьте PDF для каждого формата страницы, в котором выходит книга, а также EPUB или веб-издание."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1078
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1121
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr "Добавить формат"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:414
+#: lib/phoenix_kit_books/web/book_formats_live.ex:457
 #, elixir-autogen, elixir-format
 msgid "Aligned left"
 msgstr "По левому краю"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:411
+#: lib/phoenix_kit_books/web/book_formats_live.ex:454
 #, elixir-autogen, elixir-format
 msgid "At most %{size} px on the long side"
 msgstr "Не более %{size} px по длинной стороне"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1036
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1079
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr "Вылеты"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:674
+#: lib/phoenix_kit_books/web/book_formats_live.ex:717
 #, elixir-autogen, elixir-format
 msgid "Bleed: %{edges} %{unit}"
 msgstr "Вылеты: %{edges} %{unit}"
@@ -1198,12 +1198,12 @@ msgstr "Вылеты: %{edges} %{unit}"
 msgid "Book formats"
 msgstr "Форматы книги"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:406
+#: lib/phoenix_kit_books/web/book_formats_live.ex:449
 #, elixir-autogen, elixir-format
 msgid "Chapters and sections"
 msgstr "Главы и разделы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:405
+#: lib/phoenix_kit_books/web/book_formats_live.ex:448
 #, elixir-autogen, elixir-format
 msgid "Chapters only"
 msgstr "Только главы"
@@ -1213,49 +1213,49 @@ msgstr "Только главы"
 msgid "Check the format's settings."
 msgstr "Проверьте настройки формата."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:705
+#: lib/phoenix_kit_books/web/book_formats_live.ex:748
 #, elixir-autogen, elixir-format
 msgid "Check this value."
 msgstr "Проверьте это значение."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:429
+#: lib/phoenix_kit_books/web/book_formats_live.ex:472
 #, elixir-autogen, elixir-format
 msgid "Colours"
 msgstr "Цвета"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:385
+#: lib/phoenix_kit_books/web/book_formats_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "Custom"
 msgstr "Свой размер"
 
 #: lib/phoenix_kit_books/web/book_cover_live.ex:602
-#: lib/phoenix_kit_books/web/book_formats_live.ex:422
+#: lib/phoenix_kit_books/web/book_formats_live.ex:465
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr "Тёмная"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:762
+#: lib/phoenix_kit_books/web/book_formats_live.ex:805
 #, elixir-autogen, elixir-format
 msgid "Document units"
 msgstr "Единицы измерения"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:369
+#: lib/phoenix_kit_books/web/book_formats_live.ex:412
 #, elixir-autogen, elixir-format
 msgid "EPUB"
 msgstr "EPUB"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:865
+#: lib/phoenix_kit_books/web/book_formats_live.ex:908
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr "Изменить"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:430
+#: lib/phoenix_kit_books/web/book_formats_live.ex:473
 #, elixir-autogen, elixir-format
 msgid "Embed the book's fonts"
 msgstr "Встроить шрифты книги"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:664
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1028
+#: lib/phoenix_kit_books/web/book_formats_live.ex:707
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1071
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr "Развороты"
@@ -1266,117 +1266,117 @@ msgstr "Развороты"
 msgid "Formats"
 msgstr "Форматы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:382
+#: lib/phoenix_kit_books/web/book_formats_live.ex:425
 #, elixir-autogen, elixir-format
 msgid "Half Letter"
 msgstr "Half Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1018
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1061
 #: lib/phoenix_kit_books/web/gallery_live.ex:592
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr "Высота"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:431
+#: lib/phoenix_kit_books/web/book_formats_live.ex:474
 #: lib/phoenix_kit_books/web/book_pages_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Hyphenate words"
 msgstr "Переносить слова"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:425
+#: lib/phoenix_kit_books/web/book_formats_live.ex:468
 #, elixir-autogen, elixir-format
 msgid "Image size"
 msgstr "Размер изображений"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:628
+#: lib/phoenix_kit_books/web/book_formats_live.ex:671
 #, elixir-autogen, elixir-format
 msgid "Inner"
 msgstr "Внутреннее"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:413
+#: lib/phoenix_kit_books/web/book_formats_live.ex:456
 #: lib/phoenix_kit_books/web/book_pages_live.ex:426
 #, elixir-autogen, elixir-format
 msgid "Justified"
 msgstr "По ширине"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:656
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1013
+#: lib/phoenix_kit_books/web/book_formats_live.ex:699
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1056
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr "Альбомная"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:432
+#: lib/phoenix_kit_books/web/book_formats_live.ex:475
 #, elixir-autogen, elixir-format
 msgid "Let the reader change text size and colours"
 msgstr "Разрешить читателю менять размер текста и цвета"
 
 #: lib/phoenix_kit_books/web/book_cover_live.ex:602
-#: lib/phoenix_kit_books/web/book_formats_live.ex:421
+#: lib/phoenix_kit_books/web/book_formats_live.ex:464
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr "Светлая"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1029
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1072
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr "Поля"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:667
+#: lib/phoenix_kit_books/web/book_formats_live.ex:710
 #, elixir-autogen, elixir-format
 msgid "Margins: %{edges} %{unit}"
 msgstr "Поля: %{edges} %{unit}"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:396
+#: lib/phoenix_kit_books/web/book_formats_live.ex:439
 #, elixir-autogen, elixir-format
 msgid "Metric (millimetres)"
 msgstr "Метрическая (миллиметры)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:993
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1036
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr "Название (необязательно)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:979
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1022
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr "Новый формат: %{kind}"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:671
+#: lib/phoenix_kit_books/web/book_formats_live.ex:714
 #, elixir-autogen, elixir-format
 msgid "No margins"
 msgstr "Без полей"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:415
+#: lib/phoenix_kit_books/web/book_formats_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "One page per chapter"
 msgstr "Каждая глава на отдельной странице"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1011
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1054
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr "Ориентация"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:408
+#: lib/phoenix_kit_books/web/book_formats_live.ex:451
 #, elixir-autogen, elixir-format
 msgid "Original size"
 msgstr "Исходный размер"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:629
+#: lib/phoenix_kit_books/web/book_formats_live.ex:672
 #, elixir-autogen, elixir-format
 msgid "Outer"
 msgstr "Внешнее"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:368
+#: lib/phoenix_kit_books/web/book_formats_live.ex:411
 #, elixir-autogen, elixir-format
 msgid "PDF"
 msgstr "PDF"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1004
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1047
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr "Формат страницы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:427
+#: lib/phoenix_kit_books/web/book_formats_live.ex:470
 #: lib/phoenix_kit_books/web/book_header.ex:47
 #: lib/phoenix_kit_books/web/book_pages_live.ex:36
 #: lib/phoenix_kit_books/web/book_pages_live.ex:245
@@ -1384,38 +1384,38 @@ msgstr "Формат страницы"
 msgid "Pages"
 msgstr "Страницы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:384
+#: lib/phoenix_kit_books/web/book_formats_live.ex:427
 #, elixir-autogen, elixir-format
 msgid "Pocket"
 msgstr "Карманный"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:657
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1013
+#: lib/phoenix_kit_books/web/book_formats_live.ex:700
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1056
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr "Книжная"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:872
+#: lib/phoenix_kit_books/web/book_formats_live.ex:915
 #, elixir-autogen, elixir-format
 msgid "Remove this format from the book?"
 msgstr "Удалить этот формат из книги?"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:433
+#: lib/phoenix_kit_books/web/book_formats_live.ex:476
 #, elixir-autogen, elixir-format
 msgid "Show interactive media"
 msgstr "Показывать интерактивные материалы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:664
+#: lib/phoenix_kit_books/web/book_formats_live.ex:707
 #, elixir-autogen, elixir-format
 msgid "Single pages"
 msgstr "Отдельные страницы"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:426
+#: lib/phoenix_kit_books/web/book_formats_live.ex:469
 #, elixir-autogen, elixir-format
 msgid "Text alignment"
 msgstr "Выравнивание текста"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:428
+#: lib/phoenix_kit_books/web/book_formats_live.ex:471
 #, elixir-autogen, elixir-format
 msgid "Text column"
 msgstr "Колонка текста"
@@ -1430,58 +1430,58 @@ msgstr "У книги уже есть этот формат."
 msgid "The book has as many formats as it can take."
 msgstr "У книги уже максимальное число форматов."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:420
+#: lib/phoenix_kit_books/web/book_formats_live.ex:463
 #, elixir-autogen, elixir-format
 msgid "The reader's device decides"
 msgstr "По настройкам устройства читателя"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:416
+#: lib/phoenix_kit_books/web/book_formats_live.ex:459
 #, elixir-autogen, elixir-format
 msgid "The whole book on one page"
 msgstr "Вся книга на одной странице"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:785
+#: lib/phoenix_kit_books/web/book_formats_live.ex:828
 #, elixir-autogen, elixir-format
 msgid "This book has no formats yet"
 msgstr "У этой книги пока нет форматов"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:407
+#: lib/phoenix_kit_books/web/book_formats_live.ex:450
 #, elixir-autogen, elixir-format
 msgid "Three levels of headings"
 msgstr "Три уровня заголовков"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:397
+#: lib/phoenix_kit_books/web/book_formats_live.ex:440
 #, elixir-autogen, elixir-format
 msgid "US (inches)"
 msgstr "США (дюймы)"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:381
+#: lib/phoenix_kit_books/web/book_formats_live.ex:424
 #, elixir-autogen, elixir-format
 msgid "US Legal"
 msgstr "US Legal"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:380
+#: lib/phoenix_kit_books/web/book_formats_live.ex:423
 #, elixir-autogen, elixir-format
 msgid "US Letter"
 msgstr "US Letter"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:383
+#: lib/phoenix_kit_books/web/book_formats_live.ex:426
 #, elixir-autogen, elixir-format
 msgid "US Trade"
 msgstr "US Trade"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:370
+#: lib/phoenix_kit_books/web/book_formats_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Web edition"
 msgstr "Веб-издание"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1018
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1061
 #: lib/phoenix_kit_books/web/gallery_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr "Ширина"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:111
+#: lib/phoenix_kit_books/web/book_formats_live.ex:133
 #, elixir-autogen, elixir-format
 msgid "The unit system changed, so this form was closed."
 msgstr "Система единиц изменилась, поэтому эта форма закрыта."
@@ -1700,7 +1700,7 @@ msgstr "По левому краю"
 msgid "Loose"
 msgstr "Свободный"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:399
+#: lib/phoenix_kit_books/web/book_formats_live.ex:442
 #: lib/phoenix_kit_books/web/book_pages_live.ex:435
 #, elixir-autogen, elixir-format
 msgid "None"
@@ -1786,8 +1786,8 @@ msgstr "Размер заголовка"
 msgid "Typeface"
 msgstr "Гарнитура"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:886
-#: lib/phoenix_kit_books/web/book_formats_live.ex:938
+#: lib/phoenix_kit_books/web/book_formats_live.ex:929
+#: lib/phoenix_kit_books/web/book_formats_live.ex:981
 #, elixir-autogen, elixir-format
 msgid "%{count} page"
 msgid_plural "%{count} pages"
@@ -1795,13 +1795,13 @@ msgstr[0] "%{count} страница"
 msgstr[1] "%{count} страницы"
 msgstr[2] "%{count} страниц"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:962
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1005
 #: lib/phoenix_kit_books/web/book_pages_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr "Скачать"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:836
+#: lib/phoenix_kit_books/web/book_formats_live.ex:879
 #: lib/phoenix_kit_books/web/book_pages_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Generate PDF"
@@ -1828,7 +1828,7 @@ msgstr "На сайте нет хранилища для файла."
 msgid "This format cannot be generated yet."
 msgstr "Этот формат пока нельзя создать."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:959
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1002
 #: lib/phoenix_kit_books/web/book_pages_live.ex:493
 #, elixir-autogen, elixir-format
 msgid "Open"
@@ -1970,18 +1970,18 @@ msgstr "На всю страницу"
 msgid "The images run to the edges of the page: no margins, header, footer or title, and a caption stands over its image."
 msgstr "Изображения доходят до краёв страницы: без полей, колонтитулов и заголовка, а подпись стоит поверх изображения."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:678
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1038
+#: lib/phoenix_kit_books/web/book_formats_live.ex:721
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1081
 #, elixir-autogen, elixir-format
 msgid "For a printer"
 msgstr "Для типографии"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1040
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1083
 #, elixir-autogen, elixir-format
 msgid "The file is made without bookmarks, links and transparency."
 msgstr "Файл создаётся без закладок, ссылок и прозрачности."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:537
+#: lib/phoenix_kit_books/web/book_formats_live.ex:580
 #, elixir-autogen, elixir-format
 msgid "%{count} image cannot be read and prints as a grey box."
 msgid_plural "%{count} images cannot be read and print as grey boxes."
@@ -1989,152 +1989,152 @@ msgstr[0] "%{count} изображение не удаётся прочитат�
 msgstr[1] "%{count} изображения не удаётся прочитать, они будут напечатаны серыми прямоугольниками."
 msgstr[2] "%{count} изображений не удаётся прочитать, они будут напечатаны серыми прямоугольниками."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:524
+#: lib/phoenix_kit_books/web/book_formats_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "A gallery fills its pages, but the format has no bleed: a white strip may show at the edge. Set a bleed of %{need} at the top, the bottom and the outer edge."
 msgstr "Галерея занимает страницы целиком, но у формата нет вылетов: у края может остаться белая полоса. Задайте вылеты %{need} сверху, снизу и у внешнего края."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:400
+#: lib/phoenix_kit_books/web/book_formats_live.ex:443
 #, elixir-autogen, elixir-format
 msgid "Amazon KDP paperback"
 msgstr "Amazon KDP, мягкая обложка"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:546
+#: lib/phoenix_kit_books/web/book_formats_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "An image on page %{page} has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "У изображения на странице %{page} при печатном размере %{have} пикселей на дюйм; нужно %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:402
+#: lib/phoenix_kit_books/web/book_formats_live.ex:445
 #, elixir-autogen, elixir-format
 msgid "Black ink, cream paper"
 msgstr "Чёрная печать, кремовая бумага"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:401
+#: lib/phoenix_kit_books/web/book_formats_live.ex:444
 #, elixir-autogen, elixir-format
 msgid "Black ink, white paper"
 msgstr "Чёрная печать, белая бумага"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:823
+#: lib/phoenix_kit_books/web/book_formats_live.ex:866
 #, elixir-autogen, elixir-format
 msgid "Check"
 msgstr "Проверить"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1046
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1089
 #, elixir-autogen, elixir-format
 msgid "Checked for"
 msgstr "Проверять для"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:1054
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1097
 #, elixir-autogen, elixir-format
 msgid "Ink and paper"
 msgstr "Печать и бумага"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:895
+#: lib/phoenix_kit_books/web/book_formats_live.ex:938
 #, elixir-autogen, elixir-format
 msgid "Nothing found that the printer would refuse."
 msgstr "Не найдено ничего, что типография отклонила бы."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:404
+#: lib/phoenix_kit_books/web/book_formats_live.ex:447
 #, elixir-autogen, elixir-format
 msgid "Premium colour"
 msgstr "Цветная печать премиум"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:403
+#: lib/phoenix_kit_books/web/book_formats_live.ex:446
 #, elixir-autogen, elixir-format
 msgid "Standard colour"
 msgstr "Цветная печать стандарт"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:504
+#: lib/phoenix_kit_books/web/book_formats_live.ex:547
 #, elixir-autogen, elixir-format
 msgid "The bleed at the inner edge must be none."
 msgstr "У внутреннего края вылета быть не должно."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:458
+#: lib/phoenix_kit_books/web/book_formats_live.ex:501
 #, elixir-autogen, elixir-format
 msgid "The book has %{have} pages; this paper and page size take %{need} at most."
 msgstr "В книге %{have} стр.; для этой бумаги и размера страницы допускается не более %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:451
+#: lib/phoenix_kit_books/web/book_formats_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "The book has %{have} pages; this paper takes %{need} at least."
 msgstr "В книге %{have} стр.; для этой бумаги нужно не менее %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:464
+#: lib/phoenix_kit_books/web/book_formats_live.ex:507
 #, elixir-autogen, elixir-format
 msgid "The format has no margins; a printed page needs them."
 msgstr "У формата нет полей; печатной странице они нужны."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:531
+#: lib/phoenix_kit_books/web/book_formats_live.ex:574
 #, elixir-autogen, elixir-format
 msgid "The format is not made for a printer: the file has bookmarks and links, and may have transparency."
 msgstr "Формат не предназначен для типографии: в файле есть закладки и ссылки, возможна прозрачность."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:474
+#: lib/phoenix_kit_books/web/book_formats_live.ex:517
 #, elixir-autogen, elixir-format
 msgid "The inner margin is %{have}; a book of %{pages} pages needs %{need} at least."
 msgstr "Внутреннее поле — %{have}; книге в %{pages} стр. нужно не менее %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:445
+#: lib/phoenix_kit_books/web/book_formats_live.ex:488
 #, elixir-autogen, elixir-format
 msgid "The page's height must be %{range}."
 msgstr "Высота страницы должна быть %{range}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:444
+#: lib/phoenix_kit_books/web/book_formats_live.ex:487
 #, elixir-autogen, elixir-format
 msgid "The page's width must be %{range}."
 msgstr "Ширина страницы должна быть %{range}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:468
+#: lib/phoenix_kit_books/web/book_formats_live.ex:511
 #, elixir-autogen, elixir-format
 msgid "The pages do not face, so the wider margin is not at the spine on left-hand pages."
 msgstr "Страницы не разворотные, поэтому на левых страницах широкое поле оказывается не у корешка."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:580
+#: lib/phoenix_kit_books/web/book_formats_live.ex:623
 #, elixir-autogen, elixir-format
 msgid "Captions and credits are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr "Подписи и указания авторства набраны кеглем %{have} пт; текст мельче %{need} пт может напечататься нечётко."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:573
+#: lib/phoenix_kit_books/web/book_formats_live.ex:616
 #, elixir-autogen, elixir-format
 msgid "Footnotes are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr "Сноски набраны кеглем %{have} пт; текст мельче %{need} пт может напечататься нечётко."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:566
+#: lib/phoenix_kit_books/web/book_formats_live.ex:609
 #, elixir-autogen, elixir-format
 msgid "Running footers are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr "Нижние колонтитулы набраны кеглем %{have} пт; текст мельче %{need} пт может напечататься нечётко."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:559
+#: lib/phoenix_kit_books/web/book_formats_live.ex:602
 #, elixir-autogen, elixir-format
 msgid "Running headers are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr "Верхние колонтитулы набраны кеглем %{have} пт; текст мельче %{need} пт может напечататься нечётко."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:518
+#: lib/phoenix_kit_books/web/book_formats_live.ex:561
 #, elixir-autogen, elixir-format
 msgid "The bottom bleed is %{have}; it must be %{need}."
 msgstr "Нижний вылет — %{have}; он должен быть %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:496
+#: lib/phoenix_kit_books/web/book_formats_live.ex:539
 #, elixir-autogen, elixir-format
 msgid "The bottom margin is %{have}; it must be %{need} at least."
 msgstr "Нижнее поле — %{have}; оно должно быть не менее %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:512
+#: lib/phoenix_kit_books/web/book_formats_live.ex:555
 #, elixir-autogen, elixir-format
 msgid "The outer bleed is %{have}; it must be %{need}."
 msgstr "Внешний вылет — %{have}; он должен быть %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:487
+#: lib/phoenix_kit_books/web/book_formats_live.ex:530
 #, elixir-autogen, elixir-format
 msgid "The outer margin is %{have}; it must be %{need} at least."
 msgstr "Внешнее поле — %{have}; оно должно быть не менее %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:515
+#: lib/phoenix_kit_books/web/book_formats_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "The top bleed is %{have}; it must be %{need}."
 msgstr "Верхний вылет — %{have}; он должен быть %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:493
+#: lib/phoenix_kit_books/web/book_formats_live.ex:536
 #, elixir-autogen, elixir-format
 msgid "The top margin is %{have}; it must be %{need} at least."
 msgstr "Верхнее поле — %{have}; оно должно быть не менее %{need}."
@@ -2192,13 +2192,13 @@ msgstr "Цвет корешка и задней стороны без изобр
 
 #: lib/phoenix_kit_books/galleries/removal_guard.ex:63
 #: lib/phoenix_kit_books/web/book_cover_live.ex:51
-#: lib/phoenix_kit_books/web/book_formats_live.ex:929
+#: lib/phoenix_kit_books/web/book_formats_live.ex:972
 #: lib/phoenix_kit_books/web/book_header.ex:44
 #, elixir-autogen, elixir-format
 msgid "Cover"
 msgstr "Обложка"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:932
+#: lib/phoenix_kit_books/web/book_formats_live.ex:975
 #, elixir-autogen, elixir-format
 msgid "Cover template"
 msgstr "Шаблон обложки"
@@ -2213,7 +2213,7 @@ msgstr "Передняя и задняя стороны, каждая: %{size} (
 msgid "Front cover"
 msgstr "Передняя сторона обложки"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:856
+#: lib/phoenix_kit_books/web/book_formats_live.ex:899
 #, elixir-autogen, elixir-format
 msgid "Generate cover"
 msgstr "Создать обложку"
@@ -2266,23 +2266,23 @@ msgstr[2] "Корешок: %{width} для %{count} страниц"
 msgid "Text stays inside"
 msgstr "Текст остаётся внутри"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:601
+#: lib/phoenix_kit_books/web/book_formats_live.ex:644
 #, elixir-autogen, elixir-format
 msgid "The back cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "У изображения задней стороны обложки при печатном размере %{have} пикселей на дюйм; нужно %{need}."
 
 #: lib/phoenix_kit_books/errors.ex:36
-#: lib/phoenix_kit_books/web/book_formats_live.ex:589
+#: lib/phoenix_kit_books/web/book_formats_live.ex:632
 #, elixir-autogen, elixir-format
 msgid "The cover has no artwork yet. Choose its images on the Cover tab."
 msgstr "У обложки ещё нет оформления. Выберите изображения на вкладке «Обложка»."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:608
+#: lib/phoenix_kit_books/web/book_formats_live.ex:651
 #, elixir-autogen, elixir-format
 msgid "The cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "У изображения обложки при печатном размере %{have} пикселей на дюйм; нужно %{need}."
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:618
+#: lib/phoenix_kit_books/web/book_formats_live.ex:661
 #, elixir-autogen, elixir-format
 msgid "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}."
 msgstr "Изображение обложки сделано под корешок %{have}; книге в %{pages} стр. нужен %{need}."
@@ -2292,7 +2292,7 @@ msgstr "Изображение обложки сделано под корешо
 msgid "The cover's size comes from a PDF format"
 msgstr "Размер обложки задаётся форматом PDF"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:594
+#: lib/phoenix_kit_books/web/book_formats_live.ex:637
 #, elixir-autogen, elixir-format
 msgid "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "У изображения передней стороны обложки при печатном размере %{have} пикселей на дюйм; нужно %{need}."
@@ -2337,7 +2337,7 @@ msgstr "Вся обложка"
 msgid "Whole cover: %{size} (%{pixels})"
 msgstr "Вся обложка: %{size} (%{pixels})"
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:944
+#: lib/phoenix_kit_books/web/book_formats_live.ex:987
 #, elixir-autogen, elixir-format
 msgid "for a book of %{count} page"
 msgid_plural "for a book of %{count} pages"
@@ -2360,3 +2360,8 @@ msgid_plural "A paperback is bound from about %{least} pages; the spine shown is
 msgstr[0] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страницы. Укажите типографию в формате, чтобы проверить её собственный предел."
 msgstr[1] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страниц. Укажите типографию в формате, чтобы проверить её собственный предел."
 msgstr[2] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страниц. Укажите типографию в формате, чтобы проверить её собственный предел."
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:95
+#, elixir-autogen, elixir-format
+msgid "The file was generated, but its printer would refuse it: see the check below."
+msgstr "Файл создан, но типография его отклонила бы: смотрите результат проверки ниже."

@@ -307,6 +307,26 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
              |> length() == 3
     end
 
+    test "a file generated for a printer is checked, and its errors are said", ctx do
+      %{conn: conn, scope: scope, book: book, format: plain} = ctx
+      {:ok, format} = Formats.create(scope, book, "pdf", %{"name" => "KDP", "printer" => "kdp"})
+      {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+
+      view |> element("#generate-#{plain.uuid}") |> render_click()
+      html = render_async(view, 10_000)
+      refute html =~ "its printer would refuse it"
+      refute has_element?(view, "#report-#{plain.uuid}")
+
+      # One page: fewer than the printer binds.
+      view |> element("#generate-#{format.uuid}") |> render_click()
+      render_async(view, 10_000)
+      html = render_async(view, 10_000)
+
+      assert html =~ "The file was generated, but its printer would refuse it"
+      assert has_element?(view, "#report-#{format.uuid} li[data-check=pages_few]")
+      assert [_, _] = Editions.list(scope, book)
+    end
+
     test "a viewer downloads what was generated and cannot generate", ctx do
       %{conn: conn, scope: scope, book: book, format: format} = ctx
       {:ok, edition} = Editions.generate(scope, book, format)

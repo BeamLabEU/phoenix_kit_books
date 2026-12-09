@@ -14,7 +14,7 @@ defmodule PhoenixKitBooks.Web.BooksLive do
   use PhoenixKitWeb, :live_view
   use Gettext, backend: PhoenixKitBooks.Gettext
 
-  alias PhoenixKitBooks.{Books, Errors, Paths}
+  alias PhoenixKitBooks.{Books, Covers, Errors, Paths}
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm}
 
@@ -26,6 +26,7 @@ defmodule PhoenixKitBooks.Web.BooksLive do
      assign(socket,
        page_title: gettext("Books"),
        books: [],
+       covers: %{},
        viewing: BookForm.viewing_language(),
        show: :mine,
        trashed: false,
@@ -91,7 +92,15 @@ defmodule PhoenixKitBooks.Web.BooksLive do
 
   defp load_books(socket) do
     %{show: show, trashed: trashed} = socket.assigns
-    assign(socket, :books, Books.list_books(scope(socket), show: show, trashed: trashed))
+    books = Books.list_books(scope(socket), show: show, trashed: trashed)
+
+    # A book without cover artwork asks the database nothing.
+    covers =
+      for book <- books, front = Covers.front(scope(socket), book), into: %{} do
+        {book.uuid, front}
+      end
+
+    assign(socket, books: books, covers: covers)
   end
 
   @impl true
@@ -157,10 +166,28 @@ defmodule PhoenixKitBooks.Web.BooksLive do
         <.table_default_body>
           <.table_default_row :for={book <- @books} id={"book-#{book.uuid}"}>
             <.table_default_cell>
-              <.link :if={!@trashed} navigate={Paths.book(book.uuid)} class="font-medium link-hover">
-                {Book.title_in(book, @viewing)}
-              </.link>
-              <span :if={@trashed} class="font-medium">{Book.title_in(book, @viewing)}</span>
+              <div class="flex items-center gap-3">
+                <img
+                  :if={cover = @covers[book.uuid]}
+                  id={"cover-#{book.uuid}"}
+                  src={cover.url}
+                  alt=""
+                  loading="lazy"
+                  data-side={cover.side}
+                  class={[
+                    "h-12 w-8 shrink-0 rounded-sm border border-base-300 object-cover",
+                    cover.side == :right && "object-right"
+                  ]}
+                />
+                <.link
+                  :if={!@trashed}
+                  navigate={Paths.book(book.uuid)}
+                  class="font-medium link-hover"
+                >
+                  {Book.title_in(book, @viewing)}
+                </.link>
+                <span :if={@trashed} class="font-medium">{Book.title_in(book, @viewing)}</span>
+              </div>
             </.table_default_cell>
             <.table_default_cell>{book.chapter_count}</.table_default_cell>
             <.table_default_cell>

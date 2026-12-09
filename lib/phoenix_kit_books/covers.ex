@@ -110,6 +110,27 @@ defmodule PhoenixKitBooks.Covers do
   def artwork?(cover), do: is_binary(cover["front"])
 
   @doc """
+  The picture that stands for the book where a small one is shown, for a
+  caller who may open the book: the front image, or the one image, whose
+  right-hand side is the front (`side: :right`). `nil` for a book without
+  that artwork, or whose image is no longer in its library.
+  """
+  @spec front(Books.scope(), Book.t()) :: %{url: String.t(), side: :whole | :right} | nil
+  def front(scope, %Book{} = book) do
+    cover = read(book)
+
+    {file, side} =
+      if cover["mode"] == "one", do: {cover["wrap"], :right}, else: {cover["front"], :whole}
+
+    with true <- is_binary(file),
+         [%{thumb: url}] <- Galleries.library_images(scope, book, [file]) do
+      %{url: url, side: side}
+    else
+      _ -> nil
+    end
+  end
+
+  @doc """
   Changes the cover's options from a form: `mode`, `color`, `ink` and
   `spine_text`. Whoever may write the book may. An option the form did not
   send keeps what it had.

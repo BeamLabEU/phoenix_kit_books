@@ -1,7 +1,9 @@
 defmodule PhoenixKitBooks.Web.BooksLiveTest do
   use PhoenixKitBooks.LiveCase
 
-  alias PhoenixKitBooks.{Books, Paths}
+  alias PhoenixKit.Modules.Storage.File
+  alias PhoenixKitBooks.{Books, Covers, Galleries, Paths}
+  alias PhoenixKitBooks.Test.Repo
 
   defp signed_in(conn, opts \\ []) do
     user = user_fixture()
@@ -44,6 +46,36 @@ defmodule PhoenixKitBooks.Web.BooksLiveTest do
       assert html =~ "Mine"
       refute html =~ "Theirs"
       refute html =~ "All books"
+    end
+
+    test "a book with cover artwork shows its front beside the title", %{conn: conn} do
+      {conn, scope} = signed_in(conn)
+      {:ok, plain} = Books.create_book(scope, %{"title" => "Plain"})
+      {:ok, book} = Books.create_book(scope, %{"title" => "Covered"})
+      {:ok, library} = Galleries.library(scope, book, create: true)
+
+      file =
+        Repo.insert!(%File{
+          library_uuid: library.uuid,
+          original_file_name: "wrap.png",
+          file_name: "wrap.png",
+          mime_type: "image/png",
+          file_type: "image",
+          ext: "png",
+          file_checksum: String.duplicate("a", 64),
+          user_file_checksum: Ecto.UUID.generate(),
+          size: 70,
+          user_uuid: Books.user_uuid(scope),
+          status: "active"
+        })
+
+      {:ok, book} = Covers.set_image(scope, book, "wrap", file.uuid)
+      {:ok, _} = Covers.change(scope, book, %{"mode" => "one"})
+
+      {:ok, view, _html} = live(conn, Paths.index())
+
+      assert has_element?(view, "#cover-#{book.uuid}[data-side=right][src*='#{file.uuid}']")
+      refute has_element?(view, "#cover-#{plain.uuid}")
     end
 
     test "a manager may switch to every book", %{conn: conn} do

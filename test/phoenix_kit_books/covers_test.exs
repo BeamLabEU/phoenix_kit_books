@@ -145,6 +145,28 @@ defmodule PhoenixKitBooks.CoversTest do
       file
     end
 
+    test "front/2 is the picture that stands for the book: the front, or the one image", ctx do
+      %{scope: scope, book: book} = ctx
+      assert Covers.front(scope, book) == nil
+
+      front = image(ctx, book, {1600, 2560})
+      wrap = image(ctx, book, {3300, 2560})
+      {:ok, book} = Covers.set_image(scope, book, "front", front.uuid)
+      {:ok, book} = Covers.set_image(scope, book, "wrap", wrap.uuid)
+
+      assert %{side: :whole, url: url} = Covers.front(scope, book)
+      assert url =~ front.uuid
+
+      {:ok, one} = Covers.change(scope, book, %{"mode" => "one"})
+      assert %{side: :right, url: url} = Covers.front(scope, one)
+      assert url =~ wrap.uuid
+
+      # Nobody who may not open the book, and no image that left the library.
+      assert Covers.front(fake_scope(user: user_fixture()), book) == nil
+      Repo.update_all(File, set: [trashed_at: DateTime.utc_now()])
+      assert Covers.front(scope, book) == nil
+    end
+
     test "change/3 takes the form's options and refuses what does not hold", ctx do
       %{scope: scope, book: book} = ctx
 

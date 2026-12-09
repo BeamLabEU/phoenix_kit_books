@@ -15,7 +15,18 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
   import PhoenixKitBooks.Web.BookHeader
 
-  alias PhoenixKitBooks.{Books, Chapters, Editions, Errors, Events, Formats, Paths, Units}
+  alias PhoenixKitBooks.{
+    Books,
+    Chapters,
+    Editions,
+    Errors,
+    Events,
+    Formats,
+    Paths,
+    Preflight,
+    Units
+  }
+
   alias PhoenixKitBooks.Schemas.Book
   alias PhoenixKitBooks.Web.{Activity, BookForm}
 
@@ -33,6 +44,8 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
        editing: nil,
        editions: %{},
        generating: nil,
+       checking: nil,
+       reports: %{},
        can_write: false,
        subscribed: nil
      )}
@@ -60,6 +73,20 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
   def handle_async(:generate, {:exit, _reason}, socket) do
     {:noreply,
      socket |> assign(generating: nil) |> put_flash(:error, Errors.message(:edition_storage))}
+  end
+
+  def handle_async({:check, uuid}, {:ok, {:ok, report}}, socket) do
+    {:noreply,
+     assign(socket, checking: nil, reports: Map.put(socket.assigns.reports, uuid, report))}
+  end
+
+  def handle_async({:check, _uuid}, {:ok, {:error, reason}}, socket) do
+    {:noreply, socket |> assign(checking: nil) |> put_flash(:error, Errors.message(reason))}
+  end
+
+  def handle_async({:check, _uuid}, {:exit, _reason}, socket) do
+    {:noreply,
+     socket |> assign(checking: nil) |> put_flash(:error, Errors.message({:typeset, ""}))}
   end
 
   @impl true
@@ -203,7 +230,11 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
         })
 
         Events.book_changed(book.uuid)
-        {:noreply, socket |> assign(:editing, nil) |> load(book.uuid)}
+
+        {:noreply,
+         socket
+         |> assign(editing: nil, reports: Map.delete(socket.assigns.reports, format.uuid))
+         |> load(book.uuid)}
 
       {:error, {:format_fields, bad}} ->
         {:noreply, assign(socket, :editing, %{editing | bad: bad})}
@@ -226,6 +257,22 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
          socket
          |> assign(generating: format.uuid)
          |> start_async(:generate, fn -> Editions.generate(scope, book, format) end)}
+    end
+  end
+
+  # A check reads the book as it stands: anyone who may open it may ask.
+  def handle_event("check", %{"id" => id}, %{assigns: %{checking: nil}} = socket) do
+    %{book: book, formats: formats} = socket.assigns
+
+    case Enum.find(formats, &(&1.uuid == id and &1.kind == "pdf")) do
+      nil ->
+        {:noreply, socket}
+
+      format ->
+        {:noreply,
+         socket
+         |> assign(checking: format.uuid)
+         |> start_async({:check, format.uuid}, fn -> Preflight.check(book, format) end)}
     end
   end
 
@@ -333,6 +380,12 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
   defp units_label("metric"), do: gettext("Metric (millimetres)")
   defp units_label("us"), do: gettext("US (inches)")
 
+  defp choice_label("printer", "none"), do: gettext("None")
+  defp choice_label("printer", "kdp"), do: gettext("Amazon KDP paperback")
+  defp choice_label("paper", "white"), do: gettext("Black ink, white paper")
+  defp choice_label("paper", "cream"), do: gettext("Black ink, cream paper")
+  defp choice_label("paper", "color"), do: gettext("Standard colour")
+  defp choice_label("paper", "color_premium"), do: gettext("Premium colour")
   defp choice_label("toc_depth", "1"), do: gettext("Chapters only")
   defp choice_label("toc_depth", "2"), do: gettext("Chapters and sections")
   defp choice_label("toc_depth", "3"), do: gettext("Three levels of headings")
@@ -365,6 +418,159 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
 
   defp options(kind, option),
     do: Enum.map(Formats.choices(kind, option), &{choice_label(option, &1), &1})
+
+  # ── A check's findings, in words ───────────────────────────────────
+
+  defp finding(%{check: :trim, side: side} = f, units) do
+    range = "#{Units.show(f.min, units)}–#{Units.show(f.max, units)} #{Units.abbreviation(units)}"
+
+    case side do
+      :width -> gettext("The page's width must be %{range}.", range: range)
+      :height -> gettext("The page's height must be %{range}.", range: range)
+    end
+  end
+
+  defp finding(%{check: :pages_few} = f, _units),
+    do:
+      gettext("The book has %{have} pages; this paper takes %{need} at least.",
+        have: f.have,
+        need: f.need
+      )
+
+  defp finding(%{check: :pages_many} = f, _units),
+    do:
+      gettext("The book has %{have} pages; this paper and page size take %{need} at most.",
+        have: f.have,
+        need: f.need
+      )
+
+  defp finding(%{check: :no_margins}, _units),
+    do: gettext("The format has no margins; a printed page needs them.")
+
+  defp finding(%{check: :not_facing}, _units),
+    do:
+      gettext(
+        "The pages do not face, so the wider margin is not at the spine on left-hand pages."
+      )
+
+  defp finding(%{check: :margin, edge: :inside} = f, units),
+    do:
+      gettext(
+        "The inner margin is %{have}; a book of %{pages} pages needs %{need} at least.",
+        have: span(f.have, units),
+        need: span(f.need, units),
+        pages: f.pages
+      )
+
+  defp finding(%{check: :margin, edge: edge} = f, units) do
+    have = span(f.have, units)
+    need = span(f.need, units)
+
+    case edge do
+      :outside ->
+        gettext("The outer margin is %{have}; it must be %{need} at least.",
+          have: have,
+          need: need
+        )
+
+      :top ->
+        gettext("The top margin is %{have}; it must be %{need} at least.", have: have, need: need)
+
+      :bottom ->
+        gettext("The bottom margin is %{have}; it must be %{need} at least.",
+          have: have,
+          need: need
+        )
+    end
+  end
+
+  defp finding(%{check: :bleed_inside}, _units),
+    do: gettext("The bleed at the inner edge must be none.")
+
+  defp finding(%{check: :bleed, edge: edge} = f, units) do
+    have = span(f.have, units)
+    need = span(f.need, units)
+
+    case edge do
+      :outside ->
+        gettext("The outer bleed is %{have}; it must be %{need}.", have: have, need: need)
+
+      :top ->
+        gettext("The top bleed is %{have}; it must be %{need}.", have: have, need: need)
+
+      :bottom ->
+        gettext("The bottom bleed is %{have}; it must be %{need}.", have: have, need: need)
+    end
+  end
+
+  defp finding(%{check: :full_page_without_bleed} = f, units),
+    do:
+      gettext(
+        "A gallery fills its pages, but the format has no bleed: a white strip may show at the edge. Set a bleed of %{need} at the top, the bottom and the outer edge.",
+        need: span(f.need, units)
+      )
+
+  defp finding(%{check: :not_print}, _units),
+    do:
+      gettext(
+        "The format is not made for a printer: the file has bookmarks and links, and may have transparency."
+      )
+
+  defp finding(%{check: :images_missing, count: count}, _units),
+    do:
+      ngettext(
+        "%{count} image cannot be read and prints as a grey box.",
+        "%{count} images cannot be read and print as grey boxes.",
+        count,
+        count: count
+      )
+
+  defp finding(%{check: :image} = f, _units),
+    do:
+      gettext(
+        "An image on page %{page} has %{have} pixels to the inch at the size it is printed; %{need} are needed.",
+        page: f.page,
+        have: f.have,
+        need: f.need
+      )
+
+  defp finding(%{check: :text, what: what} = f, _units) do
+    have = f.have
+    need = trunc(f.need)
+
+    case what do
+      :header ->
+        gettext(
+          "Running headers are set at %{have} pt; text smaller than %{need} pt may not print clearly.",
+          have: have,
+          need: need
+        )
+
+      :footer ->
+        gettext(
+          "Running footers are set at %{have} pt; text smaller than %{need} pt may not print clearly.",
+          have: have,
+          need: need
+        )
+
+      :footnote ->
+        gettext(
+          "Footnotes are set at %{have} pt; text smaller than %{need} pt may not print clearly.",
+          have: have,
+          need: need
+        )
+
+      :caption ->
+        gettext(
+          "Captions and credits are set at %{have} pt; text smaller than %{need} pt may not print clearly.",
+          have: have,
+          need: need
+        )
+    end
+  end
+
+  defp span(micrometres, units),
+    do: "#{Units.show(micrometres, units)} #{Units.abbreviation(units)}"
 
   defp edge_label("inside", true), do: gettext("Inner")
   defp edge_label("outside", true), do: gettext("Outer")
@@ -416,7 +622,9 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
           edges: edges.("bleed"),
           unit: Units.abbreviation(units)
         ),
-      settings["print"] && gettext("For a printer")
+      settings["print"] && gettext("For a printer"),
+      settings["printer"] != "none" &&
+        "#{choice_label("printer", settings["printer"])}: #{choice_label("paper", settings["paper"])}"
     ]
     |> Enum.filter(& &1)
   end
@@ -545,6 +753,23 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
           </div>
           <div class="flex gap-1">
             <button
+              :if={format.kind == "pdf" && Formats.settings(format)["printer"] != "none"}
+              id={"check-#{format.uuid}"}
+              type="button"
+              phx-click="check"
+              phx-value-id={format.uuid}
+              disabled={@checking != nil}
+              class="btn btn-sm"
+            >
+              <span :if={@checking == format.uuid} class="loading loading-spinner loading-xs"></span>
+              <.icon
+                :if={@checking != format.uuid}
+                name="hero-clipboard-document-check"
+                class="w-4 h-4"
+              />
+              {gettext("Check")}
+            </button>
+            <button
               :if={@can_write && format.kind == "pdf"}
               id={"generate-#{format.uuid}"}
               type="button"
@@ -578,6 +803,42 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
             >
               <.icon name="hero-trash" class="w-4 h-4" />
             </button>
+          </div>
+          <div
+            :if={report = @reports[format.uuid]}
+            id={"report-#{format.uuid}"}
+            class="w-full border-t border-base-300 pt-3 text-sm"
+          >
+            <p class="font-medium">
+              {choice_label("printer", report.printer)} · {ngettext(
+                "%{count} page",
+                "%{count} pages",
+                report.pages,
+                count: report.pages
+              )}
+            </p>
+            <p :if={report.findings == []} class="mt-1 flex items-center gap-2 text-success">
+              <.icon name="hero-check-circle" class="w-4 h-4" />
+              {gettext("Nothing found that the printer would refuse.")}
+            </p>
+            <ul :if={report.findings != []} class="mt-1 flex flex-col gap-1">
+              <li
+                :for={found <- report.findings}
+                data-level={found.level}
+                data-check={found.check}
+                class="flex items-start gap-2"
+              >
+                <.icon
+                  name={
+                    if found.level == :error,
+                      do: "hero-x-circle",
+                      else: "hero-exclamation-triangle"
+                  }
+                  class={"mt-0.5 w-4 h-4 shrink-0 " <> if(found.level == :error, do: "text-error", else: "text-warning")}
+                />
+                <span>{finding(found, @units)}</span>
+              </li>
+            </ul>
           </div>
           <ul
             :if={Map.get(@editions, format.uuid, []) != []}
@@ -685,6 +946,23 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
             <p class="text-xs text-base-content/60">
               {gettext("The file is made without bookmarks, links and transparency.")}
             </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <.select
+                id="format-printer"
+                name="format[printer]"
+                label={gettext("Checked for")}
+                value={@editing.values["printer"]}
+                options={options("pdf", "printer")}
+              />
+              <.select
+                :if={@editing.values["printer"] != "none"}
+                id="format-paper"
+                name="format[paper]"
+                label={gettext("Ink and paper")}
+                value={@editing.values["paper"]}
+                options={options("pdf", "paper")}
+              />
+            </div>
           <% else %>
             <.select
               :for={{option, _} <- options_of(@editing.kind, :choices)}

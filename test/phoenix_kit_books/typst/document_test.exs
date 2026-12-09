@@ -158,6 +158,38 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     end
   end
 
+  test "a probed image stands in a link that names it" do
+    plate = "0193a7c2-5d1e-7b3a-9c41-2f6e8a1b0d57"
+
+    png =
+      Base.decode64!(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      )
+
+    gallery =
+      item("gallery", "Plates", %{gallery: %{"images" => [%{"id" => "i1", "file" => plate}]}})
+
+    chapter = item("chapter", "One", %{content: text("Some text.\n")})
+    facing = %{book() | settings: %{"styles" => %{"opening_page" => "right"}}}
+    images = %{plate => plate <> ".png"}
+    assets = %{(plate <> ".png") => png}
+
+    for print <- [false, true] do
+      format = pdf(%{"print" => print})
+
+      {plain, _} = Document.source(facing, format, [chapter, gallery], images: images)
+      {:ok, pages} = Typesetter.svg(plain, assets)
+      refute Enum.join(pages) =~ Document.image_prefix()
+
+      {probed, _} =
+        Document.source(facing, format, [chapter, gallery], images: images, probes: true)
+
+      {:ok, [one, _blank, plates]} = Typesetter.svg(probed, assets)
+      assert plates =~ Document.image_prefix() <> plate <> ".png"
+      refute one =~ Document.image_prefix()
+    end
+  end
+
   test "marks are on only when asked for" do
     assert Document.source(book(), pdf(), []) |> elem(0) =~ "#let pkb-marks = false"
     assert Document.source(book(), pdf(), [], marks: true) |> elem(0) =~ "#let pkb-marks = true"

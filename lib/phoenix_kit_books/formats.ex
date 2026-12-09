@@ -44,6 +44,10 @@ defmodule PhoenixKitBooks.Formats do
   @bleeds ~w(bleed_inside bleed_outside bleed_top bleed_bottom)
 
   @choices %{
+    "pdf" => %{
+      "printer" => ~w(none kdp),
+      "paper" => ~w(white cream color color_premium)
+    },
     "epub" => %{
       "toc_depth" => ~w(1 2 3),
       "images" => ~w(original 2560 1600 1200),
@@ -117,6 +121,8 @@ defmodule PhoenixKitBooks.Formats do
       "facing" => true,
       "margins" => true,
       "print" => false,
+      "printer" => "none",
+      "paper" => "white",
       "margin_inside" => inside,
       "margin_outside" => outside,
       "margin_top" => top,
@@ -397,6 +403,8 @@ defmodule PhoenixKitBooks.Formats do
       |> switch(params, "facing")
       |> switch(params, "margins")
       |> switch(params, "print")
+      |> choice(params, "printer", @choices["pdf"]["printer"])
+      |> choice(params, "paper", @choices["pdf"]["paper"])
       |> lengths(params, ~w(width height), system, @page_range)
       |> lengths(params, @margins, system, 0..@max_margin)
       |> lengths(params, @bleeds, system, 0..@max_bleed)

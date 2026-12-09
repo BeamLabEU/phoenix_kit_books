@@ -188,6 +188,27 @@ defmodule PhoenixKitBooks.Galleries do
     end
   end
 
+  @doc """
+  The pixels of the image a typeset document would be given for each of
+  `ids`, as `{width, height}`: the same choice `read_images/3` makes for
+  `variants`, without reading a file. A file a document would get whose
+  size is not known is there with `nil`; one it would not get is left out.
+  """
+  @spec image_sizes(Book.t(), [term()], [String.t()]) ::
+          %{optional(String.t()) => {pos_integer(), pos_integer()} | nil}
+  def image_sizes(%Book{} = book, ids, variants) when is_list(ids) and is_list(variants) do
+    case for(id <- ids, {:ok, uuid} <- [Books.cast_uuid(id)], uniq: true, do: uuid) do
+      [] -> %{}
+      uuids -> book |> typeset_instances(uuids, variants) |> Map.new(&{&1.file, pixels(&1)})
+    end
+  end
+
+  defp pixels(%{width: width, height: height})
+       when is_integer(width) and width > 0 and is_integer(height) and height > 0,
+       do: {width, height}
+
+  defp pixels(_instance), do: nil
+
   # For each file, its most wanted variant in a format Typst reads.
   defp typeset_instances(book, uuids, variants) do
     from(i in FileInstance,
@@ -202,7 +223,24 @@ defmodule PhoenixKitBooks.Galleries do
         variant: i.variant_name,
         ext: i.ext,
         path: i.file_name,
-        size: i.size
+        size: i.size,
+        # The original's own row may not carry its size; the file's does.
+        width:
+          fragment(
+            "CASE WHEN ? = 'original' THEN COALESCE(?, ?) ELSE ? END",
+            i.variant_name,
+            i.width,
+            f.width,
+            i.width
+          ),
+        height:
+          fragment(
+            "CASE WHEN ? = 'original' THEN COALESCE(?, ?) ELSE ? END",
+            i.variant_name,
+            i.height,
+            f.height,
+            i.height
+          )
       }
     )
     |> repo().all()

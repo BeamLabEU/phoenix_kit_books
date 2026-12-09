@@ -97,6 +97,53 @@ defmodule PhoenixKitBooks.Pages do
     )
   end
 
+  @doc """
+  What a check of the book reads from its pages as a printer would get them
+  for `format`: how many there are, and every image with the page it is on
+  and the size it is drawn at, in points. The images are named by their
+  file's UUID.
+  """
+  @spec survey(Book.t(), Format.t()) ::
+          {:ok,
+           %{
+             count: non_neg_integer(),
+             images: [%{file: String.t(), page: pos_integer(), width: float(), height: float()}]
+           }}
+          | {:error, Typesetter.error()}
+  def survey(%Book{} = book, %Format{kind: "pdf"} = format) do
+    items = Chapters.read_outline(book)
+
+    with {:ok, pages} <-
+           draw(book, format, items, @screen_variants, &Typesetter.svg/2,
+             bleed: true,
+             probes: true
+           ) do
+      numbered = Enum.with_index(pages, 1)
+
+      {:ok,
+       %{
+         count: length(pages),
+         images:
+           for({svg, number} <- numbered, image <- placed(svg), do: Map.put(image, :page, number))
+       }}
+    end
+  end
+
+  @doc "The files a book's figures and galleries name, in reading order."
+  @spec image_files([PhoenixKitBooks.Schemas.Chapter.t()]) :: [term()]
+  def image_files(items) do
+    Enum.flat_map(items, fn
+      %{kind: "gallery"} = item ->
+        for %{"file" => file} <- Galleries.settings(item)["images"], is_binary(file), do: file
+
+      %{content: content} when is_binary(content) ->
+        Figures.files(content)
+
+      _ ->
+        []
+    end)
+  end
+
   # The book with its images. An image Typst cannot read fails the whole
   # document, so a failure is tried once more without any: the pages then
   # show grey boxes where the images go.
@@ -122,19 +169,6 @@ defmodule PhoenixKitBooks.Pages do
       result ->
         result
     end
-  end
-
-  defp image_files(items) do
-    Enum.flat_map(items, fn
-      %{kind: "gallery"} = item ->
-        for %{"file" => file} <- Galleries.settings(item)["images"], is_binary(file), do: file
-
-      %{content: content} when is_binary(content) ->
-        Figures.files(content)
-
-      _ ->
-        []
-    end)
   end
 
   @doc """
@@ -233,6 +267,46 @@ defmodule PhoenixKitBooks.Pages do
     end)
     |> Enum.sort_by(&{&1.y, &1.x})
   end
+
+  # Every probed image on a page: the same walk, for the links a probe put
+  # around an image. Each link is one image, so nothing is joined.
+  defp placed(svg) do
+    prefix = Document.image_prefix()
+
+    ~r/<(\/?)(g|a|rect)\b([^>]*?)(\/?)>/
+    |> Regex.scan(svg, capture: :all_but_first)
+    |> Enum.reduce({[{@identity, nil}], []}, fn
+      ["/", _tag, _attrs, _], {[_ | [_ | _] = rest], found} ->
+        {rest, found}
+
+      ["/", _tag, _attrs, _], state ->
+        state
+
+      ["", "rect", attrs, _], {[{matrix, file} | _] = stack, found} when is_binary(file) ->
+        {x1, y1, x2, y2} = box(attrs, matrix)
+        {stack, [%{file: file, width: x2 - x1, height: y2 - y1} | found]}
+
+      ["", "rect", _attrs, _], state ->
+        state
+
+      ["", tag, attrs, closed], {[{matrix, file} | _] = stack, found} ->
+        entry = {compose(matrix, transform(attrs)), probed(tag, attrs, prefix) || file}
+        if closed == "/", do: {stack, found}, else: {[entry | stack], found}
+    end)
+    |> elem(1)
+    |> Enum.reverse()
+  end
+
+  defp probed("a", attrs, prefix) do
+    with [_, address] <- Regex.run(~r/\bhref="([^"]*)"/, attrs),
+         ^prefix <> name <- address do
+      Path.rootname(name)
+    else
+      _ -> nil
+    end
+  end
+
+  defp probed(_tag, _attrs, _prefix), do: nil
 
   defp mark_id("a", attrs, prefix, targets) do
     with [_, address] <- Regex.run(~r/\bhref="([^"]*)"/, attrs),

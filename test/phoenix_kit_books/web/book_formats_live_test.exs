@@ -63,6 +63,34 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
     assert_activity_logged("format.created", resource_uuid: format.uuid)
   end
 
+  test "a PDF checked for a printer shows what the printer would refuse", ctx do
+    %{conn: conn, scope: scope, book: book} = ctx
+    {:ok, plain} = Formats.create(scope, book, "pdf", %{})
+    {:ok, format} = Formats.create(scope, book, "pdf", %{"printer" => "kdp", "paper" => "cream"})
+    {:ok, view, _} = live(conn, Paths.formats(book.uuid))
+
+    refute has_element?(view, "#check-#{plain.uuid}")
+    assert has_element?(view, "#format-#{format.uuid}", "Amazon KDP paperback: Black ink, cream")
+
+    view |> element("#check-#{format.uuid}") |> render_click()
+    html = render_async(view)
+
+    assert has_element?(view, "#report-#{format.uuid} li[data-check=pages_few][data-level=error]")
+    assert has_element?(view, "#report-#{format.uuid} li[data-check=not_print]")
+    assert html =~ "this paper takes 24 at least"
+
+    # The form offers the paper once a printer is chosen; saving drops the report.
+    view |> element("#format-#{plain.uuid} button[phx-click=edit]") |> render_click()
+    refute has_element?(view, "#format-paper")
+    view |> form("#format-form", format: %{printer: "kdp"}) |> render_change()
+    assert has_element?(view, "#format-paper")
+    render_click(view, "close")
+
+    view |> element("#format-#{format.uuid} button[phx-click=edit]") |> render_click()
+    view |> form("#format-form", format: %{print: "true"}) |> render_submit()
+    refute has_element?(view, "#report-#{format.uuid}")
+  end
+
   test "a refused value stays in the form, marked", %{conn: conn, book: book} do
     {:ok, view, _} = live(conn, Paths.formats(book.uuid))
     view |> element("#add-format button[phx-value-kind=pdf]") |> render_click()

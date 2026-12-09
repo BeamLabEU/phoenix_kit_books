@@ -32,6 +32,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   alias PhoenixKitBooks.Typst.Emitter
 
   @mark_prefix "pkb-block:"
+  @image_prefix "pkb-image:"
   @edges ~w(inside outside top bottom)
 
   @typedoc "ID of a marked piece → UUID of the outline item it belongs to."
@@ -40,6 +41,10 @@ defmodule PhoenixKitBooks.Typst.Document do
   @doc "What a mark's link address starts with; the ID follows."
   @spec mark_prefix() :: String.t()
   def mark_prefix, do: @mark_prefix
+
+  @doc "What the link around a probed image starts with; the file's name in the document follows."
+  @spec image_prefix() :: String.t()
+  def image_prefix, do: @image_prefix
 
   @doc """
   The book as Typst source for `format`, and the document's targets.
@@ -54,6 +59,9 @@ defmodule PhoenixKitBooks.Typst.Document do
       stays where it stands on the trimmed page, and a full-page gallery
       runs to the larger page's edge. A page shown on screen is the trimmed
       page, a file for a printer the larger one.
+    * `:probes` - wrap every image in a link whose address is
+      `image_prefix/0` and the image's name, for the size it is drawn at to
+      be read from the page (default `false`)
     * `:images` - a map from an image file's UUID to the name the typesetter
       can read it under. A figure or gallery image whose file is not in it is
       drawn as a grey box.
@@ -82,7 +90,10 @@ defmodule PhoenixKitBooks.Typst.Document do
       end)
 
     source =
-      [preamble(book, bled(settings, opts), Keyword.get(opts, :marks, false)) | parts]
+      [
+        preamble(book, bled(settings, opts), Map.new(Keyword.take(opts, [:marks, :probes])))
+        | parts
+      ]
       |> Enum.join("\n")
 
     {source, targets}
@@ -100,7 +111,9 @@ defmodule PhoenixKitBooks.Typst.Document do
 
   # ── The page and the look ──────────────────────────────────────────
 
-  defp preamble(book, settings, marks) do
+  defp preamble(book, settings, opts) do
+    marks = Map.get(opts, :marks, false)
+    probes = Map.get(opts, :probes, false)
     styles = Styles.read(book)
     {width, height} = Formats.page_size(settings)
     bleed = Map.new(@edges, &{&1, settings["bleed_" <> &1]})
@@ -109,6 +122,7 @@ defmodule PhoenixKitBooks.Typst.Document do
     """
     #let pkb-marks = #{marks}
     #let pkb-block(id, body) = if pkb-marks { link(#{Emitter.string(@mark_prefix)} + id, body) } else { body }
+    #let pkb-seen(file, body) = if #{probes} { link(#{Emitter.string(@image_prefix)} + file, body) } else { body }
     #let pkb-title = [#{title}]
     #let pkb-author = [#{Emitter.text(authors(book))}]
 
@@ -128,9 +142,9 @@ defmodule PhoenixKitBooks.Typst.Document do
       let picture = if file == none {
         pkb-missing(width, if place == "page" { 80% } else { 9em })
       } else if place == "page" {
-        image(file, width: 100%, height: 80%, fit: "contain")
+        pkb-seen(file, image(file, width: 100%, height: 80%, fit: "contain"))
       } else {
-        image(file, width: width)
+        pkb-seen(file, image(file, width: width))
       }
       figure(picture, caption: pkb-caption(caption, credit), numbering: none)
     }
@@ -163,9 +177,9 @@ defmodule PhoenixKitBooks.Typst.Document do
         pkb-missing(wide, high)
       } else if fit == "cover" {
         let scale = calc.max(wide / natural.width, high / natural.height)
-        box(width: wide, height: high, clip: true, place(item.at, image(item.file, width: natural.width * scale, height: natural.height * scale)))
+        box(width: wide, height: high, clip: true, place(item.at, pkb-seen(item.file, image(item.file, width: natural.width * scale, height: natural.height * scale))))
       } else {
-        image(item.file, width: wide, height: high)
+        pkb-seen(item.file, image(item.file, width: wide, height: high))
       }
       let picture = if words == none or not over { picture } else {
         box(width: wide, height: high, clip: true, {
@@ -282,7 +296,8 @@ defmodule PhoenixKitBooks.Typst.Document do
   defp band(%{"print" => true}), do: "luma(30)"
   defp band(_settings), do: "rgb(0, 0, 0, 165)"
 
-  # What a file for a printer is set without. A link gives way to its text,
+  # What a file for a printer is set without, and with: no line thinner
+  # than a press holds. A link gives way to its text,
   # but for a mark. A contents entry is set again without the link Typst
   # puts under it. A footnote's own mark cannot be had without its link, so
   # it stands unseen and without width, and a plain number is set after it;
@@ -290,7 +305,9 @@ defmodule PhoenixKitBooks.Typst.Document do
   defp flat(%{"print" => true}) do
     """
     #set heading(bookmarked: false)
-    #show link: it => if type(it.dest) == str and it.dest.starts-with(#{Emitter.string(@mark_prefix)}) { it } else { it.body }
+    #show link: it => if type(it.dest) == str and (it.dest.starts-with(#{Emitter.string(@mark_prefix)}) or it.dest.starts-with(#{Emitter.string(@image_prefix)})) { it } else { it.body }
+    #set table(stroke: 0.75pt + luma(120))
+    #set footnote.entry(separator: line(length: 30% + 0pt, stroke: 0.75pt))
     #show outline.entry: it => block(it.indented(it.prefix(), it.inner()))
     #show footnote.entry: it => { super(numbering("1", ..counter(footnote).at(it.note.location()))); h(0.05em); it.note.body }
     #show footnote: it => { box(width: 0pt, hide(it)); context super(numbering("1", ..counter(footnote).get())) }

@@ -32,6 +32,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   alias PhoenixKitBooks.Typst.Emitter
 
   @mark_prefix "pkb-block:"
+  @edges ~w(inside outside top bottom)
 
   @typedoc "ID of a marked piece → UUID of the outline item it belongs to."
   @type targets :: %{optional(String.t()) => String.t()}
@@ -48,6 +49,11 @@ defmodule PhoenixKitBooks.Typst.Document do
   Options:
 
     * `:marks` - mark every block (default `false`)
+    * `:bleed` - add the format's bleed to the page (default `false`): the
+      page grows past the trimmed edge on each side that has one, the text
+      stays where it stands on the trimmed page, and a full-page gallery
+      runs to the larger page's edge. A page shown on screen is the trimmed
+      page, a file for a printer the larger one.
     * `:images` - a map from an image file's UUID to the name the typesetter
       can read it under. A figure or gallery image whose file is not in it is
       drawn as a grey box.
@@ -71,10 +77,20 @@ defmodule PhoenixKitBooks.Typst.Document do
       end)
 
     source =
-      [preamble(book, settings, Keyword.get(opts, :marks, false)) | parts]
+      [preamble(book, bled(settings, opts), Keyword.get(opts, :marks, false)) | parts]
       |> Enum.join("\n")
 
     {source, targets}
+  end
+
+  # The settings with the bleed the document is made with: the format's, or
+  # none.
+  defp bled(settings, opts) do
+    if Keyword.get(opts, :bleed, false) do
+      settings
+    else
+      Map.merge(settings, Map.new(@edges, &{"bleed_" <> &1, 0}))
+    end
   end
 
   # ── The page and the look ──────────────────────────────────────────
@@ -82,6 +98,7 @@ defmodule PhoenixKitBooks.Typst.Document do
   defp preamble(book, settings, marks) do
     styles = Styles.read(book)
     {width, height} = Formats.page_size(settings)
+    bleed = Map.new(@edges, &{&1, settings["bleed_" <> &1]})
     title = Emitter.text(Book.title_in(book, nil))
 
     """
@@ -113,7 +130,11 @@ defmodule PhoenixKitBooks.Typst.Document do
       figure(picture, caption: pkb-caption(caption, credit), numbering: none)
     }
 
-    #let pkb-plate(item, fit, note) = layout(size => {
+    // An image that fills its cell runs into the bleed its cell has; one
+    // that is fitted stays on the trimmed page, as a caption over it does.
+    #let pkb-plate(item, fit, note, bleed: (:)) = if bleed != (:) and fit != "cover" {
+      pad(..bleed, pkb-plate(item, fit, note))
+    } else { layout(size => {
       set par(justify: false, first-line-indent: 0pt)
       let over = note.place == "over"
       let across = if note.align == auto { item.at.x } else { note.align }
@@ -144,12 +165,14 @@ defmodule PhoenixKitBooks.Typst.Document do
       let picture = if words == none or not over { picture } else {
         box(width: wide, height: high, clip: true, {
           place(top + left, picture)
-          place(bottom + left, block(width: wide, fill: rgb(0, 0, 0, 165), inset: 0.5em, align(across, text(fill: white, words))))
+          let inset = (left: 0.5em, right: 0.5em, top: 0.5em, bottom: 0.5em)
+          for (side, more) in bleed { inset.insert(side, 0.5em + more) }
+          place(bottom + left, block(width: wide, fill: rgb(0, 0, 0, 165), inset: inset, align(across, text(fill: white, words))))
         })
       }
       let parts = if label == none { (picture,) } else if note.place == "above" { (label, picture) } else { (picture, label) }
       block(width: size.width, height: size.height, align(item.at.y, grid(columns: (size.width,), align: item.at.x, ..parts)))
-    })
+    }) }
 
     #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, gap: 1em, note: (place: "below", align: auto, size: 0.88em, style: "italic", line: false), ..items) = {
       let (columns, rows) = if layout == "side" { (2, 1) } else if layout == "grid" { (2, 2) } else if layout == "stacked" { (1, 2) } else { (1, 1) }
@@ -179,6 +202,29 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     #let pkb-full-page(body) = page(margin: 0pt, header: none, footer: none, body)
 
+    // A full page's images, cut on the trimmed page: a cell at the page's
+    // edge is larger by that edge's bleed, so the cuts between the images
+    // stay where they are without one.
+    #let pkb-bleed = (inside: #{mm(bleed["inside"])}, outside: #{mm(bleed["outside"])}, top: #{mm(bleed["top"])}, bottom: #{mm(bleed["bottom"])})
+    #let pkb-full-gallery(layout: "single", fit: "contain", note: (:), ..items) = context {
+      let (columns, rows) = if layout == "side" { (2, 1) } else if layout == "grid" { (2, 2) } else if layout == "stacked" { (1, 2) } else { (1, 1) }
+      let verso = #{settings["facing"] == true} and calc.even(here().page())
+      let left = if verso { pkb-bleed.outside } else { pkb-bleed.inside }
+      let right = if verso { pkb-bleed.inside } else { pkb-bleed.outside }
+      let edges(count, first, last) = range(count).map(i => (if i == 0 { first } else { 0pt }, if i == count - 1 { last } else { 0pt }))
+      let across = edges(columns, left, right)
+      let down = edges(rows, pkb-bleed.top, pkb-bleed.bottom)
+      block(width: 100%, height: 1fr, grid(
+        columns: across.map(((a, b)) => #{mm(width)} / columns + a + b),
+        rows: down.map(((a, b)) => #{mm(height)} / rows + a + b),
+        ..items.pos().enumerate().map(((i, item)) => {
+          let (l, r) = across.at(calc.rem(i, columns))
+          let (t, b) = down.at(calc.rem(calc.quo(i, columns), rows))
+          pkb-plate(item, fit, note, bleed: (left: l, right: r, top: t, bottom: b))
+        })
+      ))
+    }
+
     #let pkb-front(body) = page(header: none, footer: none, body)
 
     #let pkb-masters = #{masters(Layout.read(book))}
@@ -197,8 +243,8 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     #set document(title: pkb-title)
     #set page(
-      width: #{mm(width)}, height: #{mm(height)},
-      margin: #{margins(settings)},
+      width: #{mm(width + bleed["inside"] + bleed["outside"])}, height: #{mm(height + bleed["top"] + bleed["bottom"])},
+      margin: #{margins(settings)},#{furniture_room(bleed)}
       header: pkb-furniture("header"), footer: pkb-furniture("footer"),
     )
     #set text(font: #{Emitter.string(styles["font"])}, size: #{styles["size"]}pt, lang: #{Emitter.string(language(book))}, hyphenate: #{styles["hyphenate"]})
@@ -279,16 +325,32 @@ defmodule PhoenixKitBooks.Typst.Document do
     |> Enum.map_join(", ", & &1.name)
   end
 
-  defp margins(%{"margins" => false}), do: "0mm"
+  # A page's margins are the format's, each wider by the bleed on its side:
+  # the text stands where it does on the trimmed page.
+  defp margins(settings) do
+    edge = fn name ->
+      margin = if settings["margins"] == false, do: 0, else: settings["margin_" <> name]
+      mm(margin + settings["bleed_" <> name])
+    end
 
-  defp margins(%{"facing" => true} = settings) do
-    "(inside: #{mm(settings["margin_inside"])}, outside: #{mm(settings["margin_outside"])}, " <>
-      "top: #{mm(settings["margin_top"])}, bottom: #{mm(settings["margin_bottom"])})"
+    {inside, outside} =
+      if settings["facing"] == true, do: {"inside", "outside"}, else: {"left", "right"}
+
+    if settings["margins"] == false and Enum.all?(@edges, &(settings["bleed_" <> &1] == 0)) do
+      "0mm"
+    else
+      "(#{inside}: #{edge.("inside")}, #{outside}: #{edge.("outside")}, " <>
+        "top: #{edge.("top")}, bottom: #{edge.("bottom")})"
+    end
   end
 
-  defp margins(settings) do
-    "(left: #{mm(settings["margin_inside"])}, right: #{mm(settings["margin_outside"])}, " <>
-      "top: #{mm(settings["margin_top"])}, bottom: #{mm(settings["margin_bottom"])})"
+  # Typst stands a header and a footer off the text by a share of the margin
+  # they are in. A margin made wider by the bleed would move them, so the
+  # bleed's share is taken back.
+  defp furniture_room(%{"top" => 0, "bottom" => 0}), do: ""
+
+  defp furniture_room(%{"top" => top, "bottom" => bottom}) do
+    "\n  header-ascent: 30% - #{mm(div(top * 3, 10))}, footer-descent: 30% - #{mm(div(bottom * 3, 10))},"
   end
 
   # Whole micrometres as millimetres, without a float's rounding.
@@ -373,7 +435,6 @@ defmodule PhoenixKitBooks.Typst.Document do
   defp item(%Chapter{kind: "gallery"} = item, _book, _numbers, images) do
     gallery = item |> Galleries.settings() |> Galleries.drawn()
     fit = if gallery["fit"] == "cover", do: "cover", else: "contain"
-    gap = if gallery["full_page"], do: "gap: 0pt, ", else: ""
 
     pages =
       gallery
@@ -381,8 +442,13 @@ defmodule PhoenixKitBooks.Typst.Document do
       |> Enum.map(fn page ->
         items = Enum.map_join(page, ", ", &plate(&1, images, gallery))
 
-        "pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
-          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{gap}#{note(gallery)}, #{items}))"
+        {call, frame} =
+          if gallery["full_page"],
+            do: {"pkb-full-gallery", ""},
+            else: {"pkb-gallery", frame(gallery) <> ", "}
+
+        "pkb-block(#{Emitter.string(item.uuid)}, #{call}(layout: " <>
+          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame}#{note(gallery)}, #{items}))"
       end)
 
     {gallery_pages(item, gallery, pages), [item.uuid]}

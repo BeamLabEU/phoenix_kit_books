@@ -51,6 +51,29 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     assert source =~ "margin: 0mm"
   end
 
+  test "a format's bleed makes the page larger only when asked for, and the text stays in place" do
+    bleed = %{"bleed_outside" => 3_000, "bleed_top" => 3_000, "bleed_bottom" => 5_000}
+    chapter = item("chapter", "One", %{content: text("Some text.\n")})
+
+    {trimmed, _} = Document.source(book(), pdf(bleed), [chapter])
+    assert trimmed == Document.source(book(), pdf(), [chapter]) |> elem(0)
+
+    {source, _} = Document.source(book(), pdf(bleed), [chapter], bleed: true)
+    assert source =~ "width: 151.000mm, height: 218.000mm"
+
+    assert source =~
+             "margin: (inside: 20.000mm, outside: 18.000mm, top: 18.000mm, bottom: 25.000mm)"
+
+    assert source =~ "header-ascent: 30% - 0.900mm, footer-descent: 30% - 1.500mm"
+    assert {:ok, "%PDF" <> _} = Typesetter.pdf(source)
+
+    # Pages that do not face, and a format without margins, have it too.
+    plain = Map.merge(bleed, %{"facing" => false, "margins" => false})
+    {source, _} = Document.source(book(), pdf(plain), [chapter], bleed: true)
+    assert source =~ "margin: (left: 0.000mm, right: 3.000mm, top: 3.000mm, bottom: 5.000mm)"
+    assert {:ok, [_ | _]} = Typesetter.svg(source)
+  end
+
   test "marks are on only when asked for" do
     assert Document.source(book(), pdf(), []) |> elem(0) =~ "#let pkb-marks = false"
     assert Document.source(book(), pdf(), [], marks: true) |> elem(0) =~ "#let pkb-marks = true"
@@ -313,7 +336,7 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
       assert source =~ ~s|)[Plates]; pkb-block("|
 
       assert source =~
-               ~s|width: 100%, height: 100%, at: center + top, gap: 0pt, note: (place: "over", |
+               ~s|pkb-full-gallery(layout: "single", fit: "contain", note: (place: "over", |
 
       assert length(String.split(source, "#pkb-full-page(")) == 4
       refute source =~ "#pkb-opening("
@@ -338,6 +361,23 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
         assert {:ok, pages} = Typesetter.svg(source, assets)
         # One, a blank left page, the plates, then Two on the next right page.
         assert length(pages) in (plates + 3)..(plates + 4), "#{layout}: #{length(pages)} pages"
+
+        # The format's bleed makes the page larger and adds none.
+        for fit <- ~w(contain cover) do
+          items = [
+            chapter.("One"),
+            gallery.(%{"layout" => layout, "fit" => fit}),
+            chapter.("Two")
+          ]
+
+          bleed = %{"bleed_outside" => 3_000, "bleed_top" => 3_000, "bleed_bottom" => 5_000}
+
+          {source, _} =
+            Document.source(book(), pdf(bleed), items, images: images, marks: marks, bleed: true)
+
+          assert {:ok, pages} = Typesetter.svg(source, assets)
+          assert length(pages) == plates + 2, "#{layout} with bleed: #{length(pages)} pages"
+        end
       end
 
       # Without an image there is no page to fill: it opens as any gallery.

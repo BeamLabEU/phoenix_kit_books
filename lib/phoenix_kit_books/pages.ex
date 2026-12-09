@@ -85,10 +85,12 @@ defmodule PhoenixKitBooks.Pages do
     end
   end
 
-  @doc "The book as a PDF file for `format`, without marks."
+  @doc "The book as a PDF file for `format`, without marks and with the format's bleed."
   @spec pdf(Book.t(), Format.t()) :: {:ok, binary()} | {:error, Typesetter.error()}
   def pdf(%Book{} = book, %Format{kind: "pdf"} = format) do
-    draw(book, format, Chapters.read_outline(book), @print_variants, &Typesetter.pdf/2, [])
+    draw(book, format, Chapters.read_outline(book), @print_variants, &Typesetter.pdf/2,
+      bleed: true
+    )
   end
 
   # The book with its images. An image Typst cannot read fails the whole

@@ -18,6 +18,7 @@ defmodule PhoenixKitBooks.Galleries do
     "height" => "medium",
     "vertical" => "top",
     "horizontal" => "center",
+    "full_page" => false,
     "credits" => true,
     "credit_line" => false,
     "caption_place" => "below",
@@ -60,7 +61,7 @@ defmodule PhoenixKitBooks.Galleries do
     "caption_size" => ~w(small medium large),
     "caption_style" => ~w(italic regular)
   }
-  @switches ~w(captions credits credit_line title)
+  @switches ~w(captions credits credit_line full_page title)
 
   @doc """
   Every option of a gallery's page that is a choice from a list, with the
@@ -71,6 +72,27 @@ defmodule PhoenixKitBooks.Galleries do
 
   @doc "The options of a gallery's page that are on or off."
   def switches, do: @switches
+
+  @doc """
+  The settings a gallery's pages are drawn from.
+
+  A full-page gallery runs its images to the edges of the page, so the frame
+  is the page, there is no margin for a title or for a caption beside its
+  image, and a caption stands over the image. Its own choices for those are
+  kept as they were, for when the page is given back its margins.
+  """
+  def drawn(%{"full_page" => true} = gallery) do
+    Map.merge(gallery, %{
+      "width" => "full",
+      "height" => "full",
+      "vertical" => "top",
+      "horizontal" => "center",
+      "caption_place" => "over",
+      "title" => false
+    })
+  end
+
+  def drawn(gallery), do: gallery
 
   def settings(chapter), do: Map.merge(@defaults, chapter.gallery || %{})
 

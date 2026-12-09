@@ -151,10 +151,10 @@ defmodule PhoenixKitBooks.Typst.Document do
       block(width: size.width, height: size.height, align(item.at.y, grid(columns: (size.width,), align: item.at.x, ..parts)))
     })
 
-    #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, note: (place: "below", align: auto, size: 0.88em, style: "italic", line: false), ..items) = {
+    #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, gap: 1em, note: (place: "below", align: auto, size: 0.88em, style: "italic", line: false), ..items) = {
       let (columns, rows) = if layout == "side" { (2, 1) } else if layout == "grid" { (2, 2) } else if layout == "stacked" { (1, 2) } else { (1, 1) }
       block(width: 100%, height: 1fr, align(at, block(width: width, height: height, grid(
-        columns: (1fr,) * columns, rows: (1fr,) * rows, gutter: 1em,
+        columns: (1fr,) * columns, rows: (1fr,) * rows, gutter: gap,
         ..items.pos().map(item => pkb-plate(item, fit, note))
       ))))
     }
@@ -168,10 +168,16 @@ defmodule PhoenixKitBooks.Typst.Document do
       }))
     }
 
+    #let pkb-unseen(outlined: true, title) = place(hide(heading(level: 1, outlined: outlined, title)))
+
     #let pkb-opening-unseen(outlined: true, title) = {
       pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
-      place(hide(heading(level: 1, outlined: outlined, title)))
+      pkb-unseen(outlined: outlined, title)
     }
+
+    #let pkb-turn() = pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
+
+    #let pkb-full-page(body) = page(margin: 0pt, header: none, footer: none, body)
 
     #let pkb-front(body) = page(header: none, footer: none, body)
 
@@ -359,22 +365,27 @@ defmodule PhoenixKitBooks.Typst.Document do
   # A gallery that does not show its title opens with the heading unseen and
   # out of the flow: the contents, the running header and the page's
   # template still find it, and the first images start at the top.
+  #
+  # A full-page gallery gives each of its pages no margin, header or footer:
+  # the frame is the page, the images touch, and the unseen heading stands
+  # on the first. Its pages are still counted. Without an image it has no
+  # page to fill, and opens as any other gallery.
   defp item(%Chapter{kind: "gallery"} = item, _book, _numbers, images) do
-    gallery = Galleries.settings(item)
+    gallery = item |> Galleries.settings() |> Galleries.drawn()
     fit = if gallery["fit"] == "cover", do: "cover", else: "contain"
+    gap = if gallery["full_page"], do: "gap: 0pt, ", else: ""
 
     pages =
       gallery
       |> Galleries.pages()
-      |> Enum.map_join("\n#pagebreak(weak: true)\n", fn page ->
+      |> Enum.map(fn page ->
         items = Enum.map_join(page, ", ", &plate(&1, images, gallery))
 
-        "#pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
-          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{note(gallery)}, #{items}))"
+        "pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
+          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{gap}#{note(gallery)}, #{items}))"
       end)
 
-    opening = if gallery["title"], do: opening(item, nil), else: unseen_opening(item)
-    {opening <> pages <> "\n", [item.uuid]}
+    {gallery_pages(item, gallery, pages), [item.uuid]}
   end
 
   defp item(%Chapter{} = item, _book, numbers, images) do
@@ -459,6 +470,21 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     "#pkb-opening(#{Emitter.string(item.uuid)}, #{number}outlined: #{Chapter.included?(item)})" <>
       "[#{Emitter.text(item.title || "")}]\n\n"
+  end
+
+  defp gallery_pages(item, %{"full_page" => true}, [first | rest]) do
+    heading =
+      "pkb-unseen(outlined: #{Chapter.included?(item)})[#{Emitter.text(item.title || "")}]"
+
+    ["#pkb-turn()", "#pkb-full-page({ #{heading}; #{first} })"]
+    |> Enum.concat(Enum.map(rest, &"#pkb-full-page(#{&1})"))
+    |> Enum.join("\n")
+    |> Kernel.<>("\n")
+  end
+
+  defp gallery_pages(item, gallery, pages) do
+    opening = if gallery["title"], do: opening(item, nil), else: unseen_opening(item)
+    opening <> Enum.map_join(pages, "\n#pagebreak(weak: true)\n", &("#" <> &1)) <> "\n"
   end
 
   defp unseen_opening(item) do

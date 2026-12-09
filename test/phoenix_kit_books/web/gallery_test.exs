@@ -240,6 +240,16 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
     # The preview stands the frame where the typeset page will.
     assert has_element?(view, "#{id} .items-end.justify-end > .grid[class~='w-1/2']")
 
+    # A full page: the preview loses its margins and the frame is the page,
+    # while the gallery keeps the frame it had.
+    view |> form("#{id}-layout", gallery: %{full_page: true}) |> render_change()
+    {:ok, full} = Chapters.fetch_chapter(book, gallery.uuid)
+    assert %{"full_page" => true, "width" => "small"} = full.gallery
+    assert has_element?(view, "#{id} .aspect-\\[2\\/3\\]:not(.p-3) .grid.w-full.h-full")
+    assert has_element?(view, "#{id} figcaption.absolute")
+    view |> form("#{id}-layout", gallery: %{full_page: false}) |> render_change()
+    assert has_element?(view, "#{id} .items-end.justify-end > .grid[class~='w-1/2']")
+
     # A place the page does not offer is refused, and nothing is written.
     render_change(view, "layout", %{
       "gallery" => %{

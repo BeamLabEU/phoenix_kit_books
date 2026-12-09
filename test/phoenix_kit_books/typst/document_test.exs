@@ -293,6 +293,60 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
       end
     end
 
+    test "a full-page gallery fills its pages to the edges" do
+      image = fn n -> %{"id" => "i#{n}", "file" => @file_uuid, "caption" => "Plate #{n}"} end
+
+      gallery = fn settings ->
+        item("gallery", "Plates", %{
+          gallery: Map.merge(%{"images" => Enum.map(1..3, image), "full_page" => true}, settings)
+        })
+      end
+
+      images = %{@file_uuid => "plate.png"}
+      assets = %{"plate.png" => @png}
+
+      # Its own frame, title and caption position give way to the page.
+      own = %{"width" => "small", "vertical" => "bottom", "caption_place" => "above"}
+      {source, targets} = Document.source(book(), pdf(), [gallery.(own)], images: images)
+
+      assert source =~ "#pkb-turn()\n#pkb-full-page({ pkb-unseen(outlined: "
+      assert source =~ ~s|)[Plates]; pkb-block("|
+
+      assert source =~
+               ~s|width: 100%, height: 100%, at: center + top, gap: 0pt, note: (place: "over", |
+
+      assert length(String.split(source, "#pkb-full-page(")) == 4
+      refute source =~ "#pkb-opening("
+      assert map_size(targets) == 1
+
+      # A page each and no more: with marks, with pages that face and open on
+      # the right, between two chapters, in every layout.
+      chapter = fn title -> item("chapter", title, %{content: text("Some text.\n")}) end
+      facing = %{book() | settings: %{"styles" => %{"opening_page" => "right"}}}
+
+      for marks <- [true, false], layout <- ~w(single stacked side grid) do
+        plates = %{"single" => 3, "stacked" => 2, "side" => 2, "grid" => 1}[layout]
+        items = [chapter.("One"), gallery.(%{"layout" => layout}), chapter.("Two")]
+
+        {source, _} = Document.source(book(), pdf(), items, images: images, marks: marks)
+        assert {:ok, pages} = Typesetter.svg(source, assets)
+        assert length(pages) == plates + 2, "#{layout}: #{length(pages)} pages"
+
+        {source, _} =
+          Document.source(facing, pdf(%{"facing" => true}), items, images: images, marks: marks)
+
+        assert {:ok, pages} = Typesetter.svg(source, assets)
+        # One, a blank left page, the plates, then Two on the next right page.
+        assert length(pages) in (plates + 3)..(plates + 4), "#{layout}: #{length(pages)} pages"
+      end
+
+      # Without an image there is no page to fill: it opens as any gallery.
+      {empty, _} = Document.source(book(), pdf(), [gallery.(%{"images" => []})])
+      refute empty =~ "#pkb-full-page("
+      assert empty =~ "#pkb-opening-unseen("
+      assert {:ok, _} = Typesetter.svg(empty)
+    end
+
     test "a gallery's frame takes its share of the page and stands where the gallery says" do
       alias PhoenixKitBooks.Galleries
 

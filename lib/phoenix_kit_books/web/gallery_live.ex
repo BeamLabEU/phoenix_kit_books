@@ -306,7 +306,9 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
     assigns =
       assign(assigns,
         picker: @picker,
-        noted: assigns[:gallery] && (assigns.gallery["captions"] || assigns.gallery["credits"])
+        noted: assigns[:gallery] && (assigns.gallery["captions"] || assigns.gallery["credits"]),
+        drawn: assigns[:gallery] && Galleries.drawn(assigns.gallery),
+        full: assigns[:gallery] && assigns.gallery["full_page"] == true
       )
 
     ~H"""
@@ -407,23 +409,27 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
             </div>
             <div class="grid grid-cols-2 gap-4 rounded-box bg-base-200 p-4 sm:grid-cols-3 sm:p-6 2xl:grid-cols-4">
               <div :for={{page, number} <- Enum.with_index(@pages, 1)}>
-                <div class="flex aspect-[2/3] flex-col overflow-hidden bg-white p-3 text-black shadow ring-1 ring-black/10">
+                <div class={[
+                  "flex aspect-[2/3] flex-col overflow-hidden bg-white text-black shadow ring-1 ring-black/10",
+                  !@drawn["full_page"] && "p-3"
+                ]}>
                   <p
-                    :if={number == 1 && @gallery["title"]}
+                    :if={number == 1 && @drawn["title"]}
                     class="shrink-0 truncate pb-3 pt-4 text-base"
                   >
                     {@chapter.title}
                   </p>
                   <div class={[
                     "flex min-h-0 flex-1",
-                    frame_down(@gallery["vertical"]),
-                    frame_across(@gallery["horizontal"])
+                    frame_down(@drawn["vertical"]),
+                    frame_across(@drawn["horizontal"])
                   ]}>
                     <div class={[
-                      "grid min-h-0 min-w-0 gap-2",
-                      grid(@gallery["layout"]),
-                      frame_width(@gallery["width"]),
-                      frame_height(@gallery["height"])
+                      "grid min-h-0 min-w-0",
+                      !@drawn["full_page"] && "gap-2",
+                      grid(@drawn["layout"]),
+                      frame_width(@drawn["width"]),
+                      frame_height(@drawn["height"])
                     ]}>
                       <figure
                         :for={image <- page}
@@ -436,7 +442,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
                           loading="lazy"
                           class={[
                             "min-h-0 w-full flex-1",
-                            if(@gallery["fit"] == "cover",
+                            if(@drawn["fit"] == "cover",
                               do: "object-cover",
                               else: "object-contain"
                             ),
@@ -446,23 +452,23 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
                         <span :if={!@by_id[image["file"]]}>{gettext("Image unavailable")}</span>
                         <figcaption
                           :if={
-                            (@gallery["captions"] && image["caption"] != "") ||
-                              (@gallery["credits"] && image["credit"] != "")
+                            (@drawn["captions"] && image["caption"] != "") ||
+                              (@drawn["credits"] && image["credit"] != "")
                           }
                           class={[
                             "px-2 py-1 break-words",
-                            caption_place(@gallery["caption_place"]),
-                            caption_align(@gallery["caption_align"], image["position"]),
-                            caption_size(@gallery["caption_size"]),
-                            @gallery["caption_style"] != "regular" && "italic"
+                            caption_place(@drawn["caption_place"]),
+                            caption_align(@drawn["caption_align"], image["position"]),
+                            caption_size(@drawn["caption_size"]),
+                            @drawn["caption_style"] != "regular" && "italic"
                           ]}
                         >
-                          <span :if={@gallery["captions"]}>{image["caption"]}</span>
+                          <span :if={@drawn["captions"]}>{image["caption"]}</span>
                           <small
-                            :if={@gallery["credits"]}
+                            :if={@drawn["credits"]}
                             class={[
                               "not-italic opacity-70",
-                              if(@gallery["credit_line"], do: "block", else: "ms-1")
+                              if(@drawn["credit_line"], do: "block", else: "ms-1")
                             ]}
                           >{image["credit"]}</small>
                         </figcaption>
@@ -553,53 +559,63 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
                 value={@gallery["fit"]}
                 options={[{gettext("Fit entire image"), "contain"}, {gettext("Fill frame"), "cover"}]}
               />
-              <.switch
-                option="title"
-                label={gettext("Show title on the page")}
-                checked={@gallery["title"]}
-              />
+              <div class={@full && "opacity-50"}>
+                <.switch
+                  option="title"
+                  label={gettext("Show title on the page")}
+                  checked={@gallery["title"]}
+                />
+              </div>
             </fieldset>
             <fieldset class="flex flex-col gap-2">
               <legend class="mb-2 text-sm font-medium">{gettext("Frame")}</legend>
-              <p class="text-sm text-base-content/60">
+              <.switch option="full_page" label={gettext("Full page")} checked={@full} />
+              <p :if={@full} class="text-sm text-base-content/60">
+                {gettext(
+                  "The images run to the edges of the page: no margins, header, footer or title, and a caption stands over its image."
+                )}
+              </p>
+              <p :if={!@full} class="text-sm text-base-content/60">
                 {gettext("The part of the page the images are arranged in.")}
               </p>
-              <.choice
-                id={"#{@id}-width"}
-                option="width"
-                label={gettext("Width")}
-                value={@gallery["width"]}
-                options={sizes()}
-              />
-              <.choice
-                id={"#{@id}-height"}
-                option="height"
-                label={gettext("Height")}
-                value={@gallery["height"]}
-                options={sizes()}
-              />
-              <.choice
-                id={"#{@id}-vertical"}
-                option="vertical"
-                label={gettext("Vertical")}
-                value={@gallery["vertical"]}
-                options={[
-                  {gettext("Top"), "top"},
-                  {gettext("Center"), "center"},
-                  {gettext("Bottom"), "bottom"}
-                ]}
-              />
-              <.choice
-                id={"#{@id}-horizontal"}
-                option="horizontal"
-                label={gettext("Horizontal")}
-                value={@gallery["horizontal"]}
-                options={[
-                  {gettext("Left"), "left"},
-                  {gettext("Center"), "center"},
-                  {gettext("Right"), "right"}
-                ]}
-              />
+              <div class={["flex flex-col gap-2", @full && "opacity-50"]}>
+                <.choice
+                  id={"#{@id}-width"}
+                  option="width"
+                  label={gettext("Width")}
+                  value={@gallery["width"]}
+                  options={sizes()}
+                />
+                <.choice
+                  id={"#{@id}-height"}
+                  option="height"
+                  label={gettext("Height")}
+                  value={@gallery["height"]}
+                  options={sizes()}
+                />
+                <.choice
+                  id={"#{@id}-vertical"}
+                  option="vertical"
+                  label={gettext("Vertical")}
+                  value={@gallery["vertical"]}
+                  options={[
+                    {gettext("Top"), "top"},
+                    {gettext("Center"), "center"},
+                    {gettext("Bottom"), "bottom"}
+                  ]}
+                />
+                <.choice
+                  id={"#{@id}-horizontal"}
+                  option="horizontal"
+                  label={gettext("Horizontal")}
+                  value={@gallery["horizontal"]}
+                  options={[
+                    {gettext("Left"), "left"},
+                    {gettext("Center"), "center"},
+                    {gettext("Right"), "right"}
+                  ]}
+                />
+              </div>
             </fieldset>
             <fieldset class="flex flex-col gap-2">
               <legend class="mb-2 text-sm font-medium">{gettext("Captions")}</legend>
@@ -617,17 +633,19 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
                     checked={@gallery["credit_line"]}
                   />
                 </div>
-                <.choice
-                  id={"#{@id}-caption-place"}
-                  option="caption_place"
-                  label={gettext("Position")}
-                  value={@gallery["caption_place"]}
-                  options={[
-                    {gettext("Below the image"), "below"},
-                    {gettext("Above the image"), "above"},
-                    {gettext("Over the image"), "over"}
-                  ]}
-                />
+                <div class={@full && @noted && "opacity-50"}>
+                  <.choice
+                    id={"#{@id}-caption-place"}
+                    option="caption_place"
+                    label={gettext("Position")}
+                    value={@gallery["caption_place"]}
+                    options={[
+                      {gettext("Below the image"), "below"},
+                      {gettext("Above the image"), "above"},
+                      {gettext("Over the image"), "over"}
+                    ]}
+                  />
+                </div>
                 <.choice
                   id={"#{@id}-caption-align"}
                   option="caption_align"

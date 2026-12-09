@@ -24,10 +24,20 @@ defmodule PhoenixKitBooks.Typesetter.Nif do
   @impl true
   def pdf(source, assets), do: render(:render_to_pdf, source, assets)
 
+  @doc """
+  The document as a PDF that keeps to the PDF standards named, as Typst
+  names them (`"a-1b"`), or the reason it does not. A way to check a
+  document: PDF/A-1b allows nothing transparent, for one.
+  """
+  @spec pdf(String.t(), PhoenixKitBooks.Typesetter.assets(), [String.t()]) ::
+          {:ok, binary()} | {:error, PhoenixKitBooks.Typesetter.error()}
+  def pdf(source, assets, standards) when is_list(standards),
+    do: render(:render_to_pdf, source, assets, pdf_standards: standards)
+
   # Through `apply/3`: the package's NIF stubs raise until the library is
   # loaded, from which Dialyzer concludes that a direct call never returns.
-  defp render(function, source, assets) do
-    options = [root_dir: root(), assets: Map.to_list(assets), extra_fonts: [fonts()]]
+  defp render(function, source, assets, more \\ []) do
+    options = [root_dir: root(), assets: Map.to_list(assets), extra_fonts: [fonts()]] ++ more
     Typst |> apply(function, [plain(source), [], options]) |> result()
   end
 

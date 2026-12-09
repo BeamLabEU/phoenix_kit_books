@@ -57,6 +57,11 @@ defmodule PhoenixKitBooks.Typst.Document do
     * `:images` - a map from an image file's UUID to the name the typesetter
       can read it under. A figure or gallery image whose file is not in it is
       drawn as a grey box.
+
+  A format for a printer (`"print"`) is set without what a printer's checks
+  refuse: no bookmarks, no links (the contents and the footnotes keep their
+  numbers and lose the links under them) and nothing transparent. Marks are
+  links too, and stay.
   """
   @spec source(Book.t(), Format.t(), [Chapter.t()], keyword()) :: {String.t(), targets()}
   def source(%Book{} = book, %Format{kind: "pdf"} = format, items, opts \\ []) do
@@ -167,7 +172,7 @@ defmodule PhoenixKitBooks.Typst.Document do
           place(top + left, picture)
           let inset = (left: 0.5em, right: 0.5em, top: 0.5em, bottom: 0.5em)
           for (side, more) in bleed { inset.insert(side, 0.5em + more) }
-          place(bottom + left, block(width: wide, fill: rgb(0, 0, 0, 165), inset: inset, align(across, text(fill: white, words))))
+          place(bottom + left, block(width: wide, fill: #{band(settings)}, inset: inset, align(across, text(fill: white, words))))
         })
       }
       let parts = if label == none { (picture,) } else if note.place == "above" { (label, picture) } else { (picture, label) }
@@ -268,8 +273,31 @@ defmodule PhoenixKitBooks.Typst.Document do
     #show figure.caption: set text(size: 0.88em, style: "italic")
     #set footnote.entry(indent: 0pt)
     #show outline.entry.where(level: 1): set block(above: 0.9em)
+    #{flat(settings)}
     """
   end
+
+  # A caption over its image stands on a dark band: one the image shows
+  # through, or a solid one where nothing may be transparent.
+  defp band(%{"print" => true}), do: "luma(30)"
+  defp band(_settings), do: "rgb(0, 0, 0, 165)"
+
+  # What a file for a printer is set without. A link gives way to its text,
+  # but for a mark. A contents entry is set again without the link Typst
+  # puts under it. A footnote's own mark cannot be had without its link, so
+  # it stands unseen and without width, and a plain number is set after it;
+  # the note below gets its number the same way.
+  defp flat(%{"print" => true}) do
+    """
+    #set heading(bookmarked: false)
+    #show link: it => if type(it.dest) == str and it.dest.starts-with(#{Emitter.string(@mark_prefix)}) { it } else { it.body }
+    #show outline.entry: it => block(it.indented(it.prefix(), it.inner()))
+    #show footnote.entry: it => { super(numbering("1", ..counter(footnote).at(it.note.location()))); h(0.05em); it.note.body }
+    #show footnote: it => { box(width: 0pt, hide(it)); context super(numbering("1", ..counter(footnote).get())) }
+    """
+  end
+
+  defp flat(_settings), do: ""
 
   # What a style's name comes to on a typeset page.
   defp leading(%{"leading" => "tight"}), do: "0.58em"

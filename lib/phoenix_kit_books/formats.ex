@@ -116,6 +116,7 @@ defmodule PhoenixKitBooks.Formats do
       "orientation" => "portrait",
       "facing" => true,
       "margins" => true,
+      "print" => false,
       "margin_inside" => inside,
       "margin_outside" => outside,
       "margin_top" => top,
@@ -395,6 +396,7 @@ defmodule PhoenixKitBooks.Formats do
       |> choice(params, "orientation", ~w(portrait landscape))
       |> switch(params, "facing")
       |> switch(params, "margins")
+      |> switch(params, "print")
       |> lengths(params, ~w(width height), system, @page_range)
       |> lengths(params, @margins, system, 0..@max_margin)
       |> lengths(params, @bleeds, system, 0..@max_bleed)

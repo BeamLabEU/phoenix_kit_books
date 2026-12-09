@@ -415,7 +415,8 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
         gettext("Bleed: %{edges} %{unit}",
           edges: edges.("bleed"),
           unit: Units.abbreviation(units)
-        )
+        ),
+      settings["print"] && gettext("For a printer")
     ]
     |> Enum.filter(& &1)
   end
@@ -680,6 +681,10 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
             />
             <span class="text-sm font-medium">{gettext("Bleed")}</span>
             <.edges editing={@editing} group="bleed" units={@units} />
+            <.switch editing={@editing} key="print" label={gettext("For a printer")} />
+            <p class="text-xs text-base-content/60">
+              {gettext("The file is made without bookmarks, links and transparency.")}
+            </p>
           <% else %>
             <.select
               :for={{option, _} <- options_of(@editing.kind, :choices)}

@@ -124,6 +124,9 @@ Application.put_env(:phoenix_kit_books, :test_repo_available, repo_available)
 # Exclude integration tests when DB is not available
 exclude = if repo_available, do: [], else: [:integration]
 
+# An image is flattened by core's ImageProcessor, which runs ImageMagick.
+exclude = if System.find_executable("convert"), do: exclude, else: [:imagemagick | exclude]
+
 # Force PhoenixKit's URL prefix cache to an empty string for tests so
 # `Paths.index()` etc. produce paths the test router can match. The test
 # database is single-language, and core emits no locale segment there since

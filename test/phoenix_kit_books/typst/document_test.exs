@@ -74,6 +74,90 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
     assert {:ok, [_ | _]} = Typesetter.svg(source)
   end
 
+  describe "a format for a printer" do
+    @alpha Base.decode64!(
+             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+           )
+    @plate "0193a7c2-5d1e-7b3a-9c41-2f6e8a1b0d57"
+
+    # A chapter with a link and a footnote, the contents, and a full-page
+    # gallery with a caption over an image that has an alpha channel.
+    defp printed(settings, opts \\ []) do
+      text = "See [the site](https://example.com) and a note.[^1]\n\n[^1]: The note, *set*.\n"
+
+      gallery =
+        item("gallery", "Plates", %{
+          gallery: %{
+            "full_page" => true,
+            "fit" => "cover",
+            "images" => [%{"id" => "i1", "file" => @plate, "caption" => "A plate"}]
+          }
+        })
+
+      items = [
+        item("contents", "Contents"),
+        item("chapter", "One", %{content: text(text)}),
+        gallery
+      ]
+
+      Document.source(book(), pdf(settings), items, opts) |> elem(0)
+    end
+
+    # PDF/A-1b wants a date and allows nothing transparent.
+    defp checked(source, assets),
+      do:
+        Typesetter.Nif.pdf(
+          "#set document(date: datetime(year: 2026, month: 1, day: 1))\n" <> source,
+          assets,
+          ["a-1b"]
+        )
+
+    test "has no bookmarks and no links, and keeps what they showed" do
+      {:ok, screen} = Typesetter.pdf(printed(%{}))
+      {:ok, print} = Typesetter.pdf(printed(%{"print" => true}))
+
+      assert screen =~ ~r{/Subtype\s*/Link}
+      assert screen =~ "/Outlines"
+      refute print =~ ~r{/Subtype\s*/Link}
+      refute print =~ "/Outlines"
+      refute print =~ "/Annots"
+
+      # The contents, the link's text and the footnote are all still set.
+      {:ok, pages} = Typesetter.svg(printed(%{"print" => true}))
+      {:ok, plain} = Typesetter.svg(printed(%{}))
+      assert length(pages) == length(plain)
+    end
+
+    test "keeps the marks a page on screen is read by" do
+      source = printed(%{"print" => true}, marks: true)
+      {:ok, pages} = Typesetter.svg(source)
+      assert Enum.join(pages) =~ Document.mark_prefix()
+    end
+
+    test "has nothing transparent in what the document draws" do
+      assert {:error, {:typeset, reason}} = checked(printed(%{}), %{})
+      assert reason =~ "transparency"
+      assert {:ok, "%PDF" <> _} = checked(printed(%{"print" => true}), %{})
+    end
+
+    @tag :imagemagick
+    test "takes its images flattened" do
+      images = %{@plate => "plate.png"}
+      source = printed(%{"print" => true}, images: images)
+      assert {:error, {:typeset, reason}} = checked(source, %{"plate.png" => @alpha})
+      assert reason =~ "transparency"
+
+      refute PhoenixKitBooks.Opaque.opaque?(@alpha)
+      flat = PhoenixKitBooks.Opaque.image(%{name: "plate.png", data: @alpha})
+      assert %{name: "plate.jpg", data: <<0xFF, 0xD8, _::binary>>} = flat
+      assert PhoenixKitBooks.Opaque.opaque?(flat.data)
+      assert PhoenixKitBooks.Opaque.image(flat) == flat
+
+      source = printed(%{"print" => true}, images: %{@plate => flat.name})
+      assert {:ok, "%PDF" <> _} = checked(source, %{flat.name => flat.data})
+    end
+  end
+
   test "marks are on only when asked for" do
     assert Document.source(book(), pdf(), []) |> elem(0) =~ "#let pkb-marks = false"
     assert Document.source(book(), pdf(), [], marks: true) |> elem(0) =~ "#let pkb-marks = true"

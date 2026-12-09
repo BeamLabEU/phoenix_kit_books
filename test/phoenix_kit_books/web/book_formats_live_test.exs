@@ -44,7 +44,7 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
 
     view
     |> form("#format-form",
-      format: %{name: "Paperback", width: "130", height: "200", bleed_top: "3"}
+      format: %{name: "Paperback", width: "130", height: "200", bleed_top: "3", print: "true"}
     )
     |> render_submit()
 
@@ -53,11 +53,13 @@ defmodule PhoenixKitBooks.Web.BookFormatsLiveTest do
     settings = Formats.settings(format)
     assert Formats.page_size(settings) == {130_000, 200_000}
     assert settings["bleed_top"] == 3_000
+    assert settings["print"]
     refute settings["margins"] or settings["facing"]
 
     assert has_element?(view, "#format-#{format.uuid}", "Paperback")
     assert has_element?(view, "#format-#{format.uuid}", "130 × 200 mm")
     assert has_element?(view, "#format-#{format.uuid}", "No margins")
+    assert has_element?(view, "#format-#{format.uuid}", "For a printer")
     assert_activity_logged("format.created", resource_uuid: format.uuid)
   end
 

@@ -24,7 +24,7 @@ defmodule PhoenixKitBooks.Pages do
   Lengths are in points, the unit of the image's own coordinates.
   """
 
-  alias PhoenixKitBooks.{Chapters, Figures, Galleries, Typesetter}
+  alias PhoenixKitBooks.{Chapters, Figures, Galleries, Opaque, Typesetter}
   alias PhoenixKitBooks.Schemas.{Book, Format}
   alias PhoenixKitBooks.Typst.Document
 
@@ -85,11 +85,15 @@ defmodule PhoenixKitBooks.Pages do
     end
   end
 
-  @doc "The book as a PDF file for `format`, without marks and with the format's bleed."
+  @doc """
+  The book as a PDF file for `format`, without marks and with the format's
+  bleed. A format for a printer gets its images without transparency.
+  """
   @spec pdf(Book.t(), Format.t()) :: {:ok, binary()} | {:error, Typesetter.error()}
   def pdf(%Book{} = book, %Format{kind: "pdf"} = format) do
     draw(book, format, Chapters.read_outline(book), @print_variants, &Typesetter.pdf/2,
-      bleed: true
+      bleed: true,
+      opaque: PhoenixKitBooks.Formats.settings(format)["print"] == true
     )
   end
 
@@ -97,7 +101,14 @@ defmodule PhoenixKitBooks.Pages do
   # document, so a failure is tried once more without any: the pages then
   # show grey boxes where the images go.
   defp draw(book, format, items, variants, typesetter, opts) do
+    {opaque, opts} = Keyword.pop(opts, :opaque, false)
     files = Galleries.read_images(book, image_files(items), variants)
+
+    files =
+      if opaque,
+        do: Map.new(files, fn {uuid, image} -> {uuid, Opaque.image(image)} end),
+        else: files
+
     names = Map.new(files, fn {uuid, %{name: name}} -> {uuid, name} end)
     assets = Map.new(files, fn {_uuid, %{name: name, data: data}} -> {name, data} end)
 

@@ -43,6 +43,7 @@ defmodule PhoenixKitBooks.FormatsTest do
       assert settings["size"] == "a5"
       assert Formats.page_size(settings) == {148_000, 210_000}
       assert settings["facing"] and settings["margins"]
+      refute settings["print"]
 
       {:ok, book} = Formats.set_units(scope, book, "us")
       assert {:ok, format} = Formats.create(scope, book, "pdf", %{})
@@ -73,13 +74,15 @@ defmodule PhoenixKitBooks.FormatsTest do
         "bleed_inside" => "0",
         "bleed_outside" => "0.125",
         "bleed_top" => "0.125",
-        "bleed_bottom" => "0.125"
+        "bleed_bottom" => "0.125",
+        "print" => "true"
       }
 
       assert {:ok, format} = Formats.create(scope, book, "pdf", params)
       settings = Formats.settings(format)
       assert Formats.page_size(settings) == {177_800, 254_000}
       refute settings["facing"]
+      assert settings["print"]
       assert settings["margin_inside"] == 19_050
       assert settings["bleed_outside"] == 3_175
       assert Formats.form("pdf", settings, "us")["bleed_outside"] == "0.125"

@@ -55,6 +55,25 @@ defmodule PhoenixKitBooks.Web.BookCoverLiveTest do
       assert html =~ "Front and back, each: 151.175 × 216.35 mm (1786 × 2555 px)"
       assert html =~ "Spine: 0.114 mm for 2 pages"
       assert html =~ "A spine has text from 79 pages; this book is thinner."
+      # The format names no printer: what is usual is said instead.
+      assert has_element?(
+               view,
+               "#cover-too-thin",
+               "A paperback is bound from about 24 pages; the spine shown is for 1 page."
+             )
+    end
+
+    test "a book thinner than the format's printer binds is said to be", ctx do
+      %{conn: conn, scope: scope, book: book, format: format} = ctx
+      {:ok, _} = Formats.update(scope, book, format.uuid, %{"printer" => "kdp"})
+      {:ok, view, _} = live(conn, Paths.cover(book.uuid))
+      render_async(view, 10_000)
+
+      assert has_element?(
+               view,
+               "#cover-too-thin",
+               "binds a book from 24 pages; the spine shown is for 1 page."
+             )
     end
 
     test "the artwork's way and the spine are changed and kept", ctx do

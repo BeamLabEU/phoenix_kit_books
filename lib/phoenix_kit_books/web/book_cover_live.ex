@@ -29,6 +29,7 @@ defmodule PhoenixKitBooks.Web.BookCoverLive do
     Galleries,
     Pages,
     Paths,
+    Preflight,
     Units
   }
 
@@ -39,6 +40,9 @@ defmodule PhoenixKitBooks.Web.BookCoverLive do
   # The picker's component id: its messages to this page carry it.
   @picker "cover-picker"
   @ppi 300
+  # What a paperback is bound from where the format names no printer: no
+  # print-on-demand press glues a spine around fewer pages than about this.
+  @least_pages 24
 
   @impl true
   def mount(_params, _session, socket) do
@@ -227,6 +231,7 @@ defmodule PhoenixKitBooks.Web.BookCoverLive do
          format: format.uuid,
          pages: pages,
          geometry: geometry,
+         bound: Preflight.page_range(Formats.settings(format)),
          svg: scalable(svg),
          resolutions: Covers.resolutions(book, cover, geometry),
          spine: spine
@@ -351,7 +356,7 @@ defmodule PhoenixKitBooks.Web.BookCoverLive do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, picker: @picker, ppi: @ppi)
+    assigns = assign(assigns, picker: @picker, ppi: @ppi, least_pages: @least_pages)
 
     ~H"""
     <div :if={@book} class="flex flex-col px-4 py-6 gap-6">
@@ -430,6 +435,32 @@ defmodule PhoenixKitBooks.Web.BookCoverLive do
                 )}
               </span>
             </div>
+
+            <p
+              :if={@drawn && !@drawn.bound && @drawn.pages < @least_pages}
+              id="cover-too-thin"
+              class="alert alert-warning text-sm"
+            >
+              {ngettext(
+                "A paperback is bound from about %{least} pages; the spine shown is for %{count} page. Name the printer in the format to check its own limit.",
+                "A paperback is bound from about %{least} pages; the spine shown is for %{count} pages. Name the printer in the format to check its own limit.",
+                @drawn.pages,
+                least: @least_pages
+              )}
+            </p>
+
+            <p
+              :if={@drawn && @drawn.bound && @drawn.pages < elem(@drawn.bound, 0)}
+              id="cover-too-thin"
+              class="alert alert-warning text-sm"
+            >
+              {ngettext(
+                "This format's printer binds a book from %{least} pages; the spine shown is for %{count} page.",
+                "This format's printer binds a book from %{least} pages; the spine shown is for %{count} pages.",
+                @drawn.pages,
+                least: elem(@drawn.bound, 0)
+              )}
+            </p>
 
             <p
               :if={

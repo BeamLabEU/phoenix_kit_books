@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: lib/phoenix_kit_books.ex:268
-#: lib/phoenix_kit_books/web/book_cover_live.ex:48
+#: lib/phoenix_kit_books/web/book_cover_live.ex:52
 #: lib/phoenix_kit_books/web/book_formats_live.ex:38
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
@@ -471,7 +471,7 @@ msgstr ""
 msgid "Publisher"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:623
+#: lib/phoenix_kit_books/web/book_cover_live.ex:654
 #: lib/phoenix_kit_books/web/book_formats_live.ex:874
 #: lib/phoenix_kit_books/web/book_formats_live.ex:875
 #: lib/phoenix_kit_books/web/book_properties_live.ex:767
@@ -1223,7 +1223,7 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:422
 #, elixir-autogen, elixir-format
 msgid "Dark"
@@ -1305,7 +1305,7 @@ msgstr ""
 msgid "Let the reader change text size and colours"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:421
 #, elixir-autogen, elixir-format
 msgid "Light"
@@ -2131,33 +2131,33 @@ msgstr ""
 msgid "The top margin is %{have}; it must be %{need} at least."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:602
+#: lib/phoenix_kit_books/web/book_cover_live.ex:633
 #, elixir-autogen, elixir-format
 msgid "%{have} pixels to the inch as printed; %{need} are needed"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:564
+#: lib/phoenix_kit_books/web/book_cover_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "A spine has text from 79 pages; this book is thinner."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:367
+#: lib/phoenix_kit_books/web/book_cover_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Add a PDF format on the Formats tab: the cover is as wide as two of its pages and the spine between them."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:514
+#: lib/phoenix_kit_books/web/book_cover_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Artwork"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:325
+#: lib/phoenix_kit_books/web/book_cover_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "Back cover"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:202
-#: lib/phoenix_kit_books/web/book_cover_live.ex:306
+#: lib/phoenix_kit_books/web/book_cover_live.ex:206
+#: lib/phoenix_kit_books/web/book_cover_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Barcode"
 msgstr ""
@@ -2172,18 +2172,18 @@ msgstr ""
 msgid "Check the cover's settings."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Choose an image"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:538
+#: lib/phoenix_kit_books/web/book_cover_live.ex:569
 #, elixir-autogen, elixir-format
 msgid "Colour of the spine and a back without an image"
 msgstr ""
 
 #: lib/phoenix_kit_books/galleries/removal_guard.ex:63
-#: lib/phoenix_kit_books/web/book_cover_live.ex:47
+#: lib/phoenix_kit_books/web/book_cover_live.ex:51
 #: lib/phoenix_kit_books/web/book_formats_live.ex:929
 #: lib/phoenix_kit_books/web/book_header.ex:44
 #, elixir-autogen, elixir-format
@@ -2195,12 +2195,12 @@ msgstr ""
 msgid "Cover template"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:410
+#: lib/phoenix_kit_books/web/book_cover_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "Front and back, each: %{size} (%{pixels})"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:324
+#: lib/phoenix_kit_books/web/book_cover_live.ex:329
 #, elixir-autogen, elixir-format
 msgid "Front cover"
 msgstr ""
@@ -2210,49 +2210,49 @@ msgstr ""
 msgid "Generate cover"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:498
+#: lib/phoenix_kit_books/web/book_cover_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "Kept clear for the barcode"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:394
+#: lib/phoenix_kit_books/web/book_cover_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "Make a template PDF"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:519
+#: lib/phoenix_kit_books/web/book_cover_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "One image: back, spine and front"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Replace"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:379
+#: lib/phoenix_kit_books/web/book_cover_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Shown for"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:536
+#: lib/phoenix_kit_books/web/book_cover_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "Spine"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:569
+#: lib/phoenix_kit_books/web/book_cover_live.ex:600
 #, elixir-autogen, elixir-format
 msgid "Spine text"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:425
+#: lib/phoenix_kit_books/web/book_cover_live.ex:430
 #, elixir-autogen, elixir-format
 msgid "Spine: %{width} for %{count} page"
 msgid_plural "Spine: %{width} for %{count} pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:484
+#: lib/phoenix_kit_books/web/book_cover_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Text stays inside"
 msgstr ""
@@ -2278,7 +2278,7 @@ msgstr ""
 msgid "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:365
+#: lib/phoenix_kit_books/web/book_cover_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "The cover's size comes from a PDF format"
 msgstr ""
@@ -2288,7 +2288,7 @@ msgstr ""
 msgid "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:128
+#: lib/phoenix_kit_books/web/book_cover_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "The template was generated and kept in the book's media."
 msgstr ""
@@ -2298,32 +2298,32 @@ msgstr ""
 msgid "This format names no printer to check it for."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:442
+#: lib/phoenix_kit_books/web/book_cover_live.ex:473
 #, elixir-autogen, elixir-format
 msgid "This image was drawn for a spine of %{have}; the book now needs %{need}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:558
+#: lib/phoenix_kit_books/web/book_cover_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "Title and author on the spine"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:470
+#: lib/phoenix_kit_books/web/book_cover_live.ex:501
 #, elixir-autogen, elixir-format
 msgid "Trim and folds"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:518
+#: lib/phoenix_kit_books/web/book_cover_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "Two images: front and back"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:326
+#: lib/phoenix_kit_books/web/book_cover_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Whole cover"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:404
+#: lib/phoenix_kit_books/web/book_cover_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "Whole cover: %{size} (%{pixels})"
 msgstr ""
@@ -2332,5 +2332,19 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "for a book of %{count} page"
 msgid_plural "for a book of %{count} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:457
+#, elixir-autogen, elixir-format
+msgid "This format's printer binds a book from %{least} pages; the spine shown is for %{count} page."
+msgid_plural "This format's printer binds a book from %{least} pages; the spine shown is for %{count} pages."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:444
+#, elixir-autogen, elixir-format
+msgid "A paperback is bound from about %{least} pages; the spine shown is for %{count} page. Name the printer in the format to check its own limit."
+msgid_plural "A paperback is bound from about %{least} pages; the spine shown is for %{count} pages. Name the printer in the format to check its own limit."
 msgstr[0] ""
 msgstr[1] ""

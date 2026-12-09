@@ -39,6 +39,10 @@ defmodule PhoenixKitBooks.PreflightTest do
   end
 
   test "the number of pages is within what the paper and the page take" do
+    assert Preflight.page_range(settings()) == {24, 828}
+    assert Preflight.page_range(settings(%{"paper" => "color"})) == {72, 600}
+    assert Preflight.page_range(settings(%{"printer" => "none"})) == nil
+
     assert [%{check: :pages_few, have: 20, need: 24, level: :error}] =
              Preflight.findings(settings(), facts(%{pages: 20}))
 

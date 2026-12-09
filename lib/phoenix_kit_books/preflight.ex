@@ -202,9 +202,20 @@ defmodule PhoenixKitBooks.Preflight do
     end
   end
 
-  defp page_count(settings, %{pages: pages}) do
+  @doc """
+  The fewest and the most pages the format's printer binds on its paper and
+  page, as `{least, most}`, or `nil` for a format that names no printer.
+  """
+  @spec page_range(map()) :: {pos_integer(), pos_integer()} | nil
+  def page_range(%{"printer" => "kdp"} = settings) do
     {width, _height} = Formats.page_size(settings)
-    {least, most} = page_range(settings["paper"], width)
+    page_range(settings["paper"], width)
+  end
+
+  def page_range(_settings), do: nil
+
+  defp page_count(settings, %{pages: pages}) do
+    {least, most} = page_range(settings)
 
     cond do
       pages < least -> [%{level: :error, check: :pages_few, have: pages, need: least}]

@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100 != 11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10||n%100>=20) ? 1 : 2);\n"
 
 #: lib/phoenix_kit_books.ex:268
-#: lib/phoenix_kit_books/web/book_cover_live.ex:48
+#: lib/phoenix_kit_books/web/book_cover_live.ex:52
 #: lib/phoenix_kit_books/web/book_formats_live.ex:38
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
@@ -474,7 +474,7 @@ msgstr "Свойства"
 msgid "Publisher"
 msgstr "Издательство"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:623
+#: lib/phoenix_kit_books/web/book_cover_live.ex:654
 #: lib/phoenix_kit_books/web/book_formats_live.ex:874
 #: lib/phoenix_kit_books/web/book_formats_live.ex:875
 #: lib/phoenix_kit_books/web/book_properties_live.ex:767
@@ -1228,7 +1228,7 @@ msgstr "Цвета"
 msgid "Custom"
 msgstr "Свой размер"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:422
 #, elixir-autogen, elixir-format
 msgid "Dark"
@@ -1310,7 +1310,7 @@ msgstr "Альбомная"
 msgid "Let the reader change text size and colours"
 msgstr "Разрешить читателю менять размер текста и цвета"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:421
 #, elixir-autogen, elixir-format
 msgid "Light"
@@ -2139,33 +2139,33 @@ msgstr "Верхний вылет — %{have}; он должен быть %{need
 msgid "The top margin is %{have}; it must be %{need} at least."
 msgstr "Верхнее поле — %{have}; оно должно быть не менее %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:602
+#: lib/phoenix_kit_books/web/book_cover_live.ex:633
 #, elixir-autogen, elixir-format
 msgid "%{have} pixels to the inch as printed; %{need} are needed"
 msgstr "%{have} пикселей на дюйм при печати; нужно %{need}"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:564
+#: lib/phoenix_kit_books/web/book_cover_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "A spine has text from 79 pages; this book is thinner."
 msgstr "Текст на корешке возможен от 79 страниц; эта книга тоньше."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:367
+#: lib/phoenix_kit_books/web/book_cover_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Add a PDF format on the Formats tab: the cover is as wide as two of its pages and the spine between them."
 msgstr "Добавьте формат PDF на вкладке «Форматы»: обложка по ширине равна двум его страницам и корешку между ними."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:514
+#: lib/phoenix_kit_books/web/book_cover_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Artwork"
 msgstr "Оформление"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:325
+#: lib/phoenix_kit_books/web/book_cover_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "Back cover"
 msgstr "Задняя сторона обложки"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:202
-#: lib/phoenix_kit_books/web/book_cover_live.ex:306
+#: lib/phoenix_kit_books/web/book_cover_live.ex:206
+#: lib/phoenix_kit_books/web/book_cover_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Barcode"
 msgstr "Штрихкод"
@@ -2180,18 +2180,18 @@ msgstr "Обложка книги"
 msgid "Check the cover's settings."
 msgstr "Проверьте настройки обложки."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Choose an image"
 msgstr "Выбрать изображение"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:538
+#: lib/phoenix_kit_books/web/book_cover_live.ex:569
 #, elixir-autogen, elixir-format
 msgid "Colour of the spine and a back without an image"
 msgstr "Цвет корешка и задней стороны без изображения"
 
 #: lib/phoenix_kit_books/galleries/removal_guard.ex:63
-#: lib/phoenix_kit_books/web/book_cover_live.ex:47
+#: lib/phoenix_kit_books/web/book_cover_live.ex:51
 #: lib/phoenix_kit_books/web/book_formats_live.ex:929
 #: lib/phoenix_kit_books/web/book_header.ex:44
 #, elixir-autogen, elixir-format
@@ -2203,12 +2203,12 @@ msgstr "Обложка"
 msgid "Cover template"
 msgstr "Шаблон обложки"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:410
+#: lib/phoenix_kit_books/web/book_cover_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "Front and back, each: %{size} (%{pixels})"
 msgstr "Передняя и задняя стороны, каждая: %{size} (%{pixels})"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:324
+#: lib/phoenix_kit_books/web/book_cover_live.ex:329
 #, elixir-autogen, elixir-format
 msgid "Front cover"
 msgstr "Передняя сторона обложки"
@@ -2218,42 +2218,42 @@ msgstr "Передняя сторона обложки"
 msgid "Generate cover"
 msgstr "Создать обложку"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:498
+#: lib/phoenix_kit_books/web/book_cover_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "Kept clear for the barcode"
 msgstr "Оставлено свободным для штрихкода"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:394
+#: lib/phoenix_kit_books/web/book_cover_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "Make a template PDF"
 msgstr "Создать PDF-шаблон"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:519
+#: lib/phoenix_kit_books/web/book_cover_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "One image: back, spine and front"
 msgstr "Одно изображение: задняя сторона, корешок и передняя сторона"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Replace"
 msgstr "Заменить"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:379
+#: lib/phoenix_kit_books/web/book_cover_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Shown for"
 msgstr "Показано для"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:536
+#: lib/phoenix_kit_books/web/book_cover_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "Spine"
 msgstr "Корешок"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:569
+#: lib/phoenix_kit_books/web/book_cover_live.ex:600
 #, elixir-autogen, elixir-format
 msgid "Spine text"
 msgstr "Текст на корешке"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:425
+#: lib/phoenix_kit_books/web/book_cover_live.ex:430
 #, elixir-autogen, elixir-format
 msgid "Spine: %{width} for %{count} page"
 msgid_plural "Spine: %{width} for %{count} pages"
@@ -2261,7 +2261,7 @@ msgstr[0] "Корешок: %{width} для %{count} страницы"
 msgstr[1] "Корешок: %{width} для %{count} страниц"
 msgstr[2] "Корешок: %{width} для %{count} страниц"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:484
+#: lib/phoenix_kit_books/web/book_cover_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Text stays inside"
 msgstr "Текст остаётся внутри"
@@ -2287,7 +2287,7 @@ msgstr "У изображения обложки при печатном раз�
 msgid "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}."
 msgstr "Изображение обложки сделано под корешок %{have}; книге в %{pages} стр. нужен %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:365
+#: lib/phoenix_kit_books/web/book_cover_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "The cover's size comes from a PDF format"
 msgstr "Размер обложки задаётся форматом PDF"
@@ -2297,7 +2297,7 @@ msgstr "Размер обложки задаётся форматом PDF"
 msgid "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "У изображения передней стороны обложки при печатном размере %{have} пикселей на дюйм; нужно %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:128
+#: lib/phoenix_kit_books/web/book_cover_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "The template was generated and kept in the book's media."
 msgstr "Шаблон создан и сохранён в медиафайлах книги."
@@ -2307,32 +2307,32 @@ msgstr "Шаблон создан и сохранён в медиафайлах 
 msgid "This format names no printer to check it for."
 msgstr "Для этого формата не указана типография для проверки."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:442
+#: lib/phoenix_kit_books/web/book_cover_live.ex:473
 #, elixir-autogen, elixir-format
 msgid "This image was drawn for a spine of %{have}; the book now needs %{need}."
 msgstr "Это изображение сделано под корешок %{have}; теперь книге нужен %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:558
+#: lib/phoenix_kit_books/web/book_cover_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "Title and author on the spine"
 msgstr "Название и автор на корешке"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:470
+#: lib/phoenix_kit_books/web/book_cover_live.ex:501
 #, elixir-autogen, elixir-format
 msgid "Trim and folds"
 msgstr "Обрез и сгибы"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:518
+#: lib/phoenix_kit_books/web/book_cover_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "Two images: front and back"
 msgstr "Два изображения: передняя и задняя стороны"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:326
+#: lib/phoenix_kit_books/web/book_cover_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Whole cover"
 msgstr "Вся обложка"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:404
+#: lib/phoenix_kit_books/web/book_cover_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "Whole cover: %{size} (%{pixels})"
 msgstr "Вся обложка: %{size} (%{pixels})"
@@ -2344,3 +2344,19 @@ msgid_plural "for a book of %{count} pages"
 msgstr[0] "для книги в %{count} страницу"
 msgstr[1] "для книги в %{count} страницы"
 msgstr[2] "для книги в %{count} страниц"
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:457
+#, elixir-autogen, elixir-format
+msgid "This format's printer binds a book from %{least} pages; the spine shown is for %{count} page."
+msgid_plural "This format's printer binds a book from %{least} pages; the spine shown is for %{count} pages."
+msgstr[0] "Типография этого формата переплетает книги от %{least} страниц; корешок показан для %{count} страницы."
+msgstr[1] "Типография этого формата переплетает книги от %{least} страниц; корешок показан для %{count} страниц."
+msgstr[2] "Типография этого формата переплетает книги от %{least} страниц; корешок показан для %{count} страниц."
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:444
+#, elixir-autogen, elixir-format
+msgid "A paperback is bound from about %{least} pages; the spine shown is for %{count} page. Name the printer in the format to check its own limit."
+msgid_plural "A paperback is bound from about %{least} pages; the spine shown is for %{count} pages. Name the printer in the format to check its own limit."
+msgstr[0] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страницы. Укажите типографию в формате, чтобы проверить её собственный предел."
+msgstr[1] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страниц. Укажите типографию в формате, чтобы проверить её собственный предел."
+msgstr[2] "Книгу в мягкой обложке переплетают примерно от %{least} страниц; корешок показан для %{count} страниц. Укажите типографию в формате, чтобы проверить её собственный предел."

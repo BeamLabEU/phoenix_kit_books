@@ -12,7 +12,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #: lib/phoenix_kit_books.ex:268
-#: lib/phoenix_kit_books/web/book_cover_live.ex:48
+#: lib/phoenix_kit_books/web/book_cover_live.ex:52
 #: lib/phoenix_kit_books/web/book_formats_live.ex:38
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
@@ -471,7 +471,7 @@ msgstr "Omadused"
 msgid "Publisher"
 msgstr "Kirjastus"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:623
+#: lib/phoenix_kit_books/web/book_cover_live.ex:654
 #: lib/phoenix_kit_books/web/book_formats_live.ex:874
 #: lib/phoenix_kit_books/web/book_formats_live.ex:875
 #: lib/phoenix_kit_books/web/book_properties_live.ex:767
@@ -1223,7 +1223,7 @@ msgstr "Värvid"
 msgid "Custom"
 msgstr "Kohandatud"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:422
 #, elixir-autogen, elixir-format
 msgid "Dark"
@@ -1305,7 +1305,7 @@ msgstr "Rõhtpaigutus"
 msgid "Let the reader change text size and colours"
 msgstr "Luba lugejal muuta teksti suurust ja värve"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
 #: lib/phoenix_kit_books/web/book_formats_live.ex:421
 #, elixir-autogen, elixir-format
 msgid "Light"
@@ -2131,33 +2131,33 @@ msgstr "Ülaserva üle serva trükk on %{have}; see peab olema %{need}."
 msgid "The top margin is %{have}; it must be %{need} at least."
 msgstr "Ülemine veeris on %{have}; see peab olema vähemalt %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:602
+#: lib/phoenix_kit_books/web/book_cover_live.ex:633
 #, elixir-autogen, elixir-format
 msgid "%{have} pixels to the inch as printed; %{need} are needed"
 msgstr "Trükisuuruses %{have} pikslit tolli kohta; vaja on %{need}"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:564
+#: lib/phoenix_kit_books/web/book_cover_live.ex:595
 #, elixir-autogen, elixir-format
 msgid "A spine has text from 79 pages; this book is thinner."
 msgstr "Seljal on tekst alates 79 leheküljest; see raamat on õhem."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:367
+#: lib/phoenix_kit_books/web/book_cover_live.ex:372
 #, elixir-autogen, elixir-format
 msgid "Add a PDF format on the Formats tab: the cover is as wide as two of its pages and the spine between them."
 msgstr "Lisa vormingute vahekaardil PDF-vorming: kaas on nii lai kui kaks selle lehekülge ja nendevaheline selg."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:514
+#: lib/phoenix_kit_books/web/book_cover_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Artwork"
 msgstr "Kujundus"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:325
+#: lib/phoenix_kit_books/web/book_cover_live.ex:330
 #, elixir-autogen, elixir-format
 msgid "Back cover"
 msgstr "Tagakaas"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:202
-#: lib/phoenix_kit_books/web/book_cover_live.ex:306
+#: lib/phoenix_kit_books/web/book_cover_live.ex:206
+#: lib/phoenix_kit_books/web/book_cover_live.ex:311
 #, elixir-autogen, elixir-format
 msgid "Barcode"
 msgstr "Vöötkood"
@@ -2172,18 +2172,18 @@ msgstr "Raamatu kaas"
 msgid "Check the cover's settings."
 msgstr "Kontrolli kaane seadeid."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Choose an image"
 msgstr "Vali pilt"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:538
+#: lib/phoenix_kit_books/web/book_cover_live.ex:569
 #, elixir-autogen, elixir-format
 msgid "Colour of the spine and a back without an image"
 msgstr "Selja ja pildita tagakaane värv"
 
 #: lib/phoenix_kit_books/galleries/removal_guard.ex:63
-#: lib/phoenix_kit_books/web/book_cover_live.ex:47
+#: lib/phoenix_kit_books/web/book_cover_live.ex:51
 #: lib/phoenix_kit_books/web/book_formats_live.ex:929
 #: lib/phoenix_kit_books/web/book_header.ex:44
 #, elixir-autogen, elixir-format
@@ -2195,12 +2195,12 @@ msgstr "Kaas"
 msgid "Cover template"
 msgstr "Kaane mall"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:410
+#: lib/phoenix_kit_books/web/book_cover_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "Front and back, each: %{size} (%{pixels})"
 msgstr "Esi- ja tagakaas, kumbki: %{size} (%{pixels})"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:324
+#: lib/phoenix_kit_books/web/book_cover_live.ex:329
 #, elixir-autogen, elixir-format
 msgid "Front cover"
 msgstr "Esikaas"
@@ -2210,49 +2210,49 @@ msgstr "Esikaas"
 msgid "Generate cover"
 msgstr "Loo kaas"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:498
+#: lib/phoenix_kit_books/web/book_cover_live.ex:529
 #, elixir-autogen, elixir-format
 msgid "Kept clear for the barcode"
 msgstr "Jäetud vöötkoodi jaoks vabaks"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:394
+#: lib/phoenix_kit_books/web/book_cover_live.ex:399
 #, elixir-autogen, elixir-format
 msgid "Make a template PDF"
 msgstr "Loo malli PDF"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:519
+#: lib/phoenix_kit_books/web/book_cover_live.ex:550
 #, elixir-autogen, elixir-format
 msgid "One image: back, spine and front"
 msgstr "Üks pilt: tagakaas, selg ja esikaas"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#: lib/phoenix_kit_books/web/book_cover_live.ex:645
 #, elixir-autogen, elixir-format
 msgid "Replace"
 msgstr "Asenda"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:379
+#: lib/phoenix_kit_books/web/book_cover_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Shown for"
 msgstr "Näidatud vormingule"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:536
+#: lib/phoenix_kit_books/web/book_cover_live.ex:567
 #, elixir-autogen, elixir-format
 msgid "Spine"
 msgstr "Selg"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:569
+#: lib/phoenix_kit_books/web/book_cover_live.ex:600
 #, elixir-autogen, elixir-format
 msgid "Spine text"
 msgstr "Selja tekst"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:425
+#: lib/phoenix_kit_books/web/book_cover_live.ex:430
 #, elixir-autogen, elixir-format
 msgid "Spine: %{width} for %{count} page"
 msgid_plural "Spine: %{width} for %{count} pages"
 msgstr[0] "Selg: %{width} %{count} lehekülje jaoks"
 msgstr[1] "Selg: %{width} %{count} lehekülje jaoks"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:484
+#: lib/phoenix_kit_books/web/book_cover_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Text stays inside"
 msgstr "Tekst jääb selle sisse"
@@ -2278,7 +2278,7 @@ msgstr "Kaane pildil on trükisuuruses %{have} pikslit tolli kohta; vaja on %{ne
 msgid "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}."
 msgstr "Kaane pilt on tehtud selja jaoks laiusega %{have}; %{pages} leheküljega raamat vajab %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:365
+#: lib/phoenix_kit_books/web/book_cover_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "The cover's size comes from a PDF format"
 msgstr "Kaane suurus tuleb PDF-vormingust"
@@ -2288,7 +2288,7 @@ msgstr "Kaane suurus tuleb PDF-vormingust"
 msgid "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr "Esikaane pildil on trükisuuruses %{have} pikslit tolli kohta; vaja on %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:128
+#: lib/phoenix_kit_books/web/book_cover_live.ex:132
 #, elixir-autogen, elixir-format
 msgid "The template was generated and kept in the book's media."
 msgstr "Mall loodi ja salvestati raamatu meediasse."
@@ -2298,32 +2298,32 @@ msgstr "Mall loodi ja salvestati raamatu meediasse."
 msgid "This format names no printer to check it for."
 msgstr "Sellel vormingul pole trükikoda, mille järgi kontrollida."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:442
+#: lib/phoenix_kit_books/web/book_cover_live.ex:473
 #, elixir-autogen, elixir-format
 msgid "This image was drawn for a spine of %{have}; the book now needs %{need}."
 msgstr "See pilt on tehtud selja jaoks laiusega %{have}; raamat vajab nüüd %{need}."
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:558
+#: lib/phoenix_kit_books/web/book_cover_live.ex:589
 #, elixir-autogen, elixir-format
 msgid "Title and author on the spine"
 msgstr "Pealkiri ja autor seljal"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:470
+#: lib/phoenix_kit_books/web/book_cover_live.ex:501
 #, elixir-autogen, elixir-format
 msgid "Trim and folds"
 msgstr "Lõikejoon ja murdejooned"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:518
+#: lib/phoenix_kit_books/web/book_cover_live.ex:549
 #, elixir-autogen, elixir-format
 msgid "Two images: front and back"
 msgstr "Kaks pilti: esi- ja tagakaas"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:326
+#: lib/phoenix_kit_books/web/book_cover_live.ex:331
 #, elixir-autogen, elixir-format
 msgid "Whole cover"
 msgstr "Terve kaas"
 
-#: lib/phoenix_kit_books/web/book_cover_live.ex:404
+#: lib/phoenix_kit_books/web/book_cover_live.ex:409
 #, elixir-autogen, elixir-format
 msgid "Whole cover: %{size} (%{pixels})"
 msgstr "Terve kaas: %{size} (%{pixels})"
@@ -2334,3 +2334,17 @@ msgid "for a book of %{count} page"
 msgid_plural "for a book of %{count} pages"
 msgstr[0] "%{count} leheküljega raamatule"
 msgstr[1] "%{count} leheküljega raamatule"
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:457
+#, elixir-autogen, elixir-format
+msgid "This format's printer binds a book from %{least} pages; the spine shown is for %{count} page."
+msgid_plural "This format's printer binds a book from %{least} pages; the spine shown is for %{count} pages."
+msgstr[0] "Selle vormingu trükikoda köidab raamatu alates %{least} leheküljest; näidatud selg on %{count} lehekülje jaoks."
+msgstr[1] "Selle vormingu trükikoda köidab raamatu alates %{least} leheküljest; näidatud selg on %{count} lehekülje jaoks."
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:444
+#, elixir-autogen, elixir-format
+msgid "A paperback is bound from about %{least} pages; the spine shown is for %{count} page. Name the printer in the format to check its own limit."
+msgid_plural "A paperback is bound from about %{least} pages; the spine shown is for %{count} pages. Name the printer in the format to check its own limit."
+msgstr[0] "Pehmekaaneline raamat köidetakse alates umbes %{least} leheküljest; näidatud selg on %{count} lehekülje jaoks. Trükikoja enda piiri kontrollimiseks määra vormingus trükikoda."
+msgstr[1] "Pehmekaaneline raamat köidetakse alates umbes %{least} leheküljest; näidatud selg on %{count} lehekülje jaoks. Trükikoja enda piiri kontrollimiseks määra vormingus trükikoda."

@@ -212,6 +212,34 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
   defp grid("grid"), do: "grid-cols-2 grid-rows-2"
   defp grid(_), do: "grid-cols-1 grid-rows-1"
 
+  defp sizes do
+    [
+      {gettext("Full"), "full"},
+      {gettext("Large"), "large"},
+      {gettext("Medium"), "medium"},
+      {gettext("Small"), "small"}
+    ]
+  end
+
+  # The frame in the preview: the same shares and places the typeset page uses.
+  defp frame_width("small"), do: "w-1/2"
+  defp frame_width("medium"), do: "w-[70%]"
+  defp frame_width("large"), do: "w-[85%]"
+  defp frame_width(_), do: "w-full"
+
+  defp frame_height("small"), do: "h-1/2"
+  defp frame_height("medium"), do: "h-[70%]"
+  defp frame_height("large"), do: "h-[85%]"
+  defp frame_height(_), do: "h-full"
+
+  defp frame_down("center"), do: "items-center"
+  defp frame_down("bottom"), do: "items-end"
+  defp frame_down(_), do: "items-start"
+
+  defp frame_across("left"), do: "justify-start"
+  defp frame_across("right"), do: "justify-end"
+  defp frame_across(_), do: "justify-center"
+
   defp position("left"), do: "object-left"
   defp position("right"), do: "object-right"
   defp position("top"), do: "object-top"
@@ -283,6 +311,53 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
             value="true"
             checked={@gallery["captions"]}
           />{gettext("Show captions")}</label>
+          <label class="flex items-center gap-2"><input
+            type="hidden"
+            name="gallery[title]"
+            value="false"
+          /><input
+            class="checkbox"
+            type="checkbox"
+            name="gallery[title]"
+            value="true"
+            checked={@gallery["title"]}
+          />{gettext("Show title on the page")}</label>
+          <.select
+            id={"#{@id}-width"}
+            name="gallery[width]"
+            value={@gallery["width"]}
+            label={gettext("Frame width")}
+            options={sizes()}
+          />
+          <.select
+            id={"#{@id}-height"}
+            name="gallery[height]"
+            value={@gallery["height"]}
+            label={gettext("Frame height")}
+            options={sizes()}
+          />
+          <.select
+            id={"#{@id}-vertical"}
+            name="gallery[vertical]"
+            value={@gallery["vertical"]}
+            label={gettext("Vertical position")}
+            options={[
+              {gettext("Top"), "top"},
+              {gettext("Center"), "center"},
+              {gettext("Bottom"), "bottom"}
+            ]}
+          />
+          <.select
+            id={"#{@id}-horizontal"}
+            name="gallery[horizontal]"
+            value={@gallery["horizontal"]}
+            label={gettext("Horizontal position")}
+            options={[
+              {gettext("Left"), "left"},
+              {gettext("Center"), "center"},
+              {gettext("Right"), "right"}
+            ]}
+          />
         </.form>
         <button type="button" class="btn btn-primary btn-sm" phx-click="pick">{gettext("Add images")}</button>
       </div>
@@ -405,7 +480,7 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
             id={"crop-#{image["id"]}"}
             name="image[position]"
             value={image["position"]}
-            label={gettext("Crop alignment")}
+            label={gettext("Alignment in its frame")}
             options={[
               {gettext("Center"), "center"},
               {gettext("Top"), "top"},
@@ -421,29 +496,37 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
       <div :if={@pages != []} class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div :for={{page, number} <- Enum.with_index(@pages, 1)}>
           <div class={[
-            "grid aspect-[2/3] overflow-hidden border border-base-300 bg-white text-black",
-            grid(@gallery["layout"])
+            "flex aspect-[2/3] overflow-hidden border border-base-300 bg-white p-3 text-black",
+            frame_down(@gallery["vertical"]),
+            frame_across(@gallery["horizontal"])
           ]}>
-            <figure :for={image <- page} class="flex min-h-0 min-w-0 flex-col overflow-hidden">
-              <img
-                :if={file = @by_id[image["file"]]}
-                src={file.url}
-                alt={image["alt"]}
-                loading="lazy"
-                class={[
-                  "min-h-0 w-full flex-1",
-                  if(@gallery["fit"] == "cover", do: "object-cover", else: "object-contain"),
-                  position(image["position"])
-                ]}
-              />
-              <span :if={!@by_id[image["file"]]}>{gettext("Image unavailable")}</span>
-              <figcaption
-                :if={(@gallery["captions"] && image["caption"] != "") || image["credit"] != ""}
-                class="px-2 py-1 text-sm break-words"
-              >
-                <p :if={@gallery["captions"]}>{image["caption"]}</p><small>{image["credit"]}</small>
-              </figcaption>
-            </figure>
+            <div class={[
+              "grid min-h-0 min-w-0 gap-2",
+              grid(@gallery["layout"]),
+              frame_width(@gallery["width"]),
+              frame_height(@gallery["height"])
+            ]}>
+              <figure :for={image <- page} class="flex min-h-0 min-w-0 flex-col overflow-hidden">
+                <img
+                  :if={file = @by_id[image["file"]]}
+                  src={file.url}
+                  alt={image["alt"]}
+                  loading="lazy"
+                  class={[
+                    "min-h-0 w-full flex-1",
+                    if(@gallery["fit"] == "cover", do: "object-cover", else: "object-contain"),
+                    position(image["position"])
+                  ]}
+                />
+                <span :if={!@by_id[image["file"]]}>{gettext("Image unavailable")}</span>
+                <figcaption
+                  :if={(@gallery["captions"] && image["caption"] != "") || image["credit"] != ""}
+                  class="px-2 py-1 text-sm break-words"
+                >
+                  <p :if={@gallery["captions"]}>{image["caption"]}</p><small>{image["credit"]}</small>
+                </figcaption>
+              </figure>
+            </div>
           </div>
           <p class="mt-1 text-sm text-base-content/60">{gettext("Page %{number}", number: number)}</p>
         </div>

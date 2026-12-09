@@ -9,8 +9,35 @@ defmodule PhoenixKitBooks.Galleries do
   alias PhoenixKitWeb.Components.Core.MediaThumbnail
 
   @layouts %{"single" => 1, "stacked" => 2, "side" => 2, "grid" => 4}
-  @defaults %{"layout" => "single", "fit" => "contain", "captions" => true, "images" => []}
+  @defaults %{
+    "layout" => "single",
+    "fit" => "contain",
+    "captions" => true,
+    "title" => true,
+    "width" => "full",
+    "height" => "medium",
+    "vertical" => "top",
+    "horizontal" => "center",
+    "images" => []
+  }
   @positions ~w(center top bottom left right)
+  @sizes ~w(small medium large full)
+  @verticals ~w(top center bottom)
+  @horizontals ~w(left center right)
+
+  @doc """
+  The shares of the page a gallery's frame may take, smallest first. The
+  frame is the box its images are arranged in: `"width"` and `"height"` each
+  hold one of these names, and what a name comes to is decided where the
+  page is drawn.
+  """
+  def sizes, do: @sizes
+
+  @doc "Where the frame stands on the page from top to bottom (`\"vertical\"`)."
+  def verticals, do: @verticals
+
+  @doc "Where the frame stands on the page from side to side (`\"horizontal\"`)."
+  def horizontals, do: @horizontals
 
   def settings(chapter), do: Map.merge(@defaults, chapter.gallery || %{})
 
@@ -244,10 +271,36 @@ defmodule PhoenixKitBooks.Galleries do
     end)
   end
 
-  defp change(g, {:layout, %{"layout" => layout, "fit" => fit, "captions" => captions}}, _book)
+  defp change(
+         g,
+         {:layout,
+          %{
+            "layout" => layout,
+            "fit" => fit,
+            "captions" => captions,
+            "title" => title,
+            "width" => width,
+            "height" => height,
+            "vertical" => vertical,
+            "horizontal" => horizontal
+          }},
+         _book
+       )
        when is_map_key(@layouts, layout) and fit in ["contain", "cover"] and
-              captions in ["true", "false"] do
-    {:ok, Map.merge(g, %{"layout" => layout, "fit" => fit, "captions" => captions == "true"})}
+              captions in ["true", "false"] and title in ["true", "false"] and
+              width in @sizes and height in @sizes and vertical in @verticals and
+              horizontal in @horizontals do
+    {:ok,
+     Map.merge(g, %{
+       "layout" => layout,
+       "fit" => fit,
+       "captions" => captions == "true",
+       "title" => title == "true",
+       "width" => width,
+       "height" => height,
+       "vertical" => vertical,
+       "horizontal" => horizontal
+     })}
   end
 
   defp change(g, {:add, ids}, book) when is_list(ids) and ids != [] do

@@ -113,12 +113,35 @@ defmodule PhoenixKitBooks.Typst.Document do
       figure(picture, caption: pkb-caption(caption, credit), numbering: none)
     }
 
-    #let pkb-gallery(layout: "single", fit: "contain", ..items) = {
-      let (columns, height) = if layout == "side" { (2, 55%) } else if layout == "grid" { (2, 32%) } else if layout == "stacked" { (1, 34%) } else { (1, 70%) }
-      grid(columns: (1fr,) * columns, gutter: 1em, ..items.pos().map(item => {
-        let picture = if item.file == none { pkb-missing(100%, height) } else { image(item.file, width: 100%, height: height, fit: fit) }
-        figure(picture, caption: pkb-caption(item.caption, item.credit), numbering: none)
-      }))
+    #let pkb-plate(item, fit) = layout(size => {
+      set par(justify: false, first-line-indent: 0pt)
+      let caption = pkb-caption(item.caption, item.credit)
+      let note = if caption == none { none } else {
+        block(width: size.width, inset: (top: 0.6em), align(item.at.x, text(size: 0.88em, style: "italic", caption)))
+      }
+      let room = size.height - if note == none { 0pt } else { measure(note).height }
+      let picture = if item.file == none {
+        pkb-missing(size.width, room)
+      } else {
+        let natural = measure(image(item.file))
+        let (wide, high) = (size.width / natural.width, room / natural.height)
+        if fit == "cover" {
+          let scale = calc.max(wide, high)
+          box(width: size.width, height: room, clip: true, place(item.at, image(item.file, width: natural.width * scale, height: natural.height * scale)))
+        } else {
+          let scale = calc.min(wide, high)
+          image(item.file, width: natural.width * scale, height: natural.height * scale)
+        }
+      }
+      block(width: size.width, height: size.height, align(item.at.y, grid(columns: (size.width,), align: item.at.x, picture, ..if note == none { () } else { (note,) })))
+    })
+
+    #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, ..items) = {
+      let (columns, rows) = if layout == "side" { (2, 1) } else if layout == "grid" { (2, 2) } else if layout == "stacked" { (1, 2) } else { (1, 1) }
+      block(width: 100%, height: 1fr, align(at, block(width: width, height: height, grid(
+        columns: (1fr,) * columns, rows: (1fr,) * rows, gutter: 1em,
+        ..items.pos().map(item => pkb-plate(item, fit))
+      ))))
     }
 
     #let pkb-opening(id, number: none, outlined: true, title) = {
@@ -128,6 +151,11 @@ defmodule PhoenixKitBooks.Typst.Document do
         if number != none and #{styles["opening_number"]} { block(below: 0.9em, text(size: 1.3em, fill: luma(90), number)) }
         heading(level: 1, outlined: outlined, title)
       }))
+    }
+
+    #let pkb-opening-unseen(outlined: true, title) = {
+      pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
+      place(hide(heading(level: 1, outlined: outlined, title)))
     }
 
     #let pkb-front(body) = page(header: none, footer: none, body)
@@ -308,7 +336,14 @@ defmodule PhoenixKitBooks.Typst.Document do
   end
 
   # A gallery's pages follow its opening, each as the gallery's layout
-  # arranges it. An image is the book's file when the document can read it.
+  # arranges it. The images stand in a frame: a share of what the page has
+  # left (all of it but the title, on the first), placed where the gallery
+  # says; the frame is cut into the layout's cells, and each image fits its
+  # cell or fills it, held to the side its own alignment names. An image is
+  # the book's file when the document can read it.
+  # A gallery that does not show its title opens with the heading unseen and
+  # out of the flow: the contents, the running header and the page's
+  # template still find it, and the first images start at the top.
   defp item(%Chapter{kind: "gallery"} = item, _book, _numbers, images) do
     gallery = Galleries.settings(item)
     fit = if gallery["fit"] == "cover", do: "cover", else: "contain"
@@ -320,10 +355,11 @@ defmodule PhoenixKitBooks.Typst.Document do
         items = Enum.map_join(page, ", ", &plate(&1, images, gallery["captions"]))
 
         "#pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
-          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{items}))"
+          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{items}))"
       end)
 
-    {opening(item, nil) <> pages <> "\n", [item.uuid]}
+    opening = if gallery["title"], do: opening(item, nil), else: unseen_opening(item)
+    {opening <> pages <> "\n", [item.uuid]}
   end
 
   defp item(%Chapter{} = item, _book, numbers, images) do
@@ -344,15 +380,50 @@ defmodule PhoenixKitBooks.Typst.Document do
       if captions, do: Emitter.text(to_string(image[key] || "")), else: ""
     end
 
-    "(file: #{file}, caption: [#{text.("caption")}], credit: [#{text.("credit")}])"
+    "(file: #{file}, at: #{held(image["position"])}, caption: [#{text.("caption")}], " <>
+      "credit: [#{text.("credit")}])"
   end
 
-  defp plate(_image, _images, _captions), do: "(file: none, caption: [], credit: [])"
+  defp plate(_image, _images, _captions),
+    do: "(file: none, at: center + horizon, caption: [], credit: [])"
+
+  # The frame's share of the page and where it stands, from the gallery's
+  # named choices.
+  defp frame(gallery) do
+    "width: #{share(gallery["width"])}, height: #{share(gallery["height"])}, " <>
+      "at: #{across(gallery["horizontal"])} + #{down(gallery["vertical"])}"
+  end
+
+  defp share("small"), do: "50%"
+  defp share("medium"), do: "70%"
+  defp share("large"), do: "85%"
+  defp share(_full), do: "100%"
+
+  defp across("left"), do: "left"
+  defp across("right"), do: "right"
+  defp across(_center), do: "center"
+
+  defp down("center"), do: "horizon"
+  defp down("bottom"), do: "bottom"
+  defp down(_top), do: "top"
+
+  # The side of its cell an image is held to: where a smaller image stands,
+  # and which part of a larger one is kept.
+  defp held("top"), do: "center + top"
+  defp held("bottom"), do: "center + bottom"
+  defp held("left"), do: "left + horizon"
+  defp held("right"), do: "right + horizon"
+  defp held(_center), do: "center + horizon"
 
   defp opening(item, number) do
     number = if number, do: "number: [#{number}], ", else: ""
 
     "#pkb-opening(#{Emitter.string(item.uuid)}, #{number}outlined: #{Chapter.included?(item)})" <>
+      "[#{Emitter.text(item.title || "")}]\n\n"
+  end
+
+  defp unseen_opening(item) do
+    "#pkb-opening-unseen(outlined: #{Chapter.included?(item)})" <>
       "[#{Emitter.text(item.title || "")}]\n\n"
   end
 

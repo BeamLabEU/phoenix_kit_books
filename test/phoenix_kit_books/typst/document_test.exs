@@ -188,7 +188,7 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
         )
 
       assert source =~
-               ~s|pkb-gallery(layout: "side", fit: "cover", (file: "plate.png", caption: [Plate 1], credit: [A\\*B]), (file: "plate.png", caption: [Plate 2]|
+               ~s|pkb-gallery(layout: "side", fit: "cover", width: 100%, height: 70%, at: center + top, (file: "plate.png", at: center + horizon, caption: [Plate 1], credit: [A\\*B]), (file: "plate.png", at: center + horizon, caption: [Plate 2]|
 
       # Three images, two to a page: two pages of the gallery.
       assert length(String.split(source, ", pkb-gallery(layout:")) == 3
@@ -199,12 +199,78 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
       {silent, _} =
         Document.source(book(), pdf(), [gallery.(%{"captions" => false})], images: images)
 
-      assert silent =~ ~s|(file: "plate.png", caption: [], credit: [])|
+      assert silent =~ ~s|(file: "plate.png", at: center + horizon, caption: [], credit: [])|
+
+      # The title is on the page unless the gallery hides it; hidden, it is
+      # still a heading the contents and the running header find.
+      {titled, _} = Document.source(book(), pdf(), [gallery.(%{})], images: images)
+      refute titled =~ "#pkb-opening-unseen("
+
+      {untitled, _} =
+        Document.source(book(), pdf(), [gallery.(%{"title" => false})], images: images)
+
+      assert untitled =~ ~r/#pkb-opening-unseen\(outlined: (true|false)\)\[Plates\]/
+      refute untitled =~ "#pkb-opening("
+      assert {:ok, pages} = Typesetter.svg(untitled, %{"plate.png" => @png})
+      assert length(pages) == 3
 
       for layout <- ~w(single stacked side grid) do
         {source, _} = Document.source(book(), pdf(), [gallery.(%{"layout" => layout})])
-        assert source =~ "(file: none, caption: [Plate 1]"
+        assert source =~ "(file: none, at: center + horizon, caption: [Plate 1]"
         assert {:ok, _} = Typesetter.svg(source)
+      end
+    end
+
+    test "a gallery's frame takes its share of the page and stands where the gallery says" do
+      alias PhoenixKitBooks.Galleries
+
+      image = fn position ->
+        %{"id" => position, "file" => @file_uuid, "caption" => "Held", "position" => position}
+      end
+
+      gallery = fn settings ->
+        item("gallery", "Plates", %{
+          gallery: Map.merge(%{"images" => Enum.map(~w(left top), image)}, settings)
+        })
+      end
+
+      images = %{@file_uuid => "plate.png"}
+      assets = %{"plate.png" => @png}
+
+      {source, _} =
+        Document.source(
+          book(),
+          pdf(),
+          [
+            gallery.(%{
+              "width" => "small",
+              "height" => "large",
+              "vertical" => "center",
+              "horizontal" => "right"
+            })
+          ],
+          images: images
+        )
+
+      assert source =~ "width: 50%, height: 85%, at: right + horizon, "
+      assert source =~ ~s|(file: "plate.png", at: left + horizon, caption: [Held]|
+      assert source =~ ~s|(file: "plate.png", at: center + top, caption: [Held]|
+
+      # Every choice typesets, fitted and filled, with and without marks, and
+      # no frame pushes its images onto a page of their own.
+      for {option, choices} <- [
+            {"width", Galleries.sizes()},
+            {"height", Galleries.sizes()},
+            {"vertical", Galleries.verticals()},
+            {"horizontal", Galleries.horizontals()}
+          ],
+          choice <- choices,
+          fit <- ~w(contain cover),
+          marks <- [true, false] do
+        item = gallery.(%{option => choice, "fit" => fit, "title" => choice != "full"})
+        {source, _} = Document.source(book(), pdf(), [item], images: images, marks: marks)
+        assert {:ok, pages} = Typesetter.svg(source, assets)
+        assert length(pages) == 2, "#{option}: #{choice} (#{fit}) took #{length(pages)} pages"
       end
     end
   end

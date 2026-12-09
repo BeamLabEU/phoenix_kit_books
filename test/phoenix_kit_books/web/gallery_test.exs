@@ -190,8 +190,50 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
     Events.book_changed(book.uuid)
 
     view
-    |> form("#{id}-layout", gallery: %{layout: "stacked", fit: "cover", captions: false})
+    |> form("#{id}-layout",
+      gallery: %{
+        layout: "stacked",
+        fit: "cover",
+        captions: false,
+        title: false,
+        width: "small",
+        height: "large",
+        vertical: "bottom",
+        horizontal: "right"
+      }
+    )
     |> render_change()
+
+    {:ok, untitled} = Chapters.fetch_chapter(book, gallery.uuid)
+    assert Galleries.settings(gallery)["title"] == true
+    assert untitled.gallery["title"] == false
+
+    assert %{
+             "width" => "small",
+             "height" => "large",
+             "vertical" => "bottom",
+             "horizontal" => "right"
+           } = untitled.gallery
+
+    # The preview stands the frame where the typeset page will.
+    assert has_element?(view, "#{id} .items-end.justify-end > .grid[class~='w-1/2']")
+
+    # A place the page does not offer is refused, and nothing is written.
+    render_change(view, "layout", %{
+      "gallery" => %{
+        "layout" => "stacked",
+        "fit" => "cover",
+        "captions" => "false",
+        "title" => "false",
+        "width" => "huge",
+        "height" => "large",
+        "vertical" => "bottom",
+        "horizontal" => "right"
+      }
+    })
+
+    {:ok, kept} = Chapters.fetch_chapter(book, gallery.uuid)
+    assert kept.gallery["width"] == "small"
 
     assert has_element?(view, "#{id} p", "Page 3")
     refute has_element?(view, "#{id} p", "Page 4")

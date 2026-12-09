@@ -18,6 +18,12 @@ defmodule PhoenixKitBooks.Galleries do
     "height" => "medium",
     "vertical" => "top",
     "horizontal" => "center",
+    "credits" => true,
+    "credit_line" => false,
+    "caption_place" => "below",
+    "caption_align" => "image",
+    "caption_size" => "medium",
+    "caption_style" => "italic",
     "images" => []
   }
   @positions ~w(center top bottom left right)
@@ -38,6 +44,33 @@ defmodule PhoenixKitBooks.Galleries do
 
   @doc "Where the frame stands on the page from side to side (`\"horizontal\"`)."
   def horizontals, do: @horizontals
+
+  # What a gallery's page is made of: each option with the names it may
+  # hold, and the switches. A caption stands below its image, above it or
+  # over its lower edge, and is aligned as its image is held or to a side.
+  @choices %{
+    "layout" => Map.keys(@layouts),
+    "fit" => ~w(contain cover),
+    "width" => @sizes,
+    "height" => @sizes,
+    "vertical" => @verticals,
+    "horizontal" => @horizontals,
+    "caption_place" => ~w(below above over),
+    "caption_align" => ~w(image left center right),
+    "caption_size" => ~w(small medium large),
+    "caption_style" => ~w(italic regular)
+  }
+  @switches ~w(captions credits credit_line title)
+
+  @doc """
+  Every option of a gallery's page that is a choice from a list, with the
+  names it may hold. A name is not a measurement: what one comes to is
+  decided where the page is drawn.
+  """
+  def choices, do: @choices
+
+  @doc "The options of a gallery's page that are on or off."
+  def switches, do: @switches
 
   def settings(chapter), do: Map.merge(@defaults, chapter.gallery || %{})
 
@@ -271,36 +304,21 @@ defmodule PhoenixKitBooks.Galleries do
     end)
   end
 
-  defp change(
-         g,
-         {:layout,
-          %{
-            "layout" => layout,
-            "fit" => fit,
-            "captions" => captions,
-            "title" => title,
-            "width" => width,
-            "height" => height,
-            "vertical" => vertical,
-            "horizontal" => horizontal
-          }},
-         _book
-       )
-       when is_map_key(@layouts, layout) and fit in ["contain", "cover"] and
-              captions in ["true", "false"] and title in ["true", "false"] and
-              width in @sizes and height in @sizes and vertical in @verticals and
-              horizontal in @horizontals do
-    {:ok,
-     Map.merge(g, %{
-       "layout" => layout,
-       "fit" => fit,
-       "captions" => captions == "true",
-       "title" => title == "true",
-       "width" => width,
-       "height" => height,
-       "vertical" => vertical,
-       "horizontal" => horizontal
-     })}
+  # The layout form sends every option; one it left out, or a name the
+  # option does not offer, refuses the whole change.
+  defp change(g, {:layout, attrs}, _book) when is_map(attrs) do
+    chosen = Map.new(@choices, fn {option, _names} -> {option, attrs[option]} end)
+    switched = Map.new(@switches, fn option -> {option, attrs[option]} end)
+
+    if Enum.all?(chosen, fn {option, name} -> name in @choices[option] end) and
+         Enum.all?(switched, fn {_option, value} -> value in ["true", "false"] end) do
+      {:ok,
+       g
+       |> Map.merge(chosen)
+       |> Map.merge(Map.new(switched, fn {option, value} -> {option, value == "true"} end))}
+    else
+      {:error, :gallery_details}
+    end
   end
 
   defp change(g, {:add, ids}, book) when is_list(ids) and ids != [] do

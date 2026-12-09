@@ -190,8 +190,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
-#: lib/phoenix_kit_books/web/gallery_live.ex:274
-#: lib/phoenix_kit_books/web/gallery_live.ex:492
+#: lib/phoenix_kit_books/web/gallery_live.ex:739
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -210,7 +209,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_live.ex:626
 #: lib/phoenix_kit_books/web/book_properties_live.ex:433
 #: lib/phoenix_kit_books/web/books_live.ex:150
-#: lib/phoenix_kit_books/web/gallery_live.ex:264
+#: lib/phoenix_kit_books/web/gallery_live.ex:494
 #, elixir-autogen, elixir-format
 msgid "Title"
 msgstr ""
@@ -643,7 +642,7 @@ msgstr ""
 
 #: lib/phoenix_kit_books/web/book_header.ex:43
 #: lib/phoenix_kit_books/web/book_live.ex:305
-#: lib/phoenix_kit_books/web/gallery_live.ex:255
+#: lib/phoenix_kit_books/web/gallery_live.ex:314
 #, elixir-autogen, elixir-format
 msgid "Book outline"
 msgstr ""
@@ -660,7 +659,7 @@ msgid "Edit outline item"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:651
-#: lib/phoenix_kit_books/web/gallery_live.ex:271
+#: lib/phoenix_kit_books/web/gallery_live.ex:517
 #, elixir-autogen, elixir-format
 msgid "Exclude"
 msgstr ""
@@ -671,7 +670,7 @@ msgid "Glossary"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:650
-#: lib/phoenix_kit_books/web/gallery_live.ex:270
+#: lib/phoenix_kit_books/web/gallery_live.ex:516
 #, elixir-autogen, elixir-format
 msgid "Include"
 msgstr ""
@@ -682,7 +681,6 @@ msgid "Include headings"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:647
-#: lib/phoenix_kit_books/web/gallery_live.ex:267
 #, elixir-autogen, elixir-format
 msgid "Include in table of contents"
 msgstr ""
@@ -744,7 +742,7 @@ msgid "Trashed outline items"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_live.ex:649
-#: lib/phoenix_kit_books/web/gallery_live.ex:269
+#: lib/phoenix_kit_books/web/gallery_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Use type default"
 msgstr ""
@@ -828,6 +826,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_formats_live.ex:349
 #: lib/phoenix_kit_books/web/book_pages_live.ex:431
 #: lib/phoenix_kit_books/web/gallery_live.ex:219
+#: lib/phoenix_kit_books/web/gallery_live.ex:650
 #: lib/phoenix_kit_books/web/writing_appearance.ex:118
 #, elixir-autogen, elixir-format
 msgid "Medium"
@@ -882,33 +881,34 @@ msgstr ""
 msgid "Drag to reorder"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:362
+#: lib/phoenix_kit_books/web/gallery_live.ex:333
 #, elixir-autogen, elixir-format
 msgid "Add images"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/chapter_live.ex:829
-#: lib/phoenix_kit_books/web/gallery_live.ex:469
+#: lib/phoenix_kit_books/web/gallery_live.ex:716
 #, elixir-autogen, elixir-format
 msgid "Alt text"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:374
-#: lib/phoenix_kit_books/web/gallery_live.ex:347
-#: lib/phoenix_kit_books/web/gallery_live.ex:487
+#: lib/phoenix_kit_books/web/gallery_live.ex:589
+#: lib/phoenix_kit_books/web/gallery_live.ex:734
 #, elixir-autogen, elixir-format
 msgid "Bottom"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/chapter_live.ex:820
-#: lib/phoenix_kit_books/web/gallery_live.ex:467
+#: lib/phoenix_kit_books/web/gallery_live.ex:714
 #, elixir-autogen, elixir-format
 msgid "Caption"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:346
-#: lib/phoenix_kit_books/web/gallery_live.ex:357
-#: lib/phoenix_kit_books/web/gallery_live.ex:485
+#: lib/phoenix_kit_books/web/gallery_live.ex:588
+#: lib/phoenix_kit_books/web/gallery_live.ex:599
+#: lib/phoenix_kit_books/web/gallery_live.ex:639
+#: lib/phoenix_kit_books/web/gallery_live.ex:732
 #, elixir-autogen, elixir-format
 msgid "Center"
 msgstr ""
@@ -919,22 +919,22 @@ msgid "Check the gallery settings and image details."
 msgstr ""
 
 #: lib/phoenix_kit_books/web/chapter_live.ex:837
-#: lib/phoenix_kit_books/web/gallery_live.ex:468
+#: lib/phoenix_kit_books/web/gallery_live.ex:715
 #, elixir-autogen, elixir-format
 msgid "Credit"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:301
+#: lib/phoenix_kit_books/web/gallery_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "Fill frame"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:301
+#: lib/phoenix_kit_books/web/gallery_live.ex:554
 #, elixir-autogen, elixir-format
 msgid "Fit entire image"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:293
+#: lib/phoenix_kit_books/web/gallery_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "Four in a grid"
 msgstr ""
@@ -942,18 +942,19 @@ msgstr ""
 #: lib/phoenix_kit_books.ex:262
 #: lib/phoenix_kit_books/schemas/chapter.ex:81
 #: lib/phoenix_kit_books/web/gallery_live.ex:30
+#: lib/phoenix_kit_books/web/gallery_live.ex:492
 #, elixir-autogen, elixir-format
 msgid "Gallery"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:300
+#: lib/phoenix_kit_books/web/gallery_live.ex:552
 #, elixir-autogen, elixir-format
 msgid "Image sizing"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/chapter_live.ex:803
-#: lib/phoenix_kit_books/web/gallery_live.ex:409
-#: lib/phoenix_kit_books/web/gallery_live.ex:521
+#: lib/phoenix_kit_books/web/gallery_live.ex:362
+#: lib/phoenix_kit_books/web/gallery_live.ex:446
 #, elixir-autogen, elixir-format
 msgid "Image unavailable"
 msgstr ""
@@ -961,42 +962,39 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_formats_live.ex:371
 #: lib/phoenix_kit_books/web/book_pages_live.ex:377
 #: lib/phoenix_kit_books/web/book_pages_live.ex:433
-#: lib/phoenix_kit_books/web/gallery_live.ex:356
-#: lib/phoenix_kit_books/web/gallery_live.ex:488
+#: lib/phoenix_kit_books/web/gallery_live.ex:598
+#: lib/phoenix_kit_books/web/gallery_live.ex:638
+#: lib/phoenix_kit_books/web/gallery_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Left"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:290
+#: lib/phoenix_kit_books/web/gallery_live.ex:543
 #, elixir-autogen, elixir-format
 msgid "One per page"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:354
-#: lib/phoenix_kit_books/web/gallery_live.ex:531
+#: lib/phoenix_kit_books/web/gallery_live.ex:474
 #, elixir-autogen, elixir-format
 msgid "Page %{number}"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:288
-#, elixir-autogen, elixir-format
-msgid "Page layout"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/gallery_live.ex:438
+#: lib/phoenix_kit_books/web/gallery_live.ex:391
 #, elixir-autogen, elixir-format
 msgid "Remove from gallery"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:372
 #: lib/phoenix_kit_books/web/book_pages_live.ex:379
-#: lib/phoenix_kit_books/web/gallery_live.ex:358
-#: lib/phoenix_kit_books/web/gallery_live.ex:489
+#: lib/phoenix_kit_books/web/gallery_live.ex:600
+#: lib/phoenix_kit_books/web/gallery_live.ex:640
+#: lib/phoenix_kit_books/web/gallery_live.ex:736
 #, elixir-autogen, elixir-format
 msgid "Right"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:313
+#: lib/phoenix_kit_books/web/gallery_live.ex:608
 #, elixir-autogen, elixir-format
 msgid "Show captions"
 msgstr ""
@@ -1006,24 +1004,24 @@ msgstr ""
 msgid "The gallery changed. Review the current order and try again."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:387
+#: lib/phoenix_kit_books/web/gallery_live.ex:340
 #, elixir-autogen, elixir-format
 msgid "This gallery has no images yet."
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:373
-#: lib/phoenix_kit_books/web/gallery_live.ex:345
-#: lib/phoenix_kit_books/web/gallery_live.ex:486
+#: lib/phoenix_kit_books/web/gallery_live.ex:587
+#: lib/phoenix_kit_books/web/gallery_live.ex:733
 #, elixir-autogen, elixir-format
 msgid "Top"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:292
+#: lib/phoenix_kit_books/web/gallery_live.ex:545
 #, elixir-autogen, elixir-format
 msgid "Two side by side"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:291
+#: lib/phoenix_kit_books/web/gallery_live.ex:544
 #, elixir-autogen, elixir-format
 msgid "Two stacked"
 msgstr ""
@@ -1033,29 +1031,29 @@ msgstr ""
 msgid "Edit gallery"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:495
+#: lib/phoenix_kit_books/web/gallery_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Page preview"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:423
+#: lib/phoenix_kit_books/web/gallery_live.ex:376
 #, elixir-autogen, elixir-format
 msgid "Image actions"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:432
-#: lib/phoenix_kit_books/web/gallery_live.ex:456
+#: lib/phoenix_kit_books/web/gallery_live.ex:385
+#: lib/phoenix_kit_books/web/gallery_live.ex:703
 #, elixir-autogen, elixir-format
 msgid "Image details"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:415
-#: lib/phoenix_kit_books/web/gallery_live.ex:416
+#: lib/phoenix_kit_books/web/gallery_live.ex:368
+#: lib/phoenix_kit_books/web/gallery_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "Preview image"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:372
+#: lib/phoenix_kit_books/web/gallery_live.ex:677
 #, elixir-autogen, elixir-format
 msgid "Add images from the book's media"
 msgstr ""
@@ -1266,6 +1264,7 @@ msgid "Half Letter"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:663
+#: lib/phoenix_kit_books/web/gallery_live.ex:577
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr ""
@@ -1468,6 +1467,7 @@ msgid "Web edition"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:663
+#: lib/phoenix_kit_books/web/gallery_live.ex:570
 #, elixir-autogen, elixir-format
 msgid "Width"
 msgstr ""
@@ -1642,6 +1642,7 @@ msgid "A right-hand page"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:411
+#: lib/phoenix_kit_books/web/gallery_live.ex:634
 #, elixir-autogen, elixir-format
 msgid "Alignment"
 msgstr ""
@@ -1674,6 +1675,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_pages_live.ex:432
 #: lib/phoenix_kit_books/web/book_pages_live.ex:437
 #: lib/phoenix_kit_books/web/gallery_live.ex:218
+#: lib/phoenix_kit_books/web/gallery_live.ex:651
 #, elixir-autogen, elixir-format
 msgid "Large"
 msgstr ""
@@ -1714,6 +1716,7 @@ msgid "Show the chapter number"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_pages_live.ex:409
+#: lib/phoenix_kit_books/web/gallery_live.ex:646
 #, elixir-autogen, elixir-format
 msgid "Size"
 msgstr ""
@@ -1721,6 +1724,7 @@ msgstr ""
 #: lib/phoenix_kit_books/web/book_pages_live.ex:430
 #: lib/phoenix_kit_books/web/book_pages_live.ex:436
 #: lib/phoenix_kit_books/web/gallery_live.ex:220
+#: lib/phoenix_kit_books/web/gallery_live.ex:649
 #, elixir-autogen, elixir-format
 msgid "Small"
 msgstr ""
@@ -1817,24 +1821,14 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:324
+#: lib/phoenix_kit_books/web/gallery_live.ex:558
 #, elixir-autogen, elixir-format
 msgid "Show title on the page"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:483
+#: lib/phoenix_kit_books/web/gallery_live.ex:730
 #, elixir-autogen, elixir-format
 msgid "Alignment in its frame"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/gallery_live.ex:336
-#, elixir-autogen, elixir-format
-msgid "Frame height"
-msgstr ""
-
-#: lib/phoenix_kit_books/web/gallery_live.ex:329
-#, elixir-autogen, elixir-format
-msgid "Frame width"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/gallery_live.ex:217
@@ -1842,12 +1836,113 @@ msgstr ""
 msgid "Full"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:354
+#: lib/phoenix_kit_books/web/gallery_live.ex:663
 #, elixir-autogen, elixir-format
-msgid "Horizontal position"
+msgid "A caption and a credit are written per image, under Image details."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/gallery_live.ex:343
+#: lib/phoenix_kit_books/web/gallery_live.ex:402
 #, elixir-autogen, elixir-format
-msgid "Vertical position"
+msgid "A sketch of each page. The Pages tab shows the book as it is typeset."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:627
+#, elixir-autogen, elixir-format
+msgid "Above the image"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:637
+#, elixir-autogen, elixir-format
+msgid "As the image"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:626
+#, elixir-autogen, elixir-format
+msgid "Below the image"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:605
+#, elixir-autogen, elixir-format
+msgid "Captions"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:616
+#, elixir-autogen, elixir-format
+msgid "Credit on its own line"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Drag to change the order."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:563
+#, elixir-autogen, elixir-format
+msgid "Frame"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:595
+#, elixir-autogen, elixir-format
+msgid "Horizontal"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:320
+#: lib/phoenix_kit_books/web/gallery_live.ex:540
+#, elixir-autogen, elixir-format
+msgid "Images"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:506
+#, elixir-autogen, elixir-format
+msgid "In contents"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:659
+#, elixir-autogen, elixir-format
+msgid "Italic"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:405
+#, elixir-autogen, elixir-format
+msgid "Open Pages"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:628
+#, elixir-autogen, elixir-format
+msgid "Over the image"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:536
+#, elixir-autogen, elixir-format
+msgid "Page"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:623
+#, elixir-autogen, elixir-format
+msgid "Position"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:659
+#, elixir-autogen, elixir-format
+msgid "Regular"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:611
+#, elixir-autogen, elixir-format
+msgid "Show credits"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:657
+#, elixir-autogen, elixir-format
+msgid "Style"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:565
+#, elixir-autogen, elixir-format
+msgid "The part of the page the images are arranged in."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/gallery_live.ex:584
+#, elixir-autogen, elixir-format
+msgid "Vertical"
 msgstr ""

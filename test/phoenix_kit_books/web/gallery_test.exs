@@ -56,6 +56,13 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
     assert {:ok, %{title: "Plates", include_in_contents: true}} =
              Chapters.fetch_chapter(book, gallery.uuid)
 
+    # A change is kept as it is made: the panel has no Save button.
+    form(view, "#gallery-properties", chapter: %{title: "Plates", include_in_contents: "false"})
+    |> render_change()
+
+    assert {:ok, %{include_in_contents: false}} = Chapters.fetch_chapter(book, gallery.uuid)
+    refute has_element?(view, "#gallery-properties button")
+
     refute has_element?(view, "#chapters")
   end
 
@@ -199,10 +206,25 @@ defmodule PhoenixKitBooks.Web.GalleryTest do
         width: "small",
         height: "large",
         vertical: "bottom",
-        horizontal: "right"
+        horizontal: "right",
+        caption_place: "over",
+        caption_align: "left",
+        caption_size: "large",
+        caption_style: "regular",
+        credits: true,
+        credit_line: true
       }
     )
     |> render_change()
+
+    # A credit is shown without its caption, set as the gallery sets captions.
+    assert has_element?(
+             view,
+             "#{id} figcaption.absolute.text-left.text-sm small.block",
+             "A. Writer"
+           )
+
+    refute has_element?(view, "#{id} figcaption.italic")
 
     {:ok, untitled} = Chapters.fetch_chapter(book, gallery.uuid)
     assert Galleries.settings(gallery)["title"] == true

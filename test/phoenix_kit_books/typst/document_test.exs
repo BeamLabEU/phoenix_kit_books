@@ -188,7 +188,7 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
         )
 
       assert source =~
-               ~s|pkb-gallery(layout: "side", fit: "cover", width: 100%, height: 70%, at: center + top, (file: "plate.png", at: center + horizon, caption: [Plate 1], credit: [A\\*B]), (file: "plate.png", at: center + horizon, caption: [Plate 2]|
+               ~s|pkb-gallery(layout: "side", fit: "cover", width: 100%, height: 70%, at: center + top, note: (place: "below", align: auto, size: 0.88em, style: "italic", line: false), (file: "plate.png", at: center + horizon, caption: [Plate 1], credit: [A\\*B]), (file: "plate.png", at: center + horizon, caption: [Plate 2]|
 
       # Three images, two to a page: two pages of the gallery.
       assert length(String.split(source, ", pkb-gallery(layout:")) == 3
@@ -196,8 +196,26 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
       assert {:ok, pages} = Typesetter.svg(source, %{"plate.png" => @png})
       assert length(pages) >= 2
 
-      {silent, _} =
+      # Captions and credits are each shown or left out.
+      {credited, _} =
         Document.source(book(), pdf(), [gallery.(%{"captions" => false})], images: images)
+
+      assert credited =~
+               ~s|(file: "plate.png", at: center + horizon, caption: [], credit: [A\\*B])|
+
+      {uncredited, _} =
+        Document.source(book(), pdf(), [gallery.(%{"credits" => false})], images: images)
+
+      assert uncredited =~
+               ~s|(file: "plate.png", at: center + horizon, caption: [Plate 1], credit: [])|
+
+      {silent, _} =
+        Document.source(
+          book(),
+          pdf(),
+          [gallery.(%{"captions" => false, "credits" => false})],
+          images: images
+        )
 
       assert silent =~ ~s|(file: "plate.png", at: center + horizon, caption: [], credit: [])|
 
@@ -218,6 +236,60 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
         {source, _} = Document.source(book(), pdf(), [gallery.(%{"layout" => layout})])
         assert source =~ "(file: none, at: center + horizon, caption: [Plate 1]"
         assert {:ok, _} = Typesetter.svg(source)
+      end
+    end
+
+    test "a gallery's captions are set as the gallery says" do
+      alias PhoenixKitBooks.Galleries
+
+      gallery = fn settings ->
+        image = %{"id" => "i", "file" => @file_uuid, "caption" => "A #plate", "credit" => "By me"}
+        item("gallery", "Plates", %{gallery: Map.merge(%{"images" => [image]}, settings)})
+      end
+
+      images = %{@file_uuid => "plate.png"}
+
+      {source, _} =
+        Document.source(
+          book(),
+          pdf(),
+          [
+            gallery.(%{
+              "caption_place" => "over",
+              "caption_align" => "right",
+              "caption_size" => "large",
+              "caption_style" => "regular",
+              "credit_line" => true
+            })
+          ],
+          images: images
+        )
+
+      assert source =~
+               ~s|note: (place: "over", align: right, size: 1em, style: "normal", line: true), (file: "plate.png"|
+
+      # A name the page does not know is set as the default, never written out.
+      {source, _} =
+        Document.source(
+          book(),
+          pdf(),
+          [gallery.(%{"caption_place" => "x\") #panic(", "caption_align" => "top"})],
+          images: images
+        )
+
+      assert source =~ ~s|note: (place: "below", align: auto, |
+
+      # Every choice typesets on one page, fitted and filled, with a file and without.
+      for {option, names} <- Galleries.choices(),
+          String.starts_with?(option, "caption_"),
+          name <- names,
+          fit <- ~w(contain cover),
+          line <- [true, false],
+          known <- [images, %{}] do
+        item = gallery.(%{option => name, "fit" => fit, "credit_line" => line, "title" => false})
+        {source, _} = Document.source(book(), pdf(), [item], images: known)
+        assert {:ok, pages} = Typesetter.svg(source, %{"plate.png" => @png})
+        assert length(pages) == 1, "#{option}: #{name} (#{fit}) took #{length(pages)} pages"
       end
     end
 
@@ -252,7 +324,7 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
           images: images
         )
 
-      assert source =~ "width: 50%, height: 85%, at: right + horizon, "
+      assert source =~ "width: 50%, height: 85%, at: right + horizon, note: ("
       assert source =~ ~s|(file: "plate.png", at: left + horizon, caption: [Held]|
       assert source =~ ~s|(file: "plate.png", at: center + top, caption: [Held]|
 

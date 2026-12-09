@@ -94,11 +94,11 @@ defmodule PhoenixKitBooks.Typst.Document do
 
     #let pkb-missing(width, height) = rect(width: width, height: height, fill: luma(238), stroke: 0.5pt + luma(170))
 
-    #let pkb-caption(caption, credit) = {
+    #let pkb-caption(caption, credit, line: false, faint: luma(90)) = {
       let parts = ()
       if caption != [] and caption != none { parts.push(caption) }
-      if credit != [] and credit != none { parts.push(text(size: 0.9em, style: "normal", fill: luma(90), credit)) }
-      if parts.len() == 0 { none } else { parts.join(h(0.6em)) }
+      if credit != [] and credit != none { parts.push(text(size: 0.9em, style: "normal", fill: faint, credit)) }
+      if parts.len() == 0 { none } else { parts.join(if line { linebreak() } else { h(0.6em) }) }
     }
 
     #let pkb-figure(file: none, place: "inline", credit: [], caption) = {
@@ -113,34 +113,49 @@ defmodule PhoenixKitBooks.Typst.Document do
       figure(picture, caption: pkb-caption(caption, credit), numbering: none)
     }
 
-    #let pkb-plate(item, fit) = layout(size => {
+    #let pkb-plate(item, fit, note) = layout(size => {
       set par(justify: false, first-line-indent: 0pt)
-      let caption = pkb-caption(item.caption, item.credit)
-      let note = if caption == none { none } else {
-        block(width: size.width, inset: (top: 0.6em), align(item.at.x, text(size: 0.88em, style: "italic", caption)))
+      let over = note.place == "over"
+      let across = if note.align == auto { item.at.x } else { note.align }
+      let caption = pkb-caption(item.caption, item.credit, line: note.line, faint: if over { luma(215) } else { luma(90) })
+      let words = if caption == none { none } else { text(size: note.size, style: note.style, caption) }
+      // A caption is as wide as its image, and the image as tall as the
+      // caption leaves it: the width is found for a caption across the
+      // whole cell, then the caption is set to that width.
+      let label-of(width) = if words == none or over { none } else {
+        block(width: width, inset: if note.place == "above" { (bottom: 0.6em) } else { (top: 0.6em) }, align(across, words))
       }
-      let room = size.height - if note == none { 0pt } else { measure(note).height }
-      let picture = if item.file == none {
-        pkb-missing(size.width, room)
+      let left-by(label) = size.height - if label == none { 0pt } else { measure(label).height }
+      let natural = if item.file == none { none } else { measure(image(item.file)) }
+      let fitted(room) = if natural == none or fit == "cover" { (size.width, room) } else {
+        let scale = calc.min(size.width / natural.width, room / natural.height)
+        (natural.width * scale, natural.height * scale)
+      }
+      let label = label-of(fitted(left-by(label-of(size.width))).at(0))
+      let (wide, high) = fitted(left-by(label))
+      let picture = if natural == none {
+        pkb-missing(wide, high)
+      } else if fit == "cover" {
+        let scale = calc.max(wide / natural.width, high / natural.height)
+        box(width: wide, height: high, clip: true, place(item.at, image(item.file, width: natural.width * scale, height: natural.height * scale)))
       } else {
-        let natural = measure(image(item.file))
-        let (wide, high) = (size.width / natural.width, room / natural.height)
-        if fit == "cover" {
-          let scale = calc.max(wide, high)
-          box(width: size.width, height: room, clip: true, place(item.at, image(item.file, width: natural.width * scale, height: natural.height * scale)))
-        } else {
-          let scale = calc.min(wide, high)
-          image(item.file, width: natural.width * scale, height: natural.height * scale)
-        }
+        image(item.file, width: wide, height: high)
       }
-      block(width: size.width, height: size.height, align(item.at.y, grid(columns: (size.width,), align: item.at.x, picture, ..if note == none { () } else { (note,) })))
+      let picture = if words == none or not over { picture } else {
+        box(width: wide, height: high, clip: true, {
+          place(top + left, picture)
+          place(bottom + left, block(width: wide, fill: rgb(0, 0, 0, 165), inset: 0.5em, align(across, text(fill: white, words))))
+        })
+      }
+      let parts = if label == none { (picture,) } else if note.place == "above" { (label, picture) } else { (picture, label) }
+      block(width: size.width, height: size.height, align(item.at.y, grid(columns: (size.width,), align: item.at.x, ..parts)))
     })
 
-    #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, ..items) = {
+    #let pkb-gallery(layout: "single", fit: "contain", width: 100%, height: 70%, at: center + top, note: (place: "below", align: auto, size: 0.88em, style: "italic", line: false), ..items) = {
       let (columns, rows) = if layout == "side" { (2, 1) } else if layout == "grid" { (2, 2) } else if layout == "stacked" { (1, 2) } else { (1, 1) }
       block(width: 100%, height: 1fr, align(at, block(width: width, height: height, grid(
         columns: (1fr,) * columns, rows: (1fr,) * rows, gutter: 1em,
-        ..items.pos().map(item => pkb-plate(item, fit))
+        ..items.pos().map(item => pkb-plate(item, fit, note))
       ))))
     }
 
@@ -352,10 +367,10 @@ defmodule PhoenixKitBooks.Typst.Document do
       gallery
       |> Galleries.pages()
       |> Enum.map_join("\n#pagebreak(weak: true)\n", fn page ->
-        items = Enum.map_join(page, ", ", &plate(&1, images, gallery["captions"]))
+        items = Enum.map_join(page, ", ", &plate(&1, images, gallery))
 
         "#pkb-block(#{Emitter.string(item.uuid)}, pkb-gallery(layout: " <>
-          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{items}))"
+          "#{Emitter.string(gallery["layout"])}, fit: #{Emitter.string(fit)}, #{frame(gallery)}, #{note(gallery)}, #{items}))"
       end)
 
     opening = if gallery["title"], do: opening(item, nil), else: unseen_opening(item)
@@ -369,23 +384,47 @@ defmodule PhoenixKitBooks.Typst.Document do
     {opening(item, numbers[item.uuid]) <> text, [item.uuid | ids]}
   end
 
-  defp plate(image, images, captions) when is_map(image) do
+  # A caption and a credit are each shown when the gallery shows them.
+  defp plate(image, images, gallery) when is_map(image) do
     file =
       case Map.get(images, image["file"]) do
         name when is_binary(name) -> Emitter.string(name)
         _ -> "none"
       end
 
-    text = fn key ->
-      if captions, do: Emitter.text(to_string(image[key] || "")), else: ""
+    text = fn key, shown ->
+      if gallery[shown], do: Emitter.text(to_string(image[key] || "")), else: ""
     end
 
-    "(file: #{file}, at: #{held(image["position"])}, caption: [#{text.("caption")}], " <>
-      "credit: [#{text.("credit")}])"
+    "(file: #{file}, at: #{held(image["position"])}, caption: [#{text.("caption", "captions")}], " <>
+      "credit: [#{text.("credit", "credits")}])"
   end
 
-  defp plate(_image, _images, _captions),
+  defp plate(_image, _images, _gallery),
     do: "(file: none, at: center + horizon, caption: [], credit: [])"
+
+  # How a gallery's captions are set, from its named choices.
+  defp note(gallery) do
+    "note: (place: #{Emitter.string(caption_place(gallery["caption_place"]))}, " <>
+      "align: #{caption_align(gallery["caption_align"])}, " <>
+      "size: #{caption_size(gallery["caption_size"])}, " <>
+      "style: #{Emitter.string(caption_style(gallery["caption_style"]))}, " <>
+      "line: #{gallery["credit_line"] == true})"
+  end
+
+  defp caption_place(place) when place in ~w(above over), do: place
+  defp caption_place(_below), do: "below"
+
+  # `auto` is the side the image is held to.
+  defp caption_align(side) when side in ~w(left center right), do: side
+  defp caption_align(_image), do: "auto"
+
+  defp caption_size("small"), do: "0.76em"
+  defp caption_size("large"), do: "1em"
+  defp caption_size(_medium), do: "0.88em"
+
+  defp caption_style("regular"), do: "normal"
+  defp caption_style(_italic), do: "italic"
 
   # The frame's share of the page and where it stands, from the gallery's
   # named choices.

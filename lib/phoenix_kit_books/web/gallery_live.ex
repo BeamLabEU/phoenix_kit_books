@@ -240,126 +240,431 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
   defp frame_across("right"), do: "justify-end"
   defp frame_across(_), do: "justify-center"
 
+  # A caption in the preview, set as the typeset page sets it.
+  defp caption_place("above"), do: "order-first"
+  defp caption_place("over"), do: "absolute inset-x-0 bottom-0 bg-black/65 text-white"
+  defp caption_place(_), do: ""
+
+  defp caption_align(side, _held) when side in ~w(left center right), do: "text-#{side}"
+  defp caption_align(_, held) when held in ~w(left right), do: "text-#{held}"
+  defp caption_align(_, _), do: "text-center"
+
+  defp caption_size("small"), do: "text-[0.625rem]"
+  defp caption_size("large"), do: "text-sm"
+  defp caption_size(_), do: "text-xs"
+
   defp position("left"), do: "object-left"
   defp position("right"), do: "object-right"
   defp position("top"), do: "object-top"
   defp position("bottom"), do: "object-bottom"
   defp position(_), do: "object-center"
 
+  attr(:id, :string, required: true)
+  attr(:option, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:value, :string, required: true)
+  attr(:options, :list, required: true)
+
+  # One choice of the page's design: its label and its list, on a line.
+  defp choice(assigns) do
+    ~H"""
+    <label class="flex items-center gap-2 text-sm">
+      <span class="w-28 shrink-0 text-base-content/70">{@label}</span>
+      <select id={@id} name={"gallery[#{@option}]"} class="select select-sm min-w-0 flex-1">
+        <option :for={{label, name} <- @options} value={name} selected={name == @value}>
+          {label}
+        </option>
+      </select>
+    </label>
+    """
+  end
+
+  attr(:option, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:checked, :boolean, required: true)
+
+  # One switch of the page's design. The hidden field is what an unticked
+  # box sends: the layout form always sends every option.
+  defp switch(assigns) do
+    ~H"""
+    <label class="flex items-center gap-2 text-sm">
+      <input type="hidden" name={"gallery[#{@option}]"} value="false" />
+      <input
+        class="checkbox checkbox-sm"
+        type="checkbox"
+        name={"gallery[#{@option}]"}
+        value="true"
+        checked={@checked}
+      />
+      {@label}
+    </label>
+    """
+  end
+
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, :picker, @picker)
+    assigns =
+      assign(assigns,
+        picker: @picker,
+        noted: assigns[:gallery] && (assigns.gallery["captions"] || assigns.gallery["credits"])
+      )
 
     ~H"""
     <div :if={@chapter} id={@id} class="flex flex-col px-4 py-6 gap-6">
       <.link navigate={Paths.book(@book.uuid)} class="link self-start">{gettext("Book outline")}</.link>
-      <.form
-        :let={f}
-        :if={@can_write}
-        for={to_form(Chapters.change_chapter(@chapter))}
-        id="gallery-properties"
-        phx-submit="properties"
-        class="flex flex-wrap gap-3 items-end"
-      >
-        <.input type="text" field={f[:title]} label={gettext("Title")} required />
-        <.select
-          field={f[:include_in_contents]}
-          label={gettext("Include in table of contents")}
-          options={[
-            {gettext("Use type default"), ""},
-            {gettext("Include"), "true"},
-            {gettext("Exclude"), "false"}
-          ]}
-        />
-        <button class="btn btn-ghost btn-sm">{gettext("Save")}</button>
-      </.form>
       <p :if={@error} role="alert" class="alert alert-error">{@error}</p>
-      <div :if={@can_write} class="flex flex-wrap gap-3 items-end">
-        <.form
-          for={to_form(@gallery, as: :gallery)}
-          id={"#{@id}-layout"}
-          phx-change="layout"
-          class="flex flex-wrap gap-3 items-end"
+      <div class="flex flex-col gap-6 xl:flex-row xl:items-start">
+        <div class="flex min-w-0 flex-1 flex-col gap-6">
+          <section class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2 class="text-lg font-semibold">{gettext("Images")}</h2>
+              <span :if={@pages != []} class="badge badge-ghost badge-sm">
+                {length(@gallery["images"])}
+              </span>
+              <span :if={@sortable} class="text-sm text-base-content/60">
+                {gettext("Drag to change the order.")}
+              </span>
+              <button
+                :if={@can_write}
+                type="button"
+                class="btn btn-primary btn-sm ml-auto"
+                phx-click="pick"
+              >
+                <.icon name="hero-plus" class="size-4" /> {gettext("Add images")}
+              </button>
+            </div>
+            <p
+              :if={@pages == []}
+              class="rounded-box border border-dashed border-base-300 p-8 text-center text-base-content/70"
+            >
+              {gettext("This gallery has no images yet.")}
+            </p>
+            <.draggable_list
+              :if={@pages != []}
+              id={"#{@id}-images-#{@sortable}-#{@generation}"}
+              cols="grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 2xl:grid-cols-8"
+              draggable={@sortable}
+              items={@gallery["images"]}
+              item_id={& &1["id"]}
+              on_reorder="order"
+            >
+              <:item :let={image}>
+                <div class="group relative aspect-square overflow-hidden rounded-box bg-base-200">
+                  <img
+                    :if={file = @by_id[image["file"]]}
+                    src={file.thumb}
+                    alt={image["alt"]}
+                    title={file.name}
+                    draggable="false"
+                    loading="lazy"
+                    class="block h-full w-full select-none object-cover"
+                  />
+                  <span :if={!@by_id[image["file"]]} class="p-2 text-sm">{gettext("Image unavailable")}</span>
+                  <button
+                    :if={index = @photo_index[image["id"]]}
+                    type="button"
+                    phx-click={PhotoGallery.open("#{@id}-lightbox", index)}
+                    class="sortable-ignore absolute left-1 top-1 btn btn-circle btn-sm"
+                    aria-label={gettext("Preview image")}
+                    title={gettext("Preview image")}
+                  >
+                    <.icon name="hero-eye" class="size-4" />
+                  </button>
+                  <.table_row_menu
+                    :if={@can_write}
+                    id={"actions-#{image["id"]}"}
+                    label={gettext("Image actions")}
+                    class="sortable-ignore !absolute right-1 top-1"
+                    trigger_class="bg-base-100"
+                    trigger_size="sm"
+                  >
+                    <.table_row_menu_button
+                      phx-click="edit_image"
+                      phx-value-id={image["id"]}
+                      icon="hero-pencil"
+                      label={gettext("Image details")}
+                    />
+                    <.table_row_menu_button
+                      phx-click="remove"
+                      phx-value-id={image["id"]}
+                      icon="hero-x-mark"
+                      label={gettext("Remove from gallery")}
+                    />
+                  </.table_row_menu>
+                </div>
+              </:item>
+            </.draggable_list>
+          </section>
+          <section :if={@pages != []} class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 class="text-lg font-semibold">{gettext("Page preview")}</h2>
+              <span class="text-sm text-base-content/60">
+                {gettext("A sketch of each page. The Pages tab shows the book as it is typeset.")}
+              </span>
+              <.link navigate={Paths.pages(@book.uuid)} class="link text-sm ml-auto">
+                {gettext("Open Pages")}
+              </.link>
+            </div>
+            <div class="grid grid-cols-2 gap-4 rounded-box bg-base-200 p-4 sm:grid-cols-3 sm:p-6 2xl:grid-cols-4">
+              <div :for={{page, number} <- Enum.with_index(@pages, 1)}>
+                <div class="flex aspect-[2/3] flex-col overflow-hidden bg-white p-3 text-black shadow ring-1 ring-black/10">
+                  <p
+                    :if={number == 1 && @gallery["title"]}
+                    class="shrink-0 truncate pb-3 pt-4 text-base"
+                  >
+                    {@chapter.title}
+                  </p>
+                  <div class={[
+                    "flex min-h-0 flex-1",
+                    frame_down(@gallery["vertical"]),
+                    frame_across(@gallery["horizontal"])
+                  ]}>
+                    <div class={[
+                      "grid min-h-0 min-w-0 gap-2",
+                      grid(@gallery["layout"]),
+                      frame_width(@gallery["width"]),
+                      frame_height(@gallery["height"])
+                    ]}>
+                      <figure
+                        :for={image <- page}
+                        class="relative flex min-h-0 min-w-0 flex-col overflow-hidden"
+                      >
+                        <img
+                          :if={file = @by_id[image["file"]]}
+                          src={file.url}
+                          alt={image["alt"]}
+                          loading="lazy"
+                          class={[
+                            "min-h-0 w-full flex-1",
+                            if(@gallery["fit"] == "cover",
+                              do: "object-cover",
+                              else: "object-contain"
+                            ),
+                            position(image["position"])
+                          ]}
+                        />
+                        <span :if={!@by_id[image["file"]]}>{gettext("Image unavailable")}</span>
+                        <figcaption
+                          :if={
+                            (@gallery["captions"] && image["caption"] != "") ||
+                              (@gallery["credits"] && image["credit"] != "")
+                          }
+                          class={[
+                            "px-2 py-1 break-words",
+                            caption_place(@gallery["caption_place"]),
+                            caption_align(@gallery["caption_align"], image["position"]),
+                            caption_size(@gallery["caption_size"]),
+                            @gallery["caption_style"] != "regular" && "italic"
+                          ]}
+                        >
+                          <span :if={@gallery["captions"]}>{image["caption"]}</span>
+                          <small
+                            :if={@gallery["credits"]}
+                            class={[
+                              "not-italic opacity-70",
+                              if(@gallery["credit_line"], do: "block", else: "ms-1")
+                            ]}
+                          >{image["credit"]}</small>
+                        </figcaption>
+                      </figure>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-1 text-center text-sm text-base-content/60">
+                  {gettext("Page %{number}", number: number)}
+                </p>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside
+          :if={@can_write}
+          class="flex w-full shrink-0 flex-col gap-5 xl:sticky xl:top-4 xl:w-80"
         >
-          <.select
-            id={"#{@id}-page-layout"}
-            name="gallery[layout]"
-            value={@gallery["layout"]}
-            label={gettext("Page layout")}
-            options={[
-              {gettext("One per page"), "single"},
-              {gettext("Two stacked"), "stacked"},
-              {gettext("Two side by side"), "side"},
-              {gettext("Four in a grid"), "grid"}
-            ]}
-          />
-          <.select
-            id={"#{@id}-fit"}
-            name="gallery[fit]"
-            value={@gallery["fit"]}
-            label={gettext("Image sizing")}
-            options={[{gettext("Fit entire image"), "contain"}, {gettext("Fill frame"), "cover"}]}
-          />
-          <label class="flex items-center gap-2"><input
-            type="hidden"
-            name="gallery[captions]"
-            value="false"
-          /><input
-            class="checkbox"
-            type="checkbox"
-            name="gallery[captions]"
-            value="true"
-            checked={@gallery["captions"]}
-          />{gettext("Show captions")}</label>
-          <label class="flex items-center gap-2"><input
-            type="hidden"
-            name="gallery[title]"
-            value="false"
-          /><input
-            class="checkbox"
-            type="checkbox"
-            name="gallery[title]"
-            value="true"
-            checked={@gallery["title"]}
-          />{gettext("Show title on the page")}</label>
-          <.select
-            id={"#{@id}-width"}
-            name="gallery[width]"
-            value={@gallery["width"]}
-            label={gettext("Frame width")}
-            options={sizes()}
-          />
-          <.select
-            id={"#{@id}-height"}
-            name="gallery[height]"
-            value={@gallery["height"]}
-            label={gettext("Frame height")}
-            options={sizes()}
-          />
-          <.select
-            id={"#{@id}-vertical"}
-            name="gallery[vertical]"
-            value={@gallery["vertical"]}
-            label={gettext("Vertical position")}
-            options={[
-              {gettext("Top"), "top"},
-              {gettext("Center"), "center"},
-              {gettext("Bottom"), "bottom"}
-            ]}
-          />
-          <.select
-            id={"#{@id}-horizontal"}
-            name="gallery[horizontal]"
-            value={@gallery["horizontal"]}
-            label={gettext("Horizontal position")}
-            options={[
-              {gettext("Left"), "left"},
-              {gettext("Center"), "center"},
-              {gettext("Right"), "right"}
-            ]}
-          />
-        </.form>
-        <button type="button" class="btn btn-primary btn-sm" phx-click="pick">{gettext("Add images")}</button>
+          <.form
+            :let={f}
+            for={to_form(Chapters.change_chapter(@chapter))}
+            id="gallery-properties"
+            phx-change="properties"
+            phx-submit="properties"
+          >
+            <fieldset class="flex flex-col gap-2">
+              <legend class="mb-2 text-sm font-medium">{gettext("Gallery")}</legend>
+              <label class="flex items-center gap-2 text-sm">
+                <span class="w-28 shrink-0 text-base-content/70">{gettext("Title")}</span>
+                <input
+                  type="text"
+                  id={f[:title].id}
+                  name={f[:title].name}
+                  value={f[:title].value}
+                  class="input input-sm min-w-0 flex-1"
+                  phx-debounce="blur"
+                  required
+                />
+              </label>
+              <label class="flex items-center gap-2 text-sm">
+                <span class="w-28 shrink-0 text-base-content/70">{gettext("In contents")}</span>
+                <select
+                  id={f[:include_in_contents].id}
+                  name={f[:include_in_contents].name}
+                  class="select select-sm min-w-0 flex-1"
+                >
+                  <option
+                    :for={
+                      {label, value} <- [
+                        {gettext("Use type default"), ""},
+                        {gettext("Include"), "true"},
+                        {gettext("Exclude"), "false"}
+                      ]
+                    }
+                    value={value}
+                    selected={value == to_string(f[:include_in_contents].value)}
+                  >
+                    {label}
+                  </option>
+                </select>
+              </label>
+            </fieldset>
+          </.form>
+          <.form
+            for={to_form(@gallery, as: :gallery)}
+            id={"#{@id}-layout"}
+            phx-change="layout"
+            class="flex flex-col gap-5"
+          >
+            <fieldset class="flex flex-col gap-2">
+              <legend class="mb-2 text-sm font-medium">{gettext("Page")}</legend>
+              <.choice
+                id={"#{@id}-page-layout"}
+                option="layout"
+                label={gettext("Images")}
+                value={@gallery["layout"]}
+                options={[
+                  {gettext("One per page"), "single"},
+                  {gettext("Two stacked"), "stacked"},
+                  {gettext("Two side by side"), "side"},
+                  {gettext("Four in a grid"), "grid"}
+                ]}
+              />
+              <.choice
+                id={"#{@id}-fit"}
+                option="fit"
+                label={gettext("Image sizing")}
+                value={@gallery["fit"]}
+                options={[{gettext("Fit entire image"), "contain"}, {gettext("Fill frame"), "cover"}]}
+              />
+              <.switch
+                option="title"
+                label={gettext("Show title on the page")}
+                checked={@gallery["title"]}
+              />
+            </fieldset>
+            <fieldset class="flex flex-col gap-2">
+              <legend class="mb-2 text-sm font-medium">{gettext("Frame")}</legend>
+              <p class="text-sm text-base-content/60">
+                {gettext("The part of the page the images are arranged in.")}
+              </p>
+              <.choice
+                id={"#{@id}-width"}
+                option="width"
+                label={gettext("Width")}
+                value={@gallery["width"]}
+                options={sizes()}
+              />
+              <.choice
+                id={"#{@id}-height"}
+                option="height"
+                label={gettext("Height")}
+                value={@gallery["height"]}
+                options={sizes()}
+              />
+              <.choice
+                id={"#{@id}-vertical"}
+                option="vertical"
+                label={gettext("Vertical")}
+                value={@gallery["vertical"]}
+                options={[
+                  {gettext("Top"), "top"},
+                  {gettext("Center"), "center"},
+                  {gettext("Bottom"), "bottom"}
+                ]}
+              />
+              <.choice
+                id={"#{@id}-horizontal"}
+                option="horizontal"
+                label={gettext("Horizontal")}
+                value={@gallery["horizontal"]}
+                options={[
+                  {gettext("Left"), "left"},
+                  {gettext("Center"), "center"},
+                  {gettext("Right"), "right"}
+                ]}
+              />
+            </fieldset>
+            <fieldset class="flex flex-col gap-2">
+              <legend class="mb-2 text-sm font-medium">{gettext("Captions")}</legend>
+              <.switch
+                option="captions"
+                label={gettext("Show captions")}
+                checked={@gallery["captions"]}
+              />
+              <.switch option="credits" label={gettext("Show credits")} checked={@gallery["credits"]} />
+              <div class={["flex flex-col gap-2", !@noted && "opacity-50"]}>
+                <div class={!@gallery["credits"] && @noted && "opacity-50"}>
+                  <.switch
+                    option="credit_line"
+                    label={gettext("Credit on its own line")}
+                    checked={@gallery["credit_line"]}
+                  />
+                </div>
+                <.choice
+                  id={"#{@id}-caption-place"}
+                  option="caption_place"
+                  label={gettext("Position")}
+                  value={@gallery["caption_place"]}
+                  options={[
+                    {gettext("Below the image"), "below"},
+                    {gettext("Above the image"), "above"},
+                    {gettext("Over the image"), "over"}
+                  ]}
+                />
+                <.choice
+                  id={"#{@id}-caption-align"}
+                  option="caption_align"
+                  label={gettext("Alignment")}
+                  value={@gallery["caption_align"]}
+                  options={[
+                    {gettext("As the image"), "image"},
+                    {gettext("Left"), "left"},
+                    {gettext("Center"), "center"},
+                    {gettext("Right"), "right"}
+                  ]}
+                />
+                <.choice
+                  id={"#{@id}-caption-size"}
+                  option="caption_size"
+                  label={gettext("Size")}
+                  value={@gallery["caption_size"]}
+                  options={[
+                    {gettext("Small"), "small"},
+                    {gettext("Medium"), "medium"},
+                    {gettext("Large"), "large"}
+                  ]}
+                />
+                <.choice
+                  id={"#{@id}-caption-style"}
+                  option="caption_style"
+                  label={gettext("Style")}
+                  value={@gallery["caption_style"]}
+                  options={[{gettext("Italic"), "italic"}, {gettext("Regular"), "regular"}]}
+                />
+              </div>
+              <p class="text-sm text-base-content/60">
+                {gettext("A caption and a credit are written per image, under Image details.")}
+              </p>
+            </fieldset>
+          </.form>
+        </aside>
       </div>
       <.modal
         :if={@picking && @can_write && @library}
@@ -383,64 +688,6 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
           parent_uploads={@uploads}
         />
       </.modal>
-      <p :if={@pages == []} class="text-base-content/70">
-        {gettext("This gallery has no images yet.")}
-      </p>
-      <.draggable_list
-        :if={@pages != []}
-        id={"#{@id}-images-#{@sortable}-#{@generation}"}
-        cols="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
-        draggable={@sortable}
-        items={@gallery["images"]}
-        item_id={& &1["id"]}
-        on_reorder="order"
-      >
-        <:item :let={image}>
-          <div class="group relative aspect-square overflow-hidden rounded-box bg-base-200">
-            <img
-              :if={file = @by_id[image["file"]]}
-              src={file.thumb}
-              alt={image["alt"]}
-              title={file.name}
-              draggable="false"
-              loading="lazy"
-              class="block h-full w-full select-none object-cover"
-            />
-            <span :if={!@by_id[image["file"]]} class="p-2 text-sm">{gettext("Image unavailable")}</span>
-            <button
-              :if={index = @photo_index[image["id"]]}
-              type="button"
-              phx-click={PhotoGallery.open("#{@id}-lightbox", index)}
-              class="sortable-ignore absolute left-1 top-1 btn btn-circle btn-sm"
-              aria-label={gettext("Preview image")}
-              title={gettext("Preview image")}
-            >
-              <.icon name="hero-eye" class="size-4" />
-            </button>
-            <.table_row_menu
-              :if={@can_write}
-              id={"actions-#{image["id"]}"}
-              label={gettext("Image actions")}
-              class="sortable-ignore !absolute right-1 top-1"
-              trigger_class="bg-base-100"
-              trigger_size="sm"
-            >
-              <.table_row_menu_button
-                phx-click="edit_image"
-                phx-value-id={image["id"]}
-                icon="hero-pencil"
-                label={gettext("Image details")}
-              />
-              <.table_row_menu_button
-                phx-click="remove"
-                phx-value-id={image["id"]}
-                icon="hero-x-mark"
-                label={gettext("Remove from gallery")}
-              />
-            </.table_row_menu>
-          </div>
-        </:item>
-      </.draggable_list>
       <PhotoGallery.photo_gallery
         :if={@photos != []}
         id={"#{@id}-lightbox"}
@@ -492,45 +739,6 @@ defmodule PhoenixKitBooks.Web.GalleryLive do
           <button class="btn btn-primary btn-sm justify-self-start">{gettext("Save")}</button>
         </.form>
       </.modal>
-      <h2 :if={@pages != []} class="text-lg font-semibold">{gettext("Page preview")}</h2>
-      <div :if={@pages != []} class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div :for={{page, number} <- Enum.with_index(@pages, 1)}>
-          <div class={[
-            "flex aspect-[2/3] overflow-hidden border border-base-300 bg-white p-3 text-black",
-            frame_down(@gallery["vertical"]),
-            frame_across(@gallery["horizontal"])
-          ]}>
-            <div class={[
-              "grid min-h-0 min-w-0 gap-2",
-              grid(@gallery["layout"]),
-              frame_width(@gallery["width"]),
-              frame_height(@gallery["height"])
-            ]}>
-              <figure :for={image <- page} class="flex min-h-0 min-w-0 flex-col overflow-hidden">
-                <img
-                  :if={file = @by_id[image["file"]]}
-                  src={file.url}
-                  alt={image["alt"]}
-                  loading="lazy"
-                  class={[
-                    "min-h-0 w-full flex-1",
-                    if(@gallery["fit"] == "cover", do: "object-cover", else: "object-contain"),
-                    position(image["position"])
-                  ]}
-                />
-                <span :if={!@by_id[image["file"]]}>{gettext("Image unavailable")}</span>
-                <figcaption
-                  :if={(@gallery["captions"] && image["caption"] != "") || image["credit"] != ""}
-                  class="px-2 py-1 text-sm break-words"
-                >
-                  <p :if={@gallery["captions"]}>{image["caption"]}</p><small>{image["credit"]}</small>
-                </figcaption>
-              </figure>
-            </div>
-          </div>
-          <p class="mt-1 text-sm text-base-content/60">{gettext("Page %{number}", number: number)}</p>
-        </div>
-      </div>
     </div>
     """
   end

@@ -97,6 +97,17 @@ defmodule PhoenixKitBooks.Pages do
     )
   end
 
+  @doc "How many pages the book has for `format`, as a printer would get it."
+  @spec count(Book.t(), Format.t()) :: {:ok, non_neg_integer()} | {:error, Typesetter.error()}
+  def count(%Book{} = book, %Format{kind: "pdf"} = format) do
+    items = Chapters.read_outline(book)
+
+    with {:ok, pages} <-
+           draw(book, format, items, @screen_variants, &Typesetter.svg/2, bleed: true) do
+      {:ok, length(pages)}
+    end
+  end
+
   @doc """
   What a check of the book reads from its pages as a printer would get them
   for `format`: how many there are, and every image with the page it is on

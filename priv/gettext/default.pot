@@ -11,7 +11,8 @@
 msgid ""
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:255
+#: lib/phoenix_kit_books.ex:268
+#: lib/phoenix_kit_books/web/book_cover_live.ex:48
 #: lib/phoenix_kit_books/web/book_formats_live.ex:38
 #: lib/phoenix_kit_books/web/book_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:28
@@ -29,7 +30,7 @@ msgstr ""
 msgid "Books you create will be listed here."
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:263
+#: lib/phoenix_kit_books.ex:277
 #, elixir-autogen, elixir-format
 msgid "Manage books"
 msgstr ""
@@ -39,42 +40,42 @@ msgstr ""
 msgid "No books yet"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:80
+#: lib/phoenix_kit_books/errors.ex:87
 #, elixir-autogen, elixir-format
 msgid "Something went wrong. Try again."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:51
+#: lib/phoenix_kit_books/errors.ex:58
 #, elixir-autogen, elixir-format
 msgid "That no longer exists."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:70
+#: lib/phoenix_kit_books/errors.ex:77
 #, elixir-autogen, elixir-format
 msgid "The chapter list changed while you were reordering it. Reload the page and try again."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:67
+#: lib/phoenix_kit_books/errors.ex:74
 #, elixir-autogen, elixir-format
 msgid "This chapter is too long to save. Split it into two chapters."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:54
+#: lib/phoenix_kit_books/errors.ex:61
 #, elixir-autogen, elixir-format
 msgid "This chapter was saved by someone else since you opened it. Reload it to see their version."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:63
+#: lib/phoenix_kit_books/errors.ex:70
 #, elixir-autogen, elixir-format
 msgid "This text contains a character a chapter cannot hold. Remove it and save again."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:50
+#: lib/phoenix_kit_books/errors.ex:57
 #, elixir-autogen, elixir-format
 msgid "You do not have permission to do that."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_header.ex:62
+#: lib/phoenix_kit_books/web/book_header.ex:63
 #, elixir-autogen, elixir-format
 msgid "%{count} chapter"
 msgid_plural "%{count} chapters"
@@ -88,7 +89,7 @@ msgid_plural "%{count} revisions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_books/web/book_header.ex:63
+#: lib/phoenix_kit_books/web/book_header.ex:64
 #: lib/phoenix_kit_books/web/book_live.ex:660
 #, elixir-autogen, elixir-format
 msgid "%{count} word"
@@ -101,13 +102,13 @@ msgstr[1] ""
 msgid "All books"
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:256
+#: lib/phoenix_kit_books.ex:269
 #: lib/phoenix_kit_books/web/book_live.ex:26
 #, elixir-autogen, elixir-format
 msgid "Book"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:987
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1080
 #: lib/phoenix_kit_books/web/book_live.ex:629
 #: lib/phoenix_kit_books/web/book_properties_live.ex:635
 #: lib/phoenix_kit_books/web/chapter_live.ex:738
@@ -186,7 +187,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:985
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1078
 #: lib/phoenix_kit_books/web/book_live.ex:561
 #: lib/phoenix_kit_books/web/book_properties_live.ex:632
 #: lib/phoenix_kit_books/web/chapter_live.ex:850
@@ -240,7 +241,7 @@ msgstr ""
 msgid "“%{title}” was restored."
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:261
+#: lib/phoenix_kit_books.ex:275
 #: lib/phoenix_kit_books/schemas/chapter.ex:76
 #: lib/phoenix_kit_books/web/chapter_live.ex:26
 #, elixir-autogen, elixir-format
@@ -329,7 +330,7 @@ msgstr ""
 msgid "BISAC or Thema codes, separated by commas. The same in every language."
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:257
+#: lib/phoenix_kit_books.ex:270
 #: lib/phoenix_kit_books/web/book_properties_live.ex:49
 #, elixir-autogen, elixir-format
 msgid "Book properties"
@@ -457,7 +458,7 @@ msgstr ""
 msgid "Place of publication"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_header.ex:70
+#: lib/phoenix_kit_books/web/book_header.ex:71
 #: lib/phoenix_kit_books/web/book_properties_live.ex:308
 #: lib/phoenix_kit_books/web/books_live.ex:177
 #: lib/phoenix_kit_books/web/books_live.ex:178
@@ -470,8 +471,9 @@ msgstr ""
 msgid "Publisher"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:801
-#: lib/phoenix_kit_books/web/book_formats_live.ex:802
+#: lib/phoenix_kit_books/web/book_cover_live.ex:623
+#: lib/phoenix_kit_books/web/book_formats_live.ex:874
+#: lib/phoenix_kit_books/web/book_formats_live.ex:875
 #: lib/phoenix_kit_books/web/book_properties_live.ex:767
 #: lib/phoenix_kit_books/web/book_properties_live.ex:768
 #, elixir-autogen, elixir-format
@@ -606,7 +608,7 @@ msgstr ""
 msgid "Save draft"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:60
+#: lib/phoenix_kit_books/errors.ex:67
 #, elixir-autogen, elixir-format
 msgid "Your draft changed in another tab. Copy any unsaved edits before reloading."
 msgstr ""
@@ -711,7 +713,7 @@ msgid "Section"
 msgstr ""
 
 #: lib/phoenix_kit_books/schemas/chapter.ex:82
-#: lib/phoenix_kit_books/web/book_formats_live.ex:408
+#: lib/phoenix_kit_books/web/book_formats_live.ex:424
 #, elixir-autogen, elixir-format
 msgid "Table of contents"
 msgstr ""
@@ -726,7 +728,7 @@ msgstr ""
 msgid "This generated page already exists in the outline."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:48
+#: lib/phoenix_kit_books/errors.ex:55
 #, elixir-autogen, elixir-format
 msgid "This page is generated from the book outline or properties."
 msgstr ""
@@ -823,7 +825,7 @@ msgstr ""
 msgid "Line spacing"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:402
+#: lib/phoenix_kit_books/web/book_formats_live.ex:418
 #: lib/phoenix_kit_books/web/book_pages_live.ex:431
 #: lib/phoenix_kit_books/web/gallery_live.ex:219
 #: lib/phoenix_kit_books/web/gallery_live.ex:668
@@ -837,7 +839,7 @@ msgstr ""
 msgid "Monospace"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:401
+#: lib/phoenix_kit_books/web/book_formats_live.ex:417
 #: lib/phoenix_kit_books/web/writing_appearance.ex:117
 #, elixir-autogen, elixir-format
 msgid "Narrow"
@@ -865,7 +867,7 @@ msgstr ""
 msgid "Text size"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:403
+#: lib/phoenix_kit_books/web/book_formats_live.ex:419
 #: lib/phoenix_kit_books/web/writing_appearance.ex:119
 #, elixir-autogen, elixir-format
 msgid "Wide"
@@ -892,7 +894,7 @@ msgstr ""
 msgid "Alt text"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:580
+#: lib/phoenix_kit_books/web/book_formats_live.ex:633
 #: lib/phoenix_kit_books/web/gallery_live.ex:604
 #: lib/phoenix_kit_books/web/gallery_live.ex:752
 #, elixir-autogen, elixir-format
@@ -939,7 +941,7 @@ msgstr ""
 msgid "Four in a grid"
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:262
+#: lib/phoenix_kit_books.ex:276
 #: lib/phoenix_kit_books/schemas/chapter.ex:81
 #: lib/phoenix_kit_books/web/gallery_live.ex:30
 #: lib/phoenix_kit_books/web/gallery_live.ex:498
@@ -959,7 +961,7 @@ msgstr ""
 msgid "Image unavailable"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:577
+#: lib/phoenix_kit_books/web/book_formats_live.ex:630
 #: lib/phoenix_kit_books/web/book_pages_live.ex:377
 #: lib/phoenix_kit_books/web/book_pages_live.ex:433
 #: lib/phoenix_kit_books/web/gallery_live.ex:613
@@ -985,7 +987,7 @@ msgstr ""
 msgid "Remove from gallery"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:578
+#: lib/phoenix_kit_books/web/book_formats_live.ex:631
 #: lib/phoenix_kit_books/web/book_pages_live.ex:379
 #: lib/phoenix_kit_books/web/gallery_live.ex:615
 #: lib/phoenix_kit_books/web/gallery_live.ex:658
@@ -999,7 +1001,7 @@ msgstr ""
 msgid "Show captions"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:45
+#: lib/phoenix_kit_books/errors.ex:52
 #, elixir-autogen, elixir-format
 msgid "The gallery changed. Review the current order and try again."
 msgstr ""
@@ -1009,7 +1011,7 @@ msgstr ""
 msgid "This gallery has no images yet."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:579
+#: lib/phoenix_kit_books/web/book_formats_live.ex:632
 #: lib/phoenix_kit_books/web/gallery_live.ex:602
 #: lib/phoenix_kit_books/web/gallery_live.ex:751
 #, elixir-autogen, elixir-format
@@ -1058,7 +1060,7 @@ msgstr ""
 msgid "Add images from the book's media"
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:258
+#: lib/phoenix_kit_books.ex:271
 #, elixir-autogen, elixir-format
 msgid "Book media"
 msgstr ""
@@ -1073,7 +1075,7 @@ msgstr ""
 msgid "Images and files added to the book will appear here."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_header.ex:44
+#: lib/phoenix_kit_books/web/book_header.ex:45
 #: lib/phoenix_kit_books/web/book_media_live.ex:27
 #: lib/phoenix_kit_books/web/book_media_live.ex:74
 #, elixir-autogen, elixir-format
@@ -1156,47 +1158,47 @@ msgstr ""
 msgid "The text changed while the figure was open. Select the place and try again."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:734
+#: lib/phoenix_kit_books/web/book_formats_live.ex:787
 #, elixir-autogen, elixir-format
 msgid "Add a PDF for each page size the book is made in, and an EPUB or a web edition."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:985
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1078
 #, elixir-autogen, elixir-format
 msgid "Add format"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:398
+#: lib/phoenix_kit_books/web/book_formats_live.ex:414
 #, elixir-autogen, elixir-format
 msgid "Aligned left"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:395
+#: lib/phoenix_kit_books/web/book_formats_live.ex:411
 #, elixir-autogen, elixir-format
 msgid "At most %{size} px on the long side"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:943
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1036
 #, elixir-autogen, elixir-format
 msgid "Bleed"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:621
+#: lib/phoenix_kit_books/web/book_formats_live.ex:674
 #, elixir-autogen, elixir-format
 msgid "Bleed: %{edges} %{unit}"
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:259
+#: lib/phoenix_kit_books.ex:272
 #, elixir-autogen, elixir-format
 msgid "Book formats"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:390
+#: lib/phoenix_kit_books/web/book_formats_live.ex:406
 #, elixir-autogen, elixir-format
 msgid "Chapters and sections"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:389
+#: lib/phoenix_kit_books/web/book_formats_live.ex:405
 #, elixir-autogen, elixir-format
 msgid "Chapters only"
 msgstr ""
@@ -1206,207 +1208,209 @@ msgstr ""
 msgid "Check the format's settings."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:652
+#: lib/phoenix_kit_books/web/book_formats_live.ex:705
 #, elixir-autogen, elixir-format
 msgid "Check this value."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:413
+#: lib/phoenix_kit_books/web/book_formats_live.ex:429
 #, elixir-autogen, elixir-format
 msgid "Colours"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:369
+#: lib/phoenix_kit_books/web/book_formats_live.ex:385
 #, elixir-autogen, elixir-format
 msgid "Custom"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:406
+#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_formats_live.ex:422
 #, elixir-autogen, elixir-format
 msgid "Dark"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:709
+#: lib/phoenix_kit_books/web/book_formats_live.ex:762
 #, elixir-autogen, elixir-format
 msgid "Document units"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:353
+#: lib/phoenix_kit_books/web/book_formats_live.ex:369
 #, elixir-autogen, elixir-format
 msgid "EPUB"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:792
+#: lib/phoenix_kit_books/web/book_formats_live.ex:865
 #, elixir-autogen, elixir-format
 msgid "Edit"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:414
+#: lib/phoenix_kit_books/web/book_formats_live.ex:430
 #, elixir-autogen, elixir-format
 msgid "Embed the book's fonts"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:611
-#: lib/phoenix_kit_books/web/book_formats_live.ex:935
+#: lib/phoenix_kit_books/web/book_formats_live.ex:664
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1028
 #, elixir-autogen, elixir-format
 msgid "Facing pages"
 msgstr ""
 
 #: lib/phoenix_kit_books/web/book_formats_live.ex:37
-#: lib/phoenix_kit_books/web/book_header.ex:45
+#: lib/phoenix_kit_books/web/book_header.ex:46
 #, elixir-autogen, elixir-format
 msgid "Formats"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:366
+#: lib/phoenix_kit_books/web/book_formats_live.ex:382
 #, elixir-autogen, elixir-format
 msgid "Half Letter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:925
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1018
 #: lib/phoenix_kit_books/web/gallery_live.ex:592
 #, elixir-autogen, elixir-format
 msgid "Height"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:415
+#: lib/phoenix_kit_books/web/book_formats_live.ex:431
 #: lib/phoenix_kit_books/web/book_pages_live.ex:413
 #, elixir-autogen, elixir-format
 msgid "Hyphenate words"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:409
+#: lib/phoenix_kit_books/web/book_formats_live.ex:425
 #, elixir-autogen, elixir-format
 msgid "Image size"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:575
+#: lib/phoenix_kit_books/web/book_formats_live.ex:628
 #, elixir-autogen, elixir-format
 msgid "Inner"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:397
+#: lib/phoenix_kit_books/web/book_formats_live.ex:413
 #: lib/phoenix_kit_books/web/book_pages_live.ex:426
 #, elixir-autogen, elixir-format
 msgid "Justified"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:603
-#: lib/phoenix_kit_books/web/book_formats_live.ex:920
+#: lib/phoenix_kit_books/web/book_formats_live.ex:656
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1013
 #, elixir-autogen, elixir-format
 msgid "Landscape"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:416
+#: lib/phoenix_kit_books/web/book_formats_live.ex:432
 #, elixir-autogen, elixir-format
 msgid "Let the reader change text size and colours"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:405
+#: lib/phoenix_kit_books/web/book_cover_live.ex:571
+#: lib/phoenix_kit_books/web/book_formats_live.ex:421
 #, elixir-autogen, elixir-format
 msgid "Light"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:936
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1029
 #, elixir-autogen, elixir-format
 msgid "Margins"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:614
+#: lib/phoenix_kit_books/web/book_formats_live.ex:667
 #, elixir-autogen, elixir-format
 msgid "Margins: %{edges} %{unit}"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:380
+#: lib/phoenix_kit_books/web/book_formats_live.ex:396
 #, elixir-autogen, elixir-format
 msgid "Metric (millimetres)"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:900
+#: lib/phoenix_kit_books/web/book_formats_live.ex:993
 #, elixir-autogen, elixir-format
 msgid "Name (optional)"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:886
+#: lib/phoenix_kit_books/web/book_formats_live.ex:979
 #, elixir-autogen, elixir-format
 msgid "New format: %{kind}"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:618
+#: lib/phoenix_kit_books/web/book_formats_live.ex:671
 #, elixir-autogen, elixir-format
 msgid "No margins"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:399
+#: lib/phoenix_kit_books/web/book_formats_live.ex:415
 #, elixir-autogen, elixir-format
 msgid "One page per chapter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:918
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1011
 #, elixir-autogen, elixir-format
 msgid "Orientation"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:392
+#: lib/phoenix_kit_books/web/book_formats_live.ex:408
 #, elixir-autogen, elixir-format
 msgid "Original size"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:576
+#: lib/phoenix_kit_books/web/book_formats_live.ex:629
 #, elixir-autogen, elixir-format
 msgid "Outer"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:352
+#: lib/phoenix_kit_books/web/book_formats_live.ex:368
 #, elixir-autogen, elixir-format
 msgid "PDF"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:911
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1004
 #, elixir-autogen, elixir-format
 msgid "Page size"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:411
-#: lib/phoenix_kit_books/web/book_header.ex:46
+#: lib/phoenix_kit_books/web/book_formats_live.ex:427
+#: lib/phoenix_kit_books/web/book_header.ex:47
 #: lib/phoenix_kit_books/web/book_pages_live.ex:36
 #: lib/phoenix_kit_books/web/book_pages_live.ex:245
 #, elixir-autogen, elixir-format
 msgid "Pages"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:368
+#: lib/phoenix_kit_books/web/book_formats_live.ex:384
 #, elixir-autogen, elixir-format
 msgid "Pocket"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:604
-#: lib/phoenix_kit_books/web/book_formats_live.ex:920
+#: lib/phoenix_kit_books/web/book_formats_live.ex:657
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1013
 #, elixir-autogen, elixir-format
 msgid "Portrait"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:799
+#: lib/phoenix_kit_books/web/book_formats_live.ex:872
 #, elixir-autogen, elixir-format
 msgid "Remove this format from the book?"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:417
+#: lib/phoenix_kit_books/web/book_formats_live.ex:433
 #, elixir-autogen, elixir-format
 msgid "Show interactive media"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:611
+#: lib/phoenix_kit_books/web/book_formats_live.ex:664
 #, elixir-autogen, elixir-format
 msgid "Single pages"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:410
+#: lib/phoenix_kit_books/web/book_formats_live.ex:426
 #, elixir-autogen, elixir-format
 msgid "Text alignment"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:412
+#: lib/phoenix_kit_books/web/book_formats_live.ex:428
 #, elixir-autogen, elixir-format
 msgid "Text column"
 msgstr ""
@@ -1421,52 +1425,52 @@ msgstr ""
 msgid "The book has as many formats as it can take."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:404
+#: lib/phoenix_kit_books/web/book_formats_live.ex:420
 #, elixir-autogen, elixir-format
 msgid "The reader's device decides"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:400
+#: lib/phoenix_kit_books/web/book_formats_live.ex:416
 #, elixir-autogen, elixir-format
 msgid "The whole book on one page"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:732
+#: lib/phoenix_kit_books/web/book_formats_live.ex:785
 #, elixir-autogen, elixir-format
 msgid "This book has no formats yet"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:391
+#: lib/phoenix_kit_books/web/book_formats_live.ex:407
 #, elixir-autogen, elixir-format
 msgid "Three levels of headings"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:381
+#: lib/phoenix_kit_books/web/book_formats_live.ex:397
 #, elixir-autogen, elixir-format
 msgid "US (inches)"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:365
+#: lib/phoenix_kit_books/web/book_formats_live.ex:381
 #, elixir-autogen, elixir-format
 msgid "US Legal"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:364
+#: lib/phoenix_kit_books/web/book_formats_live.ex:380
 #, elixir-autogen, elixir-format
 msgid "US Letter"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:367
+#: lib/phoenix_kit_books/web/book_formats_live.ex:383
 #, elixir-autogen, elixir-format
 msgid "US Trade"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:354
+#: lib/phoenix_kit_books/web/book_formats_live.ex:370
 #, elixir-autogen, elixir-format
 msgid "Web edition"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:925
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1018
 #: lib/phoenix_kit_books/web/gallery_live.ex:585
 #, elixir-autogen, elixir-format
 msgid "Width"
@@ -1482,7 +1486,7 @@ msgstr ""
 msgid "Blocks on page %{number}"
 msgstr ""
 
-#: lib/phoenix_kit_books.ex:260
+#: lib/phoenix_kit_books.ex:273
 #, elixir-autogen, elixir-format
 msgid "Book pages"
 msgstr ""
@@ -1522,7 +1526,7 @@ msgstr ""
 msgid "Previous pages"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:41
+#: lib/phoenix_kit_books/errors.ex:48
 #, elixir-autogen, elixir-format
 msgid "The book could not be typeset."
 msgstr ""
@@ -1565,7 +1569,7 @@ msgstr ""
 msgid "Chapter title"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:37
+#: lib/phoenix_kit_books/errors.ex:44
 #, elixir-autogen, elixir-format
 msgid "Check the page template's settings."
 msgstr ""
@@ -1652,7 +1656,7 @@ msgstr ""
 msgid "Chapter opening"
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:36
+#: lib/phoenix_kit_books/errors.ex:43
 #, elixir-autogen, elixir-format
 msgid "Check the text styles."
 msgstr ""
@@ -1690,7 +1694,7 @@ msgstr ""
 msgid "Loose"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:383
+#: lib/phoenix_kit_books/web/book_formats_live.ex:399
 #: lib/phoenix_kit_books/web/book_pages_live.ex:435
 #, elixir-autogen, elixir-format
 msgid "None"
@@ -1776,21 +1780,21 @@ msgstr ""
 msgid "Typeface"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:813
-#: lib/phoenix_kit_books/web/book_formats_live.ex:856
+#: lib/phoenix_kit_books/web/book_formats_live.ex:886
+#: lib/phoenix_kit_books/web/book_formats_live.ex:938
 #, elixir-autogen, elixir-format
 msgid "%{count} page"
 msgid_plural "%{count} pages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:869
+#: lib/phoenix_kit_books/web/book_formats_live.ex:962
 #: lib/phoenix_kit_books/web/book_pages_live.ex:503
 #, elixir-autogen, elixir-format
 msgid "Download"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:783
+#: lib/phoenix_kit_books/web/book_formats_live.ex:836
 #: lib/phoenix_kit_books/web/book_pages_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "Generate PDF"
@@ -1802,22 +1806,22 @@ msgstr ""
 msgid "The PDF was generated and kept in the book's media."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:35
+#: lib/phoenix_kit_books/errors.ex:42
 #, elixir-autogen, elixir-format
 msgid "The file could not be kept."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:34
+#: lib/phoenix_kit_books/errors.ex:41
 #, elixir-autogen, elixir-format
 msgid "The site has no storage to keep the file in."
 msgstr ""
 
-#: lib/phoenix_kit_books/errors.ex:33
+#: lib/phoenix_kit_books/errors.ex:40
 #, elixir-autogen, elixir-format
 msgid "This format cannot be generated yet."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:866
+#: lib/phoenix_kit_books/web/book_formats_live.ex:959
 #: lib/phoenix_kit_books/web/book_pages_live.ex:493
 #, elixir-autogen, elixir-format
 msgid "Open"
@@ -1959,170 +1963,374 @@ msgstr ""
 msgid "The images run to the edges of the page: no margins, header, footer or title, and a caption stands over its image."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:625
-#: lib/phoenix_kit_books/web/book_formats_live.ex:945
+#: lib/phoenix_kit_books/web/book_formats_live.ex:678
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1038
 #, elixir-autogen, elixir-format
 msgid "For a printer"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:947
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1040
 #, elixir-autogen, elixir-format
 msgid "The file is made without bookmarks, links and transparency."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:521
+#: lib/phoenix_kit_books/web/book_formats_live.ex:537
 #, elixir-autogen, elixir-format
 msgid "%{count} image cannot be read and prints as a grey box."
 msgid_plural "%{count} images cannot be read and print as grey boxes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:508
+#: lib/phoenix_kit_books/web/book_formats_live.ex:524
 #, elixir-autogen, elixir-format
 msgid "A gallery fills its pages, but the format has no bleed: a white strip may show at the edge. Set a bleed of %{need} at the top, the bottom and the outer edge."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:384
+#: lib/phoenix_kit_books/web/book_formats_live.ex:400
 #, elixir-autogen, elixir-format
 msgid "Amazon KDP paperback"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:530
+#: lib/phoenix_kit_books/web/book_formats_live.ex:546
 #, elixir-autogen, elixir-format
 msgid "An image on page %{page} has %{have} pixels to the inch at the size it is printed; %{need} are needed."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:386
+#: lib/phoenix_kit_books/web/book_formats_live.ex:402
 #, elixir-autogen, elixir-format
 msgid "Black ink, cream paper"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:385
+#: lib/phoenix_kit_books/web/book_formats_live.ex:401
 #, elixir-autogen, elixir-format
 msgid "Black ink, white paper"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:770
+#: lib/phoenix_kit_books/web/book_formats_live.ex:823
 #, elixir-autogen, elixir-format
 msgid "Check"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:953
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1046
 #, elixir-autogen, elixir-format
 msgid "Checked for"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:961
+#: lib/phoenix_kit_books/web/book_formats_live.ex:1054
 #, elixir-autogen, elixir-format
 msgid "Ink and paper"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:822
+#: lib/phoenix_kit_books/web/book_formats_live.ex:895
 #, elixir-autogen, elixir-format
 msgid "Nothing found that the printer would refuse."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:388
+#: lib/phoenix_kit_books/web/book_formats_live.ex:404
 #, elixir-autogen, elixir-format
 msgid "Premium colour"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:387
+#: lib/phoenix_kit_books/web/book_formats_live.ex:403
 #, elixir-autogen, elixir-format
 msgid "Standard colour"
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:488
+#: lib/phoenix_kit_books/web/book_formats_live.ex:504
 #, elixir-autogen, elixir-format
 msgid "The bleed at the inner edge must be none."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:442
+#: lib/phoenix_kit_books/web/book_formats_live.ex:458
 #, elixir-autogen, elixir-format
 msgid "The book has %{have} pages; this paper and page size take %{need} at most."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:435
+#: lib/phoenix_kit_books/web/book_formats_live.ex:451
 #, elixir-autogen, elixir-format
 msgid "The book has %{have} pages; this paper takes %{need} at least."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:448
+#: lib/phoenix_kit_books/web/book_formats_live.ex:464
 #, elixir-autogen, elixir-format
 msgid "The format has no margins; a printed page needs them."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:515
+#: lib/phoenix_kit_books/web/book_formats_live.ex:531
 #, elixir-autogen, elixir-format
 msgid "The format is not made for a printer: the file has bookmarks and links, and may have transparency."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:458
+#: lib/phoenix_kit_books/web/book_formats_live.ex:474
 #, elixir-autogen, elixir-format
 msgid "The inner margin is %{have}; a book of %{pages} pages needs %{need} at least."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:429
+#: lib/phoenix_kit_books/web/book_formats_live.ex:445
 #, elixir-autogen, elixir-format
 msgid "The page's height must be %{range}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:428
+#: lib/phoenix_kit_books/web/book_formats_live.ex:444
 #, elixir-autogen, elixir-format
 msgid "The page's width must be %{range}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:452
+#: lib/phoenix_kit_books/web/book_formats_live.ex:468
 #, elixir-autogen, elixir-format
 msgid "The pages do not face, so the wider margin is not at the spine on left-hand pages."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:564
+#: lib/phoenix_kit_books/web/book_formats_live.ex:580
 #, elixir-autogen, elixir-format
 msgid "Captions and credits are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:557
+#: lib/phoenix_kit_books/web/book_formats_live.ex:573
 #, elixir-autogen, elixir-format
 msgid "Footnotes are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:550
+#: lib/phoenix_kit_books/web/book_formats_live.ex:566
 #, elixir-autogen, elixir-format
 msgid "Running footers are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:543
+#: lib/phoenix_kit_books/web/book_formats_live.ex:559
 #, elixir-autogen, elixir-format
 msgid "Running headers are set at %{have} pt; text smaller than %{need} pt may not print clearly."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:502
+#: lib/phoenix_kit_books/web/book_formats_live.ex:518
 #, elixir-autogen, elixir-format
 msgid "The bottom bleed is %{have}; it must be %{need}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:480
+#: lib/phoenix_kit_books/web/book_formats_live.ex:496
 #, elixir-autogen, elixir-format
 msgid "The bottom margin is %{have}; it must be %{need} at least."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:496
+#: lib/phoenix_kit_books/web/book_formats_live.ex:512
 #, elixir-autogen, elixir-format
 msgid "The outer bleed is %{have}; it must be %{need}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:471
+#: lib/phoenix_kit_books/web/book_formats_live.ex:487
 #, elixir-autogen, elixir-format
 msgid "The outer margin is %{have}; it must be %{need} at least."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:499
+#: lib/phoenix_kit_books/web/book_formats_live.ex:515
 #, elixir-autogen, elixir-format
 msgid "The top bleed is %{have}; it must be %{need}."
 msgstr ""
 
-#: lib/phoenix_kit_books/web/book_formats_live.ex:477
+#: lib/phoenix_kit_books/web/book_formats_live.ex:493
 #, elixir-autogen, elixir-format
 msgid "The top margin is %{have}; it must be %{need} at least."
 msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:602
+#, elixir-autogen, elixir-format
+msgid "%{have} pixels to the inch as printed; %{need} are needed"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:564
+#, elixir-autogen, elixir-format
+msgid "A spine has text from 79 pages; this book is thinner."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:367
+#, elixir-autogen, elixir-format
+msgid "Add a PDF format on the Formats tab: the cover is as wide as two of its pages and the spine between them."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:514
+#, elixir-autogen, elixir-format
+msgid "Artwork"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:325
+#, elixir-autogen, elixir-format
+msgid "Back cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:202
+#: lib/phoenix_kit_books/web/book_cover_live.ex:306
+#, elixir-autogen, elixir-format
+msgid "Barcode"
+msgstr ""
+
+#: lib/phoenix_kit_books.ex:274
+#, elixir-autogen, elixir-format
+msgid "Book cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/errors.ex:33
+#, elixir-autogen, elixir-format
+msgid "Check the cover's settings."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#, elixir-autogen, elixir-format
+msgid "Choose an image"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:538
+#, elixir-autogen, elixir-format
+msgid "Colour of the spine and a back without an image"
+msgstr ""
+
+#: lib/phoenix_kit_books/galleries/removal_guard.ex:63
+#: lib/phoenix_kit_books/web/book_cover_live.ex:47
+#: lib/phoenix_kit_books/web/book_formats_live.ex:929
+#: lib/phoenix_kit_books/web/book_header.ex:44
+#, elixir-autogen, elixir-format
+msgid "Cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:932
+#, elixir-autogen, elixir-format
+msgid "Cover template"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:410
+#, elixir-autogen, elixir-format
+msgid "Front and back, each: %{size} (%{pixels})"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:324
+#, elixir-autogen, elixir-format
+msgid "Front cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:856
+#, elixir-autogen, elixir-format
+msgid "Generate cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:498
+#, elixir-autogen, elixir-format
+msgid "Kept clear for the barcode"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:394
+#, elixir-autogen, elixir-format
+msgid "Make a template PDF"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:519
+#, elixir-autogen, elixir-format
+msgid "One image: back, spine and front"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:614
+#, elixir-autogen, elixir-format
+msgid "Replace"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:379
+#, elixir-autogen, elixir-format
+msgid "Shown for"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:536
+#, elixir-autogen, elixir-format
+msgid "Spine"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:569
+#, elixir-autogen, elixir-format
+msgid "Spine text"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:425
+#, elixir-autogen, elixir-format
+msgid "Spine: %{width} for %{count} page"
+msgid_plural "Spine: %{width} for %{count} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:484
+#, elixir-autogen, elixir-format
+msgid "Text stays inside"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:601
+#, elixir-autogen, elixir-format
+msgid "The back cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
+msgstr ""
+
+#: lib/phoenix_kit_books/errors.ex:36
+#: lib/phoenix_kit_books/web/book_formats_live.ex:589
+#, elixir-autogen, elixir-format
+msgid "The cover has no artwork yet. Choose its images on the Cover tab."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:608
+#, elixir-autogen, elixir-format
+msgid "The cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:618
+#, elixir-autogen, elixir-format
+msgid "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:365
+#, elixir-autogen, elixir-format
+msgid "The cover's size comes from a PDF format"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:594
+#, elixir-autogen, elixir-format
+msgid "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:128
+#, elixir-autogen, elixir-format
+msgid "The template was generated and kept in the book's media."
+msgstr ""
+
+#: lib/phoenix_kit_books/errors.ex:38
+#, elixir-autogen, elixir-format
+msgid "This format names no printer to check it for."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:442
+#, elixir-autogen, elixir-format
+msgid "This image was drawn for a spine of %{have}; the book now needs %{need}."
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:558
+#, elixir-autogen, elixir-format
+msgid "Title and author on the spine"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:470
+#, elixir-autogen, elixir-format
+msgid "Trim and folds"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:518
+#, elixir-autogen, elixir-format
+msgid "Two images: front and back"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:326
+#, elixir-autogen, elixir-format
+msgid "Whole cover"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_cover_live.ex:404
+#, elixir-autogen, elixir-format
+msgid "Whole cover: %{size} (%{pixels})"
+msgstr ""
+
+#: lib/phoenix_kit_books/web/book_formats_live.ex:944
+#, elixir-autogen, elixir-format
+msgid "for a book of %{count} page"
+msgid_plural "for a book of %{count} pages"
+msgstr[0] ""
+msgstr[1] ""

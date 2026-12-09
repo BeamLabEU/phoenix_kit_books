@@ -276,6 +276,22 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
     end
   end
 
+  def handle_event("cover", %{"id" => id}, %{assigns: %{generating: nil}} = socket) do
+    %{book: book, formats: formats} = socket.assigns
+    scope = scope(socket)
+
+    case Enum.find(formats, &(&1.uuid == id and &1.kind == "pdf")) do
+      nil ->
+        {:noreply, socket}
+
+      format ->
+        {:noreply,
+         socket
+         |> assign(generating: format.uuid <> ":cover")
+         |> start_async(:generate, fn -> Editions.generate_cover(scope, book, format) end)}
+    end
+  end
+
   def handle_event("delete", %{"id" => id}, socket) do
     %{book: book} = socket.assigns
 
@@ -569,6 +585,43 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
     end
   end
 
+  defp finding(%{check: :cover_unset}, _units),
+    do: gettext("The cover has no artwork yet. Choose its images on the Cover tab.")
+
+  defp finding(%{check: :cover_image, slot: slot} = f, _units) do
+    case slot do
+      "front" ->
+        gettext(
+          "The front cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed.",
+          have: f.have,
+          need: f.need
+        )
+
+      "back" ->
+        gettext(
+          "The back cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed.",
+          have: f.have,
+          need: f.need
+        )
+
+      _ ->
+        gettext(
+          "The cover's image has %{have} pixels to the inch at the size it is printed; %{need} are needed.",
+          have: f.have,
+          need: f.need
+        )
+    end
+  end
+
+  defp finding(%{check: :cover_spine} = f, units),
+    do:
+      gettext(
+        "The cover's image was drawn for a spine of %{have}; a book of %{pages} pages needs %{need}.",
+        have: span(f.have, units),
+        need: span(f.need, units),
+        pages: f.pages
+      )
+
   defp span(micrometres, units),
     do: "#{Units.show(micrometres, units)} #{Units.abbreviation(units)}"
 
@@ -783,6 +836,26 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
               {gettext("Generate PDF")}
             </button>
             <button
+              :if={@can_write && format.kind == "pdf"}
+              id={"cover-#{format.uuid}"}
+              type="button"
+              phx-click="cover"
+              phx-value-id={format.uuid}
+              disabled={@generating != nil}
+              class="btn btn-sm"
+            >
+              <span
+                :if={@generating == format.uuid <> ":cover"}
+                class="loading loading-spinner loading-xs"
+              ></span>
+              <.icon
+                :if={@generating != format.uuid <> ":cover"}
+                name="hero-photo"
+                class="w-4 h-4"
+              />
+              {gettext("Generate cover")}
+            </button>
+            <button
               :if={@can_manage}
               type="button"
               phx-click="edit"
@@ -852,8 +925,28 @@ defmodule PhoenixKitBooks.Web.BookFormatsLive do
             >
               <.icon name="hero-document" class="w-4 h-4 text-base-content/60" />
               <span class="min-w-0 flex-1 truncate">{edition.name}</span>
-              <span :if={is_integer(edition.pages)} class="text-base-content/70">
+              <span :if={edition.part == "cover"} class="badge badge-ghost badge-sm">
+                {gettext("Cover")}
+              </span>
+              <span :if={edition.part == "template"} class="badge badge-ghost badge-sm">
+                {gettext("Cover template")}
+              </span>
+              <span
+                :if={is_integer(edition.pages) && edition.part == "book"}
+                class="text-base-content/70"
+              >
                 {ngettext("%{count} page", "%{count} pages", edition.pages, count: edition.pages)}
+              </span>
+              <span
+                :if={is_integer(edition.pages) && edition.part != "book"}
+                class="text-base-content/70"
+              >
+                {ngettext(
+                  "for a book of %{count} page",
+                  "for a book of %{count} pages",
+                  edition.pages,
+                  count: edition.pages
+                )}
               </span>
               <.file_size :if={edition.size} bytes={edition.size} class="text-base-content/70" />
               <a

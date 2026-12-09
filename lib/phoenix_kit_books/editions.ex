@@ -27,7 +27,7 @@ defmodule PhoenixKitBooks.Editions do
 
   alias PhoenixKit.Modules.Storage
   alias PhoenixKit.Modules.Storage.{File, Folder, URLSigner}
-  alias PhoenixKitBooks.{Books, Formats, Galleries, Pages}
+  alias PhoenixKitBooks.{Books, Covers, Formats, Galleries, Pages}
   alias PhoenixKitBooks.Schemas.{Book, Format}
 
   @folder "Generated"
@@ -39,6 +39,7 @@ defmodule PhoenixKitBooks.Editions do
           format_name: String.t(),
           name: String.t(),
           pages: non_neg_integer() | nil,
+          part: String.t(),
           size: non_neg_integer() | nil,
           at: DateTime.t() | NaiveDateTime.t() | nil,
           url: String.t(),
@@ -65,14 +66,48 @@ defmodule PhoenixKitBooks.Editions do
          {:ok, format} <- Formats.fetch(book, format.uuid),
          {:ok, library} <- Galleries.library(scope, book, create: true),
          {:ok, pdf} <- Pages.pdf(book, format),
-         {:ok, file} <- store(pdf, file_name(book, format), library, Books.user_uuid(scope)),
-         {:ok, file} <- describe(file, format, pdf) do
+         {:ok, file} <- store(pdf, file_name(book, format, nil), library, Books.user_uuid(scope)),
+         {:ok, file} <- describe(file, format, %{"pages" => page_count(pdf)}) do
       file(library, file)
       {:ok, edition(file)}
     end
   end
 
   def generate(_scope, %Book{}, %Format{}), do: {:error, :not_generated}
+
+  @doc """
+  Generates the book's cover for `format` and keeps the file: the one page a
+  printer takes, as wide as the book is thick in that format. With
+  `template: true` it is the page's guides alone, for a designer to draw
+  over; `labels:` are the guides' words.
+
+  The file says which part it is (`"cover"` or `"template"`) and how many
+  pages the book had: a cover is right for that many.
+  `{:error, :cover_missing}` when the cover has no artwork yet.
+  """
+  @spec generate_cover(Books.scope(), Book.t(), Format.t(), keyword()) ::
+          {:ok, edition()} | {:error, term()}
+  def generate_cover(scope, book, format, opts \\ [])
+
+  def generate_cover(scope, %Book{} = book, %Format{kind: "pdf"} = format, opts) do
+    part = if opts[:template], do: "template", else: "cover"
+
+    with {:ok, book} <- Books.fetch_book(scope, book.uuid),
+         :ok <- Books.authorize(scope, book, :write),
+         {:ok, format} <- Formats.fetch(book, format.uuid),
+         true <-
+           (part == "template" or Covers.artwork?(Covers.read(book))) || {:error, :cover_missing},
+         {:ok, library} <- Galleries.library(scope, book, create: true),
+         {:ok, pages} <- Pages.count(book, format),
+         {:ok, pdf} <- Covers.pdf(book, format, pages, opts),
+         {:ok, file} <- store(pdf, file_name(book, format, part), library, Books.user_uuid(scope)),
+         {:ok, file} <- describe(file, format, %{"pages" => pages, "part" => part}) do
+      file(library, file)
+      {:ok, edition(file)}
+    end
+  end
+
+  def generate_cover(_scope, %Book{}, %Format{}, _opts), do: {:error, :not_generated}
 
   @doc "The book's generated files, the newest first, for a caller who may open the book."
   @spec list(Books.scope(), Book.t()) :: [edition()]
@@ -123,12 +158,8 @@ defmodule PhoenixKitBooks.Editions do
   defp stored({:error, :no_buckets_configured}), do: {:error, :no_storage}
   defp stored(_other), do: {:error, :edition_storage}
 
-  defp describe(file, format, pdf) do
-    about = %{
-      "format_uuid" => format.uuid,
-      "format_name" => format_name(format),
-      "pages" => page_count(pdf)
-    }
+  defp describe(file, format, more) do
+    about = Map.merge(%{"format_uuid" => format.uuid, "format_name" => format_name(format)}, more)
 
     case Storage.update_file_metadata(file, &Map.put(&1, @key, about)) do
       {:ok, file} -> {:ok, file}
@@ -173,11 +204,13 @@ defmodule PhoenixKitBooks.Editions do
 
   # ── Naming and reading ─────────────────────────────────────────────
 
-  defp file_name(book, format) do
+  defp file_name(book, format, part) do
     stamp = Calendar.strftime(DateTime.utc_now(), "%Y-%m-%d %H.%M")
 
     name =
-      [Book.title_in(book, nil), format_name(format), stamp] |> Enum.map_join(" - ", &plain/1)
+      [Book.title_in(book, nil), format_name(format), part, stamp]
+      |> Enum.filter(& &1)
+      |> Enum.map_join(" - ", &plain/1)
 
     name <> ".pdf"
   end
@@ -222,6 +255,7 @@ defmodule PhoenixKitBooks.Editions do
       format_name: about["format_name"] || "",
       name: file.original_file_name || file.file_name,
       pages: about["pages"],
+      part: about["part"] || "book",
       size: file.size,
       at: file.inserted_at,
       url: url <> "?dl=1",

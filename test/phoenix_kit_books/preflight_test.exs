@@ -107,6 +107,34 @@ defmodule PhoenixKitBooks.PreflightTest do
              Preflight.findings(settings(), facts(%{texts: [header: 8.4, caption: 6.8]}))
   end
 
+  test "a cover is checked for artwork, its images and the spine one image was drawn for" do
+    cover = %{
+      artwork: true,
+      resolutions: %{},
+      spine: 15_000,
+      bleed: 3_175,
+      drawn: nil,
+      pages: 262
+    }
+
+    found = &Preflight.findings(settings(), facts(%{cover: &1}))
+
+    assert found.(cover) == []
+    assert [%{check: :cover_unset, level: :warning}] = found.(%{cover | artwork: false})
+
+    assert [%{check: :cover_image, slot: "back", have: 150}] =
+             found.(%{cover | resolutions: %{"front" => 300, "back" => 150}})
+
+    # Within what a fold may move, a little off, and an edge left bare.
+    assert found.(%{cover | drawn: 16_000}) == []
+
+    assert [%{check: :cover_spine, level: :warning, have: 12_000, need: 15_000, pages: 262}] =
+             found.(%{cover | drawn: 12_000})
+
+    assert [%{check: :cover_spine, level: :warning}] = found.(%{cover | drawn: 30_000})
+    assert [%{check: :cover_spine, level: :error}] = found.(%{cover | drawn: 8_000})
+  end
+
   test "errors come before warnings" do
     found = Preflight.findings(settings(%{"facing" => false}), facts(%{pages: 10}))
     assert Enum.map(found, & &1.level) == [:error, :warning]

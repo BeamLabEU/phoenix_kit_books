@@ -44,6 +44,7 @@ defmodule PhoenixKitBooks.Test.Router do
         live("/:uuid", BookLive, :show)
         live("/:uuid/properties", BookPropertiesLive, :edit)
         live("/:uuid/media", BookMediaLive, :show)
+        live("/:uuid/cover", BookCoverLive, :show)
         live("/:uuid/formats", BookFormatsLive, :show)
         live("/:uuid/pages", BookPagesLive, :show)
         live("/:uuid/galleries/:gallery", GalleryLive, :edit)

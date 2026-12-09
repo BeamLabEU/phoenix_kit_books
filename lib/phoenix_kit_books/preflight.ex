@@ -25,13 +25,25 @@ defmodule PhoenixKitBooks.Preflight do
       0.875 in past 700; the others 0.25 in, 0.375 in with bleed;
     * bleed of 0.125 in at the top, the bottom and the outside, none inside;
     * images of 300 pixels to the inch, text of 7 pt and more;
-    * no bookmarks, annotations or transparency: a format for a printer.
+    * no bookmarks, annotations or transparency: a format for a printer;
+    * a cover with artwork, its images of 300 pixels to the inch, and one
+      image drawn for the spine the book has (see `PhoenixKitBooks.Covers`).
 
   KDP also refuses "excessive blank pages" and names no number. A book made
   here has at most one between two items, so they are not counted.
   """
 
-  alias PhoenixKitBooks.{Chapters, Figures, Formats, Galleries, Pages, Styles, Typesetter}
+  alias PhoenixKitBooks.{
+    Chapters,
+    Covers,
+    Figures,
+    Formats,
+    Galleries,
+    Pages,
+    Styles,
+    Typesetter
+  }
+
   alias PhoenixKitBooks.Schemas.{Book, Format}
 
   @type finding :: %{required(:level) => :error | :warning, required(:check) => atom()}
@@ -52,6 +64,8 @@ defmodule PhoenixKitBooks.Preflight do
   @bleed_slack 75
 
   @ppi 300
+  # What a fold may move by: 0.0625 in.
+  @spine_slack 1_588
   @text 7.0
   @print_variants ~w(original large medium)
 
@@ -71,7 +85,7 @@ defmodule PhoenixKitBooks.Preflight do
 
     with true <- settings["printer"] != "none" || {:error, :no_printer},
          {:ok, survey} <- Pages.survey(book, format) do
-      facts = facts(book, survey)
+      facts = Map.put(facts(book, survey), :cover, cover_facts(book, settings, survey.count))
 
       {:ok,
        %{printer: settings["printer"], pages: survey.count, findings: findings(settings, facts)}}
@@ -106,6 +120,27 @@ defmodule PhoenixKitBooks.Preflight do
     }
   end
 
+  # The book's cover, for this format's page and the pages it has.
+  defp cover_facts(book, settings, pages) do
+    cover = Covers.read(book)
+    geometry = Covers.geometry(settings, pages)
+
+    drawn =
+      case Covers.image_sizes(book, cover) do
+        %{"wrap" => size} -> Covers.drawn_spine(geometry, size)
+        _ -> nil
+      end
+
+    %{
+      artwork: Covers.artwork?(cover),
+      resolutions: Covers.resolutions(book, cover, geometry),
+      spine: geometry.spine,
+      bleed: geometry.bleed,
+      drawn: drawn,
+      pages: geometry.pages
+    }
+  end
+
   # The kinds of small text the book has, each with its size in points, as
   # `Typst.Document` sets them.
   defp small_texts(styles, galleries, texts) do
@@ -134,8 +169,11 @@ defmodule PhoenixKitBooks.Preflight do
   What the format's printer refuses or questions, errors first. `facts` are
   the book's: `:pages`, `:images`
   (each `%{file:, page:, ppi:}`), `:missing` (images that cannot be read),
-  `:full_page` (whether a gallery fills its pages) and `:texts` (each
-  `{what, points}`).
+  `:full_page` (whether a gallery fills its pages), `:texts` (each
+  `{what, points}`) and, when the cover is checked too, `:cover`:
+  `:artwork` (whether it has any), `:resolutions` (pixels to the inch by
+  place), `:spine` and `:bleed`, `:drawn` (the spine one image was drawn
+  for, or `nil`) and `:pages`.
   """
   @spec findings(map(), map()) :: [finding()]
   def findings(%{"printer" => "kdp"} = settings, facts) do
@@ -146,7 +184,8 @@ defmodule PhoenixKitBooks.Preflight do
       bleed(settings, facts),
       file(settings, facts),
       images(facts),
-      texts(facts)
+      texts(facts),
+      cover(Map.get(facts, :cover))
     ]
     |> List.flatten()
     |> Enum.sort_by(&(&1.level != :error))
@@ -255,6 +294,40 @@ defmodule PhoenixKitBooks.Preflight do
     |> Enum.map(fn {_file, placed} -> Enum.min_by(placed, & &1.ppi) end)
     |> Enum.sort_by(& &1.page)
     |> Enum.map(&%{level: :warning, check: :image, page: &1.page, have: &1.ppi, need: @ppi})
+  end
+
+  defp cover(nil), do: []
+  defp cover(%{artwork: false}), do: [%{level: :warning, check: :cover_unset}]
+
+  defp cover(cover) do
+    images =
+      for {slot, ppi} <- Enum.sort(cover.resolutions), ppi < @ppi do
+        %{level: :warning, check: :cover_image, slot: slot, have: ppi, need: @ppi}
+      end
+
+    # One image keeps its middle on the spine: off by more than the folds
+    # may move it shows on the spine, and by twice the bleed leaves an edge
+    # of the cover bare.
+    spine =
+      case cover.drawn do
+        drawn when is_integer(drawn) and abs(drawn - cover.spine) > @spine_slack ->
+          level = if cover.spine - drawn > 2 * cover.bleed, do: :error, else: :warning
+
+          [
+            %{
+              level: level,
+              check: :cover_spine,
+              have: max(drawn, 0),
+              need: cover.spine,
+              pages: cover.pages
+            }
+          ]
+
+        _ ->
+          []
+      end
+
+    images ++ spine
   end
 
   defp texts(%{texts: texts}) do

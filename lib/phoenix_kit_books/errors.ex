@@ -30,6 +30,13 @@ defmodule PhoenixKitBooks.Errors do
   def message(:format_exists), do: gettext("The book already has this format.")
   def message(:format_limit), do: gettext("The book has as many formats as it can take.")
 
+  def message({:cover_fields, _fields}), do: gettext("Check the cover's settings.")
+
+  def message(:cover_missing),
+    do: gettext("The cover has no artwork yet. Choose its images on the Cover tab.")
+
+  def message(:no_printer), do: gettext("This format names no printer to check it for.")
+
   def message(:not_generated), do: gettext("This format cannot be generated yet.")
   def message(:no_storage), do: gettext("The site has no storage to keep the file in.")
   def message(:edition_storage), do: gettext("The file could not be kept.")

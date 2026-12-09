@@ -1,7 +1,8 @@
 defmodule PhoenixKitBooks.Galleries.RemovalGuard do
   @moduledoc """
   Tells core's media browser which galleries a file is in before it is
-  removed, so a picture a gallery shows is not trashed from under it.
+  removed, so a picture a gallery shows is not trashed from under it. A
+  book's cover holds its images the same way.
 
   The browsers of a book's library name this module in their `removal_guard`
   attribute. With a place the browser refuses and lists the galleries, each a
@@ -13,10 +14,12 @@ defmodule PhoenixKitBooks.Galleries.RemovalGuard do
   """
   @behaviour PhoenixKit.Modules.Storage.RemovalGuard
 
+  use Gettext, backend: PhoenixKitBooks.Gettext
+
   import Ecto.Query
 
   alias PhoenixKit.Modules.Storage.{File, Library}
-  alias PhoenixKitBooks.{Books, Paths}
+  alias PhoenixKitBooks.{Books, Covers, Paths}
   alias PhoenixKitBooks.Schemas.{Book, Chapter}
   alias PhoenixKitBooks.Web.BookForm
 
@@ -29,20 +32,55 @@ defmodule PhoenixKitBooks.Galleries.RemovalGuard do
     by_book = files_by_book(file_uuids)
     galleries = galleries(Map.keys(by_book))
 
-    books =
-      galleries
-      |> Enum.map(& &1.book_uuid)
-      |> Enum.uniq()
-      |> Map.new(&{&1, Books.fetch_book(scope, &1)})
-
+    books = Map.new(Map.keys(by_book), &{&1, Books.fetch_book(scope, &1)})
     viewing = BookForm.viewing_language()
 
-    for chapter <- galleries,
-        used = used_files(chapter),
-        file_uuid <- Map.fetch!(by_book, chapter.book_uuid),
+    in_galleries =
+      for chapter <- galleries,
+          used = used_files(chapter),
+          file_uuid <- Map.fetch!(by_book, chapter.book_uuid),
+          String.downcase(file_uuid) in used do
+        place(Map.fetch!(books, chapter.book_uuid), chapter, file_uuid, viewing)
+      end
+
+    in_galleries ++ on_covers(by_book, books, viewing)
+  end
+
+  # A cover's images, whichever way it is brought: the other way's are kept
+  # for when the author turns back to it. A book the person may not open is
+  # read without them, for the answer alone.
+  defp on_covers(by_book, books, viewing) do
+    stored = covers(Map.keys(by_book))
+
+    for {book_uuid, file_uuids} <- by_book,
+        used = MapSet.new(Map.get(stored, book_uuid, [])),
+        file_uuid <- file_uuids,
         String.downcase(file_uuid) in used do
-      place(Map.fetch!(books, chapter.book_uuid), chapter, file_uuid, viewing)
+      case Map.fetch!(books, book_uuid) do
+        {:ok, book} ->
+          %{
+            file_uuid: file_uuid,
+            label: gettext("Cover"),
+            detail: Book.title_in(book, viewing),
+            href: Paths.cover(book.uuid)
+          }
+
+        _error ->
+          %{file_uuid: file_uuid, label: nil, detail: nil, href: nil}
+      end
     end
+  end
+
+  defp covers(book_uuids) do
+    from(b in Book,
+      where: b.uuid in ^book_uuids and is_nil(b.trashed_at),
+      select: struct(b, [:uuid, :settings])
+    )
+    |> repo().all()
+    |> Map.new(fn book ->
+      cover = Covers.read(book)
+      {book.uuid, for(slot <- Covers.slots(), file = cover[slot], do: String.downcase(file))}
+    end)
   end
 
   # %{book_uuid => [file_uuid]} for the files that are in a book's library.

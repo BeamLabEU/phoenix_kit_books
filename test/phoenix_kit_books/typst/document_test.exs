@@ -658,7 +658,8 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
       assert source =~
                "#set par(justify: true, leading: 0.68em, spacing: 0.68em, first-line-indent: 1.2em)"
 
-      assert source =~ "pagebreak(weak: true)\n  v(16%)"
+      assert source =~ "#let pkb-turn() = pagebreak(weak: true)\n"
+      assert source =~ "pkb-turn()\n  v(16%)"
       assert source =~ "align(left, {"
       assert source =~ "if number != none and true {"
       refute source =~ "#show heading: set text(font:"
@@ -689,7 +690,8 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
 
       assert source =~ ~s|#show heading: set text(font: "Libertinus Serif")|
       assert source =~ "text(size: 2.4em, weight: \"regular\", it.body)"
-      assert source =~ ~s|pagebreak(weak: true, to: "odd")\n  v(0pt)|
+      assert source =~ ~s|pagebreak(weak: true, to: "odd")|
+      assert source =~ "pkb-turn()\n  v(0pt)"
       assert source =~ "align(center, {"
       assert source =~ "if number != none and false {"
       assert {:ok, _} = Typesetter.svg(source)
@@ -710,11 +712,16 @@ defmodule PhoenixKitBooks.Typst.DocumentTest do
 
         {source, _} = Document.source(book(%{settings: %{"styles" => styles}}), pdf(), items)
         {:ok, pages} = Typesetter.svg(source)
-        length(pages)
+        pages
       end
 
-      assert short.("any") == 2
-      assert short.("right") == 3
+      assert length(short.("any")) == 2
+      assert [one, blank, two] = short.("right")
+
+      # The blank page carries no header and no page number; its neighbours do.
+      assert one =~ "<use"
+      assert two =~ "<use"
+      refute blank =~ "<use"
     end
 
     test "every choice of every option typesets" do

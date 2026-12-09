@@ -201,8 +201,13 @@ defmodule PhoenixKitBooks.Typst.Document do
       ))))
     }
 
+    // Turning to a right-hand page may leave a blank page behind. A mark
+    // stands on the page before the turn and one on the page after it: a
+    // page between the two is that blank page, and gets no header or footer.
+    #let pkb-turn() = #{turn(settings, styles)}
+
     #let pkb-opening(id, number: none, outlined: true, title) = {
-      pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
+      pkb-turn()
       v(#{sink(styles)})
       pkb-block(id, align(#{styles["opening_align"]}, {
         if number != none and #{styles["opening_number"]} { block(below: 0.9em, text(size: 1.3em, fill: luma(90), number)) }
@@ -213,11 +218,9 @@ defmodule PhoenixKitBooks.Typst.Document do
     #let pkb-unseen(outlined: true, title) = place(hide(heading(level: 1, outlined: outlined, title)))
 
     #let pkb-opening-unseen(outlined: true, title) = {
-      pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
+      pkb-turn()
       pkb-unseen(outlined: outlined, title)
     }
-
-    #let pkb-turn() = pagebreak(weak: true#{if opening_right?(settings, styles), do: ~s|, to: "odd"|, else: ""})
 
     #let pkb-full-page(body) = page(margin: 0pt, header: none, footer: none, body)
 
@@ -256,8 +259,10 @@ defmodule PhoenixKitBooks.Typst.Document do
       let chapter = if before.len() > 0 { before.last().body } else { [] }
       let side = if #{settings["facing"]} and calc.even(here-page) { "verso" } else { "recto" }
       let slots = pkb-masters.at(if opens { "opening" } else { "body" }).at(area).at(side)
+      let turned = query(<pkb-turn-to>).map(it => it.location().page())
+      let blank = query(<pkb-turn-from>).map(it => it.location().page()).zip(turned).any(((from, to)) => from < here-page and here-page < to)
       set text(size: if area == "header" { 0.8em } else { 0.85em }, fill: if area == "header" { luma(70) } else { black })
-      grid(columns: (1fr, auto, 1fr), column-gutter: 1em, align: (left, center, right), ..slots.map(slot => slot(chapter)))
+      if not blank { grid(columns: (1fr, auto, 1fr), column-gutter: 1em, align: (left, center, right), ..slots.map(slot => slot(chapter))) }
     }
 
     #set document(title: pkb-title)
@@ -340,6 +345,14 @@ defmodule PhoenixKitBooks.Typst.Document do
   defp sink(_styles), do: "16%"
 
   # Only a book whose pages face has right-hand pages to open on.
+  defp turn(settings, styles) do
+    if opening_right?(settings, styles) do
+      ~s|{ [#metadata(none)<pkb-turn-from>]; pagebreak(weak: true, to: "odd"); [#metadata(none)<pkb-turn-to>] }|
+    else
+      "pagebreak(weak: true)"
+    end
+  end
+
   defp opening_right?(settings, styles),
     do: settings["facing"] == true and styles["opening_page"] == "right"
 

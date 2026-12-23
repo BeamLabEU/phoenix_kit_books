@@ -47,7 +47,7 @@ and the tab appears in the sidebar at `/admin/books`.
 
 Run `mix phoenix_kit.update` in the host and apply its generated migration before opening the editor. Books schema V6 adds outline types and contents settings. Existing chapters retain their order and are included by default.
 
-Requires `phoenix_kit` `>= 3.10.0 and < 4.0.0`.
+Requires `phoenix_kit` `>= 3.13.0 and < 4.0.0` and `leaf` `~> 0.15`.
 
 ## Permissions
 

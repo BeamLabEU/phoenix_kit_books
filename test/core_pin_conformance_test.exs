@@ -5,11 +5,13 @@ defmodule PhoenixKitBooks.CorePinConformanceTest do
   Guards the `:phoenix_kit` requirement against being re-narrowed to a single
   core MINOR, and against a local path override reaching a commit.
 
-  Books supports PhoenixKit from 3.10.0 through later 3.x releases.
+  The floor, 3.13.0, is the core this module is built and tested against
+  (3.11.0 was the first that admits Leaf 0.15). Keep the range open through all
+  later core 3.x releases so hosts can update core independently.
   """
 
-  @must_admit ["3.10.0", "3.10.1", "3.11.0", "3.99.9"]
-  @must_reject ["2.99.4", "3.5.0", "3.9.9", "4.0.0"]
+  @must_admit ["3.13.0", "3.13.1", "3.14.0", "3.99.9"]
+  @must_reject ["2.99.4", "3.5.0", "3.9.9", "3.10.0", "3.11.0", "3.12.9", "4.0.0"]
 
   test "the :phoenix_kit requirement admits supported 3.x releases" do
     requirement = core_requirement()
@@ -21,7 +23,7 @@ defmodule PhoenixKitBooks.CorePinConformanceTest do
       assert Version.match?(version, requirement),
              "`:phoenix_kit` requirement #{inspect(requirement)} rejects core #{version}. " <>
                "A pin that excludes a core minor breaks `mix deps.get` for every host " <>
-               "running this module alongside that core. Keep the floor patch-precise and the ceiling open (`>= 3.10.0 and < 4.0.0`)."
+               "running this module alongside that core. Keep the floor patch-precise and the ceiling open (`>= 3.13.0 and < 4.0.0`)."
     end
 
     for version <- @must_reject do

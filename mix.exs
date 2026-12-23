@@ -80,9 +80,9 @@ defmodule PhoenixKitBooks.MixProject do
   defp deps do
     [
       # PhoenixKit provides the Module behaviour and Settings API.
-      # Floor 3.10.0, ceiling open through every
-      # core 3.x (see test/core_pin_conformance_test.exs).
-      pk_dep(:phoenix_kit, ">= 3.10.0 and < 4.0.0"),
+      # Floor 3.13.0, the core this module is built and tested against
+      # (3.11 was the first core release that allows Leaf 0.15).
+      pk_dep(:phoenix_kit, ">= 3.13.0 and < 4.0.0"),
       # Build MDEx's Rust NIF from source on OTP versions it ships no
       # compatible precompiled NIF for — same escape hatch core's mix.exs
       # carries: MDEx's force_build requires rustler itself, not just
@@ -91,10 +91,10 @@ defmodule PhoenixKitBooks.MixProject do
 
       # The chapter editor. Core depends on Leaf too and loads its browser
       # half; it is declared here because this module calls `Leaf` itself.
-      # Floor 0.13.7: `protect_navigation`, `save_status`, an awaitable
+      # The editor uses `protect_navigation`, `save_status`, an awaitable
       # `:flush`, the CSP nonce on Leaf's stylesheet, and `:mark_saved`
       # with the Markdown that was stored.
-      pk_dep(:leaf, ">= 0.13.7 and < 1.0.0"),
+      pk_dep(:leaf, "~> 0.15"),
 
       # The typesetter: Typst as a precompiled Rust NIF. It draws a book's
       # pages as SVG for the Pages tab and writes its PDFs. Reached only

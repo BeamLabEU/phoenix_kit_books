@@ -115,7 +115,7 @@ defmodule PhoenixKitBooks.Web.ChapterLiveTest do
     # text cannot be searched for one.
     defp shown(html) do
       [_, json] = Regex.run(~r/data-appearance="([^"]*)"/, html)
-      json |> String.replace("&quot;", "\"") |> Jason.decode!()
+      json |> String.replace("&quot;", "\"") |> JSON.decode!()
     end
 
     defp stored_appearance(scope) do

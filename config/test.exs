@@ -56,6 +56,6 @@ config :phoenix_kit_books, PhoenixKitBooks.Test.Endpoint,
   url: [host: "localhost"],
   render_errors: [formats: [html: PhoenixKitBooks.Test.Layouts]]
 
-config :phoenix, :json_library, Jason
+config :phoenix, :json_library, JSON
 
 config :logger, level: :warning
